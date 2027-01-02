@@ -13,6 +13,7 @@ import { GHOST_PUZZLES } from '../puzzles/fantasma/puzzles';
 import { FABRICA } from '../puzzles/fabrica/puzzles';
 import { INVERNADERO } from '../puzzles/invernadero/puzzles';
 import { LABERINTOS } from '../puzzles/laberinto/data';
+import { MAQUETAR } from '../puzzles/maquetar/puzzles';
 import { CASES } from '../puzzles/misterio/cases';
 import { PERMISOS } from '../puzzles/permisos/puzzles';
 import { REGEX_PUZZLES } from '../puzzles/regex/puzzles';
@@ -22,6 +23,7 @@ import { deviceSeed, inputFor } from '../puzzles/transmisiones/rules';
 import { fillAutomaton } from '../test/automatas';
 import { pathWalked } from '../test/camino';
 import { fillCircuit } from '../test/compuertas';
+import { fillLayout } from '../test/maquetar';
 import { axeViolations, renderApp, savedProgress, seedProgress, typed, vimTyped } from '../test/utils';
 
 // El Misterio SQL corre SQLite en un worker; jsdom no tiene workers, así que corre en el mismo hilo.
@@ -98,11 +100,11 @@ describe('el índice', () => {
     renderApp('#puzzles');
     // La sección se carga aparte (React.lazy): la primera vez llega un momento después.
     expect(await screen.findByRole('heading', { level: 1, name: 'Puzzles' })).toBeInTheDocument();
-    expect(screen.getByText(/de 118 puzzles resueltos/)).toHaveTextContent('2 de 118 puzzles resueltos · 5 de 354 estrellas · 118 abiertos');
+    expect(screen.getByText(/de 126 puzzles resueltos/)).toHaveTextContent('2 de 126 puzzles resueltos · 5 de 378 estrellas · 126 abiertos');
     expect(await axeViolations()).toEqual([]);
 
     const names = ['Laberinto Vim', 'Crucigrama de regex', 'Tuberías de Bash', 'Ramas de Git', 'Carrera contra el fantasma', 'Invernadero', 'Fábrica', 'Banco de pruebas'];
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([...names, 'Transmisiones', 'Misterio SQL', 'Autómatas', 'Compuertas', 'Permisos']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([...names, 'Transmisiones', 'Misterio SQL', 'Autómatas', 'Compuertas', 'Maquetar', 'Permisos']);
     for (const name of names) {
       const section = kindSection(name);
       // Con el camino andado, los puzzles de cada tipo son enlaces, sin candados.
@@ -152,7 +154,7 @@ describe('los puzzles se abren en el camino', () => {
   it('el índice muestra los cerrados con el nivel que los abre y ofrece ir a su pista; pasa axe', async () => {
     seed({ levels: { 'vim/hjkl': done } });
     renderApp('#puzzles');
-    expect(await screen.findByText(/de 118 puzzles resueltos/)).toHaveTextContent('0 de 118 puzzles resueltos · 0 de 354 estrellas · 1 abierto');
+    expect(await screen.findByText(/de 126 puzzles resueltos/)).toHaveTextContent('0 de 126 puzzles resueltos · 0 de 378 estrellas · 1 abierto');
     expect(screen.getByRole('progressbar', { name: 'Avance en los puzzles' })).toBeInTheDocument();
     const items = within(within(kindSection('Laberinto Vim')).getByRole('list', { name: 'Puzzles de Laberinto Vim' })).getAllByRole('listitem');
     expect(within(items[0]).getByRole('link')).toHaveAttribute('href', `#puzzle-laberinto--${primeros.id}`);
@@ -397,6 +399,13 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
     await solved(30);
     expect(savedProgress().puzzles?.[`compuertas/${circuit.id}`]).toMatchObject({ stars: 3 });
 
+    // Maquetar: el CSS de la solución guardada, y Probar.
+    const layout = MAQUETAR[0];
+    await open('Maquetar', layout.title);
+    await fillLayout(user, layout.solution);
+    await user.click(screen.getByRole('button', { name: 'Probar' }));
+    await solved(30);
+    expect(savedProgress().puzzles?.[`maquetar/${layout.id}`]).toMatchObject({ stars: 3 });
     // Permisos: el comando de la solución, escrito en la terminal.
     const permiso = PERMISOS[0];
     await open('Permisos', permiso.title);
@@ -417,16 +426,16 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
     await solved(30, 'Todo terreno');
 
     const saved = savedProgress();
-    expect(saved.xp).toBe(390);
+    expect(saved.xp).toBe(420);
     expect(Object.keys(saved.puzzles ?? {}).sort()).toEqual(
-      ['fantasma/haiku-del-bug', KEY, `regex/${cross.id}`, 'tuberias/paginas-perdidas', 'ramas/primera-rama', `invernadero/${row.id}`, `fabrica/${cinta.id}`, `banco/${kata.id}`, `transmisiones/${day.id}`, `misterio/${mystery.id}`, `automatas/${automaton.id}`, `compuertas/${circuit.id}`, `permisos/${permiso.id}`].sort(),
+      ['fantasma/haiku-del-bug', KEY, `regex/${cross.id}`, 'tuberias/paginas-perdidas', 'ramas/primera-rama', `invernadero/${row.id}`, `fabrica/${cinta.id}`, `banco/${kata.id}`, `transmisiones/${day.id}`, `misterio/${mystery.id}`, `automatas/${automaton.id}`, `compuertas/${circuit.id}`, `maquetar/${layout.id}`, `permisos/${permiso.id}`].sort(),
     );
     expect(Object.values(saved.puzzles ?? {}).every((r) => r.stars === 3 && !Number.isNaN(Date.parse(r.at)))).toBe(true);
     expect(saved.achievements).toHaveProperty('todo-terreno');
-    // Resolver algo nuevo sostiene la racha; las misiones vieron trece aciertos.
+    // Resolver algo nuevo sostiene la racha; las misiones vieron catorce aciertos.
     expect(saved.streak.count).toBe(1);
-    expect(saved.quests?.counts.right).toBe(13);
-    expect(screen.getByText(/de 118 puzzles resueltos/)).toHaveTextContent('13 de 118 puzzles resueltos · 39 de 354 estrellas');
+    expect(saved.quests?.counts.right).toBe(14);
+    expect(screen.getByText(/de 126 puzzles resueltos/)).toHaveTextContent('14 de 126 puzzles resueltos · 42 de 378 estrellas');
   });
 });
 

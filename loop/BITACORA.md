@@ -5339,3 +5339,30 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: iteracion, accessibility-review (axe, 390 px, el marco con título); de turno, teach: cada paso es una idea con un ejemplo distinto de la respuesta, la prueba da la retroalimentación al tiro y el lab pide recordar sin guía. Saltada: security-review (reserva; el aislamiento del marco se prueba en la pantalla y en la e2e).
 - Issues: Refs #497
 - PR: #514
+
+## Loop 341 · ISSUE · 2027-01-02
+- Qué: #496. Maquetar, el tipo de puzzle número 13: se acomodan cajas en sus marcas escribiendo CSS. Tiene ocho puzzles:
+  - cinco de flexbox, que se abren con `html-css/flexbox-y-grid`;
+  - tres de grid, que se abren con `html-css/jefe-css` (`puzzles/gates.ts`).
+  - `puzzles/maquetar/css.ts` lee las declaraciones y rechaza con un mensaje lo que el puzzle no acepta. `layout.ts` calcula cada caja sin el navegador. La pantalla lleva una tabla que dice en texto lo que muestra el dibujo, también en Terminal.
+  - Backend: `validation.py` («Hay 118»). Prueba de Markdown: 13 tipos. Las lecciones «Flexbox y Grid» y el jefe de CSS suman lo que piden los puzzles, sin la solución. README, backend/README y DISEÑO (con la frontera del modelo) están al día.
+- Por qué: el parte daba ISSUE, y #496 era el siguiente de la lista de la tanda. Corrida en paralelo (par-1).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7438`.
+  - `npx vitest run src/puzzles/maquetar`: 83 pasan.
+    - `layout.test.ts` tiene un caso por cada valor, con el número medido en Chromium. Con el modelo anterior fallan 3.
+    - `puzzles.test.ts` prueba las soluciones, las otras formas correctas y una búsqueda del par. Prueba también que una caja con una línea que no vale pierde solo sus líneas.
+    - `Maquetar.test.tsx` prueba la pantalla con el teclado y axe.
+  - Chromium con `flock`: `maquetar.e2e.ts` compara el modelo en 600 bodegas flex y 600 grid al azar (tramos de hasta 5, hasta 8 cajas) y cada solución. Aparte, 2000 bodegas grid, 0 diferencias. maquetar, puzzles y temas: 17 pasan. La e2e completa, sobre el SHA integrado con #514: 183 pasan.
+  - Puerta: `verificar: VERDE (258 s)` tras la revisión y, con `origin/dev` integrado, `verificar: VERDE (331 s)`, `PUERTA VERDE · sello guardado`.
+- Rinde: producto
+- Revisión: subagente (el de la corrida), con Chromium. Encontró:
+  - el comentario de `layout.ts` nombraba un `layout.test.ts` que no existía (ahora existe, con un caso medido por valor);
+  - en grid, el modelo dejaba B en la fila 4 y Chromium, en la 5. Midiendo 150 combinaciones se vio que Chromium no baja de a una fila como dice css-grid-1 §8.5: salta a la primera línea en que termina una caja de la fila. Con la batería ampliada quedaron 8 de 6000 distintas, todas con columnas más allá de la plantilla, así que esas columnas ahora se rechazan con un mensaje;
+  - si una caja fallaba, todas pasaban al acomodo automático (ahora solo esa);
+  - «no entiende» (ahora «no acepta» y «aquí valen»);
+  - las lecciones no enseñaban `order`, `align-content`, `flex-start`/`flex-end`, las líneas de grid, `span` ni `grid-template-rows`;
+  - `repeat(auto-fit, minmax(…))` del jefe de CSS se rechaza (el mensaje dice qué vale, y tiene su prueba).
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · high, no al primer intento (la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, product-lens. Su auditoría del recorrido hizo que el primer puzzle se resuelva con `center`, el valor que ya enseña la lección.
+- Issues: Refs #496
+- PR: #515

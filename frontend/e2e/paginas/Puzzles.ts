@@ -6,6 +6,7 @@ import type { Dfa } from '../../src/puzzles/automatas/dfa';
 import { PARTS, type Circuit } from '../../src/puzzles/compuertas/circuit';
 import { sourceText } from '../../src/test/compuertas';
 import type { LaberintoDef } from '../../src/puzzles/laberinto/logic';
+import { boxName, type MaquetarDef } from '../../src/puzzles/maquetar/puzzles';
 import type { RegexPuzzle } from '../../src/puzzles/regex/logic';
 import type { GhostPuzzle } from '../../src/puzzles/fantasma/puzzles';
 import type { TuberiasPuzzle } from '../../src/puzzles/tuberias/model';
@@ -208,6 +209,27 @@ export class Puzzles {
     for (const [k, salida] of puzzle.outputs.entries()) await elegir(`${salida} sale de`, sourceText(circuit, puzzle.inputs, circuit.outputs[k]));
     await this.page.getByRole('button', { name: 'Probar' }).focus();
     await teclado.press('Enter');
+  }
+
+  /**
+   * Maquetar, con el teclado de verdad: Tab hasta la caja de texto de la bodega (o de cada caja) y cada letra tecleada
+   * (un salto de línea es Enter), y al final, Enter en «Probar».
+   */
+  async maquetar(solucion: MaquetarDef['solution']): Promise<void> {
+    const escribir = async (nombre: string, texto: string) => {
+      if (!texto) return;
+      const caja = this.page.getByRole('textbox', { name: nombre, exact: true });
+      await caja.focus();
+      await this.page.keyboard.type(texto);
+      await expect(caja).toHaveValue(texto);
+    };
+    await escribir('Declaraciones de .bodega', solucion.bodega);
+    for (const [k, texto] of (solucion.cajas ?? []).entries()) await escribir(`Declaraciones de .${boxName(k).toLowerCase()}, la caja ${boxName(k)}`, texto);
+    // Desde la última caja de texto, la que sigue es «Probar».
+    await this.page.locator('.mq-css').getByRole('textbox').last().focus();
+    await this.page.keyboard.press('Tab');
+    await expect(this.page.getByRole('button', { name: 'Probar' })).toBeFocused();
+    await this.page.keyboard.press('Enter');
   }
 
   /** La entrada de este dispositivo en una Transmisión, como se ve desplegada. */

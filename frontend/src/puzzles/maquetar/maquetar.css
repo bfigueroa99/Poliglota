@@ -1,0 +1,144 @@
+/* Maquetar: qué hacer, la bodega con sus cajas y sus marcas, la tabla que dice lo mismo, el CSS y «Probar». Solo usa
+   tokens, que declara cada tema (themes/<id>.css). */
+
+.mq {
+  display: grid;
+  /* minmax(0, 1fr): una tabla ancha se desplaza dentro de su caja en vez de ensanchar la página. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.mq h3 {
+  margin: 0 0 8px;
+  font: 600 var(--text-lg) var(--font-display);
+}
+
+.mq .md p {
+  margin: 0 0 8px;
+}
+
+.mq-props {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.mq-props li {
+  margin: 2px 0;
+}
+
+/* La bodega: las marcas (borde punteado, la letra en minúscula) y las cajas (llenas, la letra en mayúscula), en
+   porcentajes de su tamaño. Lo que se sale queda cortado: la tabla dice dónde está. */
+.mq-board {
+  position: relative;
+  width: min(100%, 320px);
+  overflow: hidden;
+  margin: 0 0 12px;
+  border: 2px solid var(--border-strong);
+  background: var(--surface-2);
+}
+
+.mq-mark,
+.mq-box {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  font: 600 var(--text-sm) var(--mono);
+}
+
+.mq-mark {
+  border: 2px dashed var(--muted);
+  color: var(--muted);
+}
+
+.mq-box {
+  border: 2px solid var(--text);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.mq-box.mq-in {
+  border-color: var(--good-text);
+  color: var(--good-text);
+}
+
+.mq-scroll {
+  overflow-x: auto;
+}
+
+.mq-table {
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.mq-table th,
+.mq-table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+/* A 320 px, la tabla entera cabe: cada posición puede partirse después de su coma, y en grid el tamaño va abajo. */
+.mq-table td {
+  font-family: var(--mono);
+}
+
+.mq-table td span {
+  white-space: nowrap;
+}
+
+.mq-table td:last-child {
+  color: var(--bad-text);
+  font-weight: 600;
+}
+
+.mq-table .mq-ok td:last-child {
+  color: var(--good-text);
+  font-weight: 400;
+}
+
+.mq-fixed {
+  overflow-x: auto;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--code-bg);
+  font: var(--text-sm) var(--mono);
+}
+
+/* Tamaños táctiles de 44 px (WCAG 2.5.5). */
+.mq-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin-bottom: 10px;
+  font-size: var(--text-sm);
+}
+
+.mq-field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--text-sm) var(--mono);
+  resize: vertical;
+}
+
+.mq .btn {
+  min-height: 44px;
+}
+
+.mq-problem {
+  margin: 8px 0 0;
+  color: var(--bad-text);
+  font-weight: 600;
+}
+
+.mq-submit p.muted {
+  margin: 8px 0 0;
+}

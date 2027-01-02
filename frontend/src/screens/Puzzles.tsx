@@ -1,5 +1,5 @@
 // La sección Puzzles: el índice. Un apartado por tipo (laberinto Vim, crucigrama de regex, tuberías de Bash, ramas de Git, carrera
-// contra el fantasma, invernadero, fábrica, banco de pruebas, transmisiones, misterio SQL, autómatas, compuertas, permisos) con su frase, su avance en
+// contra el fantasma, invernadero, fábrica, banco de pruebas, transmisiones, misterio SQL, autómatas, compuertas, maquetar, permisos) con su frase, su avance en
 // estrellas, su «Cómo se juega» y sus puzzles. Cada puzzle se abre en el camino, al terminar el nivel que enseña lo que
 // pide (core/unlocks.ts), y nunca por haber resuelto otro; los cerrados se ven con el nivel que falta, sin enlace. Su
 // avance va aparte del de las pistas. Sin vidas: el «recomendado» solo sugiere el siguiente sin resolver. Una Transmisión,
@@ -36,6 +36,7 @@ export const KIND_LOOK: Record<PuzzleKindId, { glyph: GlyphName; tone: MedalKind
   misterio: { glyph: 'database', tone: 'precision', syntax: 'sql' },
   automatas: { glyph: 'automaton', tone: 'reto', syntax: 'plain' },
   compuertas: { glyph: 'chip', tone: 'precision', syntax: 'plain' },
+  maquetar: { glyph: 'table', tone: 'avance', syntax: 'plain' },
   permisos: { glyph: 'shield', tone: 'avance', syntax: 'bash' },
 };
 

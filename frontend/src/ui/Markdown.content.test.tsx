@@ -4,7 +4,7 @@
 // nadie la pidiera, y el jugador ve «ab» o «77». Esta prueba pasa por el mismo componente cada texto que la app dibuja
 // con `Inline` o con `Markdown`:
 // - las semillas de las pistas;
-// - los 13 tipos de puzzle: cómo se juega, enunciados, pistas, lo que se explica al resolver, las tablas de órdenes,
+// - los 14 tipos de puzzle: cómo se juega, enunciados, pistas, lo que se explica al resolver, las tablas de órdenes,
 //   los comentarios del banco, lo que contesta la terminal de las Ramas a cada comando de la solución y lo que explica
 //   cada comando de las Tuberías;
 // - los talleres y labs: la intro, los pasos y sus pruebas;
@@ -30,6 +30,7 @@ import { FABRICA } from '../puzzles/fabrica/puzzles';
 import { COMMANDS as INVERNADERO_COMMANDS } from '../puzzles/invernadero/commands';
 import { INVERNADERO } from '../puzzles/invernadero/puzzles';
 import { LABERINTOS } from '../puzzles/laberinto/data';
+import { MAQUETAR } from '../puzzles/maquetar/puzzles';
 import { CASES } from '../puzzles/misterio/cases';
 import { evaluate, ruleText } from '../puzzles/permisos/perms';
 import { PERMISOS, play as playPermisos } from '../puzzles/permisos/puzzles';
@@ -237,6 +238,12 @@ function puzzleTexts(kind: PuzzleKindId): Texts {
         add(`${p.id}/explain`, p.explain);
       }
       break;
+    case 'maquetar':
+      for (const p of MAQUETAR) {
+        add(`${p.id}/statement`, p.statement);
+        add(`${p.id}/explain`, p.explain);
+      }
+      break;
     case 'permisos':
       for (const p of PERMISOS) {
         add(`${p.id}/story`, p.story);
@@ -256,8 +263,8 @@ function puzzleTexts(kind: PuzzleKindId): Texts {
 }
 
 describe('el mini-markdown no se come el código de los puzzles, los talleres ni el código del día', () => {
-  it('recorre los 13 tipos de puzzle y no deja ninguno vacío (salvo el fantasma, que solo trae cómo se juega)', () => {
-    expect(PUZZLE_KINDS).toHaveLength(13);
+  it('recorre los 14 tipos de puzzle y no deja ninguno vacío (salvo el fantasma, que solo trae cómo se juega)', () => {
+    expect(PUZZLE_KINDS).toHaveLength(14);
     for (const kind of PUZZLE_KINDS) if (kind.id !== 'fantasma') expect(puzzleTexts(kind.id).length, kind.id).toBeGreaterThan(0);
   });
 
