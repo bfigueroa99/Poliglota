@@ -4,7 +4,7 @@
 // nadie la pidiera, y el jugador ve «ab» o «77». Esta prueba pasa por el mismo componente cada texto que la app dibuja
 // con `Inline` o con `Markdown`:
 // - las semillas de las pistas;
-// - los 15 tipos de puzzle: cómo se juega, enunciados, pistas, lo que se explica al resolver, las tablas de órdenes,
+// - los 16 tipos de puzzle: cómo se juega, enunciados, pistas, lo que se explica al resolver, las tablas de órdenes,
 //   los comentarios del banco, lo que contesta la terminal de las Ramas a cada comando de la solución y lo que explica
 //   cada comando de las Tuberías;
 // - los talleres y labs: la intro, los pasos y sus pruebas;
@@ -38,6 +38,7 @@ import { play, PUZZLES as RAMAS } from '../puzzles/ramas/puzzles';
 import { ELSEWHERE, run } from '../puzzles/ramas/repo';
 import { REGEX_PUZZLES } from '../puzzles/regex/puzzles';
 import { SELECTORES } from '../puzzles/selectores/puzzles';
+import { evaluate as evaluateNet, goalText, SUBREDES } from '../puzzles/subredes/puzzles';
 import { TRANSMISIONES } from '../puzzles/transmisiones/days';
 import { explain, explainCat } from '../puzzles/tuberias/explain';
 import { PUZZLES as TUBERIAS } from '../puzzles/tuberias/puzzles';
@@ -267,13 +268,29 @@ function puzzleTexts(kind: PuzzleKindId): Texts {
         add(`${p.id}/explain`, p.explain);
       }
       break;
+    case 'subredes':
+      for (const p of SUBREDES) {
+        add(`${p.id}/story`, p.story);
+        add(`${p.id}/hint`, p.hint);
+        add(`${p.id}/explain`, p.explain);
+        for (const [k, g] of p.goals.entries()) add(`${p.id}/goal${k}`, goalText(g));
+        // Lo que dice Probar con la solución, sin nada y con cada campo de la solución vacío: metas y problemas.
+        const keys = Object.keys(p.solution);
+        const tries = [p.solution, {}, ...keys.map((key) => ({ ...p.solution, [key]: '' }))];
+        for (const [t, values] of tries.entries()) {
+          const e = evaluateNet(p, values);
+          for (const [k, r] of e.results.entries()) add(`${p.id}/try${t}/why${k}`, r.why);
+          for (const [k, pr] of e.problems.entries()) add(`${p.id}/try${t}/problem${k}`, pr.text);
+        }
+      }
+      break;
   }
   return out;
 }
 
 describe('el mini-markdown no se come el código de los puzzles, los talleres ni el código del día', () => {
-  it('recorre los 15 tipos de puzzle y no deja ninguno vacío (salvo el fantasma, que solo trae cómo se juega)', () => {
-    expect(PUZZLE_KINDS).toHaveLength(15);
+  it('recorre los 16 tipos de puzzle y no deja ninguno vacío (salvo el fantasma, que solo trae cómo se juega)', () => {
+    expect(PUZZLE_KINDS).toHaveLength(16);
     for (const kind of PUZZLE_KINDS) if (kind.id !== 'fantasma') expect(puzzleTexts(kind.id).length, kind.id).toBeGreaterThan(0);
   });
 

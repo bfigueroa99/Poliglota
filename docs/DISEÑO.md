@@ -623,9 +623,9 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     emulada, el kit dibuja en un canvas 2D a 12 cuadros por segundo. El titular es un `span` propio, para que React no
     escriba encima de lo que el kit está descifrando. Con movimiento reducido el kit deja una imagen quieta. La CSP no
     cambia (el campo corre en el hilo de la página, sin workers de `blob:`).
-- **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): quince juegos que usan
+- **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): dieciséis juegos que usan
   lo aprendido en las pistas de otra forma, de ocho a doce puzzles cada uno: el Laberinto Vim, el Crucigrama de regex, las Tuberías de Bash, las Ramas de Git, la Carrera contra el fantasma,
-  el Invernadero, la Fábrica, el Banco de pruebas, las Transmisiones, el Misterio SQL, Autómatas, Compuertas, Maquetar, Permisos y Selectores. Se abren
+  el Invernadero, la Fábrica, el Banco de pruebas, las Transmisiones, el Misterio SQL, Autómatas, Compuertas, Maquetar, Permisos, Selectores y Subredes. Se abren
   avanzando por las pistas (abajo, «Dentro del camino»).
   - *Un contrato para todos* (`puzzles/types.ts`): cada tipo trae sus puzzles (id, título, dificultad de 1 a 3) y un
     componente que juega uno y avisa con `onSolved({ stars, detail })`. La sección los muestra todos igual: el
@@ -658,6 +658,21 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     quirks: las clases y los ids distinguen mayúsculas, las etiquetas y los nombres de atributos no. Las bodegas se
     armaron contra una fuerza bruta (`puzzles.test.ts`): cada selector que las resuelve hasta tres caracteres sobre el
     par tiene que tomar lo mismo que el de referencia en sesenta bodegas mutadas, o es una trampa.
+  - *Subredes, un modelo que calza con Python* (`puzzles/subredes/`, #518): `net.ts` lee direcciones, prefijos,
+    máscaras en puntos y redes de destino (estrictas: sin bits de equipo) igual que `ipaddress` de Python, salvo la máscara
+    invertida, que no acepta: `casos_ipv4.py` saca con semilla unos 2500 casos, la mitad rotos (ceros a la izquierda,
+    256, octetos de más, dígitos de otro alfabeto), y `net.test.ts` los compara, con tablas de rutas al azar para el
+    prefijo más largo. La red es un modelo, no una simulación de Linux: un paquete se entrega directo si el destino está
+    en la red de la interfaz y alguien en ese switch o cable tiene esa dirección, y si no va por la ruta de prefijo más
+    largo (con empate, la de la interfaz) a un siguiente salto que tiene que estar en una red del que manda; solo los
+    routers (y el del proveedor) reenvían, y un TTL de 16 saltos corta las vueltas. No hay ARP de verdad, rp_filter,
+    cortafuegos ni NAT: «le llega» quiere decir que el paquete alcanza al equipo. Cada puzzle dice, además de quiénes se
+    hablan, a quién no le debe llegar nada; sin eso, una máscara más ancha de la cuenta también cumplía (la prueba
+    `puzzles.test.ts` lo muestra quitándole esa meta a uno). La búsqueda de trampas cambia uno y dos campos con todos
+    sus valores cercanos (las direcciones de red y de broadcast, los vecinos, cada máscara de /1 a /30, las redes de cada
+    dirección), recorre enteros los puzzles de uno o dos campos y prueba 4000 configuraciones al azar: todo lo que
+    cumple las metas tiene que dejar igual quién le llega a quién. Lo escrito se lee con expresiones ancladas, hasta 40
+    caracteres, y se muestra como texto de React.
   - *Dentro del camino* (`puzzles/gates.ts`, `core/unlocks.ts`; pedido de Benjamin, 2026-12-30): cada puzzle y cada
     taller se abre al terminar un nivel que enseña lo que pide. Antes estaban todos abiertos y vivían aparte: nadie los
     encontraba desde una pista. La llave es una lista de niveles `pista/nivel` y basta **uno**: lo que se practica en
