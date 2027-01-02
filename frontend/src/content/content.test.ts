@@ -31,6 +31,25 @@ describe('contenido', () => {
     expect(new Set(order).size).toBe(order.length);
   });
 
+  it('ningún ejercicio comparte su clave con otro (la del repaso, y la que marca la pregunta para las e2e: #500)', () => {
+    // La clave sale del contenido (review.ts, `exerciseKey`): dos ejercicios iguales en un nivel tendrían la misma, el
+    // repaso los mezclaría y la e2e del examen no sabría cuál responder.
+    const seen = new Map<string, string>();
+    const dup: string[] = [];
+    for (const id of order)
+      read(id).worlds.forEach((w) =>
+        w.levels.forEach((l) =>
+          l.exercises.forEach((ex, i) => {
+            const key = exerciseKey(id, l.id, ex);
+            const where = `${id}/${l.id} #${i + 1}`;
+            if (seen.has(key)) dup.push(`${where} = ${seen.get(key)}`);
+            else seen.set(key, where);
+          }),
+        ),
+      );
+    expect(dup).toEqual([]);
+  });
+
   it('cada clave renombrada del repaso lleva a un ejercicio que existe, y ninguna vieja es de uno que exista', () => {
     const keys = new Set(order.flatMap((id) => read(id).worlds.flatMap((w) => w.levels.flatMap((l) => l.exercises.map((ex) => exerciseKey(id, l.id, ex))))));
     const missing = Object.values(RENAMED_KEYS).filter((k) => !keys.has(k));
