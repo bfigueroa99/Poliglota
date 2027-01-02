@@ -32,7 +32,7 @@ import { INVERNADERO } from '../puzzles/invernadero/puzzles';
 import { LABERINTOS } from '../puzzles/laberinto/data';
 import { CASES } from '../puzzles/misterio/cases';
 import { play, PUZZLES as RAMAS } from '../puzzles/ramas/puzzles';
-import { run } from '../puzzles/ramas/repo';
+import { ELSEWHERE, run } from '../puzzles/ramas/repo';
 import { REGEX_PUZZLES } from '../puzzles/regex/puzzles';
 import { TRANSMISIONES } from '../puzzles/transmisiones/days';
 import { explain, explainCat } from '../puzzles/tuberias/explain';
@@ -161,12 +161,22 @@ function puzzleTexts(kind: PuzzleKindId): Texts {
       break;
     case 'tuberias':
       add('cat', explainCat());
-      for (const p of TUBERIAS) {
-        add(`${p.id}/story`, p.story);
-        for (const c of [...p.tools.flatMap(allCommands), ...p.solution]) add(`${p.id}/${c.name}`, explain(c));
+      {
+        // Cada explicación una vez, con el primer puzzle que la trae: la misma variante se repite en muchos.
+        const seen = new Set<string>();
+        for (const p of TUBERIAS) {
+          add(`${p.id}/story`, p.story);
+          for (const c of [...p.tools.flatMap(allCommands), ...p.solution]) {
+            const text = explain(c);
+            if (!seen.has(text)) (seen.add(text), add(`${p.id}/${c.name}`, text));
+          }
+        }
       }
       break;
     case 'ramas':
+      // Lo que contesta la terminal a un comando que no se puede: los fijos de `run`, uno por cada camino.
+      for (const line of ['', 'commit', 'merge', 'git', 'git foo', 'git commit -m "sin cerrar', ...Object.keys(ELSEWHERE).map((c) => `git ${c}`)])
+        add(`terminal/${line}`, run(play([]), line).text);
       for (const p of RAMAS) {
         add(`${p.id}/story`, p.story);
         add(`${p.id}/hint`, p.hint);
