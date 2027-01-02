@@ -2058,6 +2058,75 @@
                 "        raise forms.ValidationError(\"Muy barato.\")",
                 "    return precio"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el nombre del método que valida solo el campo `nombre` de un `ModelForm`.",
+              "explain": "Django busca un método `clean_` seguido del nombre del campo y lo llama después de convertir ese valor.",
+              "code": "def ___(self):\n    nombre = self.cleaned_data[\"nombre\"]\n    ...",
+              "answers": [
+                "clean_nombre"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el `Meta` de un formulario con el que el equipo cambia solo `estado` y `pagado` de un pedido, en ese orden.",
+              "explain": "Los campos se nombran uno por uno: lo que no está en la lista no se dibuja ni se puede enviar.",
+              "code": "class Meta:\n    model = Pedido\n    fields = ___",
+              "answers": [
+                "[\"estado\", \"pagado\"]",
+                "['estado', 'pagado']",
+                "(\"estado\", \"pagado\")",
+                "('estado', 'pagado')"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "`form.is_valid()` devolvió `False`. Completa para guardar los mensajes de error de cada campo.",
+              "explain": "`form.errors` es un diccionario: a cada campo con problemas le corresponde su lista de mensajes.",
+              "code": "mensajes = form.___",
+              "answers": [
+                "errors"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Este `ModelForm` tiene que aceptar solo precios redondeados a la decena, pero todos los panes quedan guardados con precio `1`. ¿Qué línea tiene el error?",
+              "explain": "Lo que devuelve un `clean_precio` es lo que se guarda. `True` vale `1` como número, así que cada pan queda a 1. Tiene que devolver `precio`.",
+              "code": [
+                "def clean_precio(self):",
+                "    precio = self.cleaned_data[\"precio\"]",
+                "    if precio % 10 != 0:",
+                "        raise forms.ValidationError(\"Redondea a la decena.\")",
+                "    return True"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Lee el precio ya convertido en número.",
+                "2": "`%` da el resto: 1505 deja 5 y se rechaza."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Este `ModelForm` tiene que rechazar nombres de menos de 3 letras y guardar el nombre como llegó, pero «Berlín» queda guardado como `6`. Arregla la línea.",
+              "explain": "El valor que devuelve un `clean_` reemplaza al del campo. Aquí volvía el largo del texto.",
+              "code": [
+                "def clean_nombre(self):",
+                "    nombre = self.cleaned_data[\"nombre\"]",
+                "    if len(nombre) < 3:",
+                "        raise forms.ValidationError(\"Muy corto.\")",
+                "    return len(nombre)"
+              ],
+              "answer": 4,
+              "answers": [
+                "return nombre",
+                "return self.cleaned_data[\"nombre\"]",
+                "return self.cleaned_data['nombre']"
+              ],
+              "lineFeedback": {
+                "1": "Lee el nombre tal como llegó.",
+                "2": "Un nombre de 2 letras se rechaza, como se pide."
+              }
             }
           ]
         },
@@ -2266,6 +2335,78 @@
                   "csrf_token"
                 ]
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una vista lleva `@permission_required(\"panes.change_pan\", raise_exception=True)`. ¿Qué recibe alguien que entró, pero no tiene ese permiso?",
+              "explain": "`raise_exception=True` responde 403. Sin él, lo manda a la página de entrada aunque ya haya entrado.",
+              "options": [
+                "Un 403",
+                "Una redirección a la página de entrada",
+                "Un 404",
+                "La página, porque ya inició sesión"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso pasa sin `raise_exception`.",
+                "2": "El 404 es para lo que no existe o no es suyo.",
+                "3": "Entrar no da permisos: el permiso se revisa aparte."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el permiso que Django crea para cambiar panes. El modelo es `Pan`, de la app `panes`.",
+              "explain": "Se escribe la app, un punto, la acción y el modelo en minúsculas: `panes.change_pan`.",
+              "code": "@permission_required(\"___\")",
+              "answers": [
+                "panes.change_pan"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Tu modelo de usuario es la clase `Usuario`, de la app `cuentas`. Completa el ajuste.",
+              "explain": "Va la app y la clase, separadas por un punto. Se pone al empezar el proyecto, antes de la primera migración.",
+              "hint": "Se escriben la app y el nombre de la clase, separados por un punto.",
+              "code": "AUTH_USER_MODEL = \"___\"",
+              "answers": [
+                "cuentas.Usuario"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "La página «Mis pedidos» le muestra a cada cliente los pedidos de todos los clientes. ¿Qué línea tiene el error?",
+              "explain": "`all()` trae los pedidos de todos. Hay que filtrar por quien pide la página: `Pedido.objects.filter(cliente=request.user)`.",
+              "code": [
+                "@login_required",
+                "def mis_pedidos(request):",
+                "    pedidos = Pedido.objects.all()",
+                "    return render(request, \"pedidos/mios.html\", {\"pedidos\": pedidos})"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Exige haber entrado: hace falta, pero no dice de quién es cada pedido."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que listar los pedidos pagados de quien está conectado, pero lista los pagados de todos los clientes. Arregla la línea sin tocar el `render`.",
+              "explain": "Se suman las dos condiciones en la misma consulta: pagado y de este cliente.",
+              "code": [
+                "@login_required",
+                "def pagados(request):",
+                "    pedidos = Pedido.objects.filter(pagado=True)",
+                "    return render(request, \"pedidos/pagados.html\", {\"pedidos\": pedidos})"
+              ],
+              "answer": 2,
+              "answers": [
+                "pedidos = Pedido.objects.filter(pagado=True, cliente=request.user)",
+                "pedidos = Pedido.objects.filter(cliente=request.user, pagado=True)",
+                "pedidos = Pedido.objects.filter(pagado=True).filter(cliente=request.user)",
+                "pedidos = Pedido.objects.filter(cliente=request.user).filter(pagado=True)"
+              ],
+              "lineFeedback": {
+                "0": "Sin sesión, manda a la página de entrada."
+              }
             }
           ]
         },
@@ -2403,6 +2544,80 @@
                   "cambiar valores desde la lista"
                 ]
               ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "`admin.py` tiene `admin.site.register(Pan)` y, más abajo, `@admin.register(Pan)` sobre una clase `PanAdmin`. ¿Qué pasa al arrancar?",
+              "explain": "Un modelo se registra una sola vez: la segunda lanza `AlreadyRegistered`. Se deja solo la clase con opciones.",
+              "options": [
+                "Falla: ya está registrado",
+                "Pan aparece dos veces en el panel",
+                "Queda el último registro, con sus opciones",
+                "Queda el primero y se ignora la clase"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No llega a dibujarse: se detiene antes.",
+                "2": "No reemplaza: lo rechaza.",
+                "3": "No ignora nada: lo rechaza."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "`ines` es la cuenta de Inés, que trabaja en la tienda. Completa la marca que la deja entrar al panel de administración.",
+              "explain": "Con `is_staff` entra; lo que puede ver y cambiar ahí depende de sus permisos o de su grupo.",
+              "code": "ines.___ = True\nines.save()",
+              "answers": [
+                "is_staff"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para cambiar el estado de cada pedido desde la lista del panel, sin abrirlos.",
+              "explain": "`list_editable` pone una caja en cada fila. El campo tiene que estar en `list_display` y no ser la primera columna, que es el enlace.",
+              "code": "class PedidoAdmin(admin.ModelAdmin):\n    list_display = [\"id\", \"cliente\", \"estado\"]\n    ___ = [\"estado\"]",
+              "answers": [
+                "list_editable"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "El panel tiene que dejar cambiar el precio desde la lista, pero `manage.py check` falla con `admin.E124`. ¿Qué línea tiene el error?",
+              "explain": "La primera columna es el enlace a cada pan, así que no puede ser una caja. Lo que se quería editar era el precio: `list_editable = [\"precio\"]`.",
+              "code": [
+                "@admin.register(Pan)",
+                "class PanAdmin(admin.ModelAdmin):",
+                "    list_display = [\"nombre\", \"precio\"]",
+                "    list_editable = [\"nombre\"]"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "0": "Registra `Pan` con esta clase.",
+                "2": "Las columnas son las que se quieren ver."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "La búsqueda del panel tiene que encontrar pedidos por el nombre de usuario del cliente, pero lanza `FieldError: Unsupported lookup 'icontains' for ForeignKey or join on the field not permitted`. Arregla la línea.",
+              "explain": "`cliente` es una relación: se busca en un campo de texto del otro lado, con dos guiones bajos.",
+              "code": [
+                "@admin.register(Pedido)",
+                "class PedidoAdmin(admin.ModelAdmin):",
+                "    list_display = [\"id\", \"cliente\", \"fecha\"]",
+                "    search_fields = [\"cliente\"]"
+              ],
+              "answer": 3,
+              "answers": [
+                "search_fields = [\"cliente__username\"]",
+                "search_fields = ['cliente__username']",
+                "search_fields = (\"cliente__username\",)",
+                "search_fields = ('cliente__username',)",
+                "search_fields = [\"cliente__username__icontains\"]",
+                "search_fields = ['cliente__username__icontains']"
+              ],
+              "lineFeedback": {
+                "2": "Mostrar la relación como columna está bien."
+              }
             }
           ]
         },
@@ -2613,6 +2828,35 @@
                   "no existe o no es suyo"
                 ]
               ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`PedidoForm` solo tiene el campo `estado`. Al guardar la edición de un pedido, la vista falla con `IntegrityError: NOT NULL constraint failed: pedidos_pedido.cliente_id` (así lo dice SQLite). ¿Qué línea tiene el error?",
+              "explain": "Sin `instance=pedido`, el formulario arma un pedido nuevo, sin cliente. Con él, edita el que se buscó.",
+              "code": [
+                "@login_required",
+                "def editar(request, pk):",
+                "    pedido = get_object_or_404(Pedido, pk=pk, cliente=request.user)",
+                "    form = PedidoForm(request.POST or None)",
+                "    if request.method == \"POST\" and form.is_valid():",
+                "        form.save()",
+                "        return redirect(\"pedidos:detalle\", pk=pedido.pk)",
+                "    return render(request, \"pedidos/form.html\", {\"form\": form})"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Busca el pedido entre los de quien entró.",
+                "6": "Después de guardar se redirige."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la plantilla para mostrar «Salir» solo a quien inició sesión.",
+              "explain": "En la plantilla, `user` es la persona que pide la página. Esconder el botón ordena la página, pero no protege nada: eso lo hace la vista. Salir va por POST, con su `csrf_token`.",
+              "code": "{% if user.___ %}\n  <form method=\"post\" action=\"{% url 'logout' %}\">\n    {% csrf_token %}\n    <button>Salir</button>\n  </form>\n{% endif %}",
+              "answers": [
+                "is_authenticated"
+              ]
             }
           ]
         }
@@ -2762,6 +3006,76 @@
                   "no existe"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para responder la lista de panes tal cual, sin meterla en un diccionario.",
+              "explain": "`JsonResponse` pide un diccionario; para otra cosa, como una lista, hay que pasar `safe=False`.",
+              "code": "panes = list(Pan.objects.values(\"id\", \"nombre\"))\nreturn JsonResponse(panes, ___=False)",
+              "answers": [
+                "safe"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para traer de cada pan solo su `id` y su `precio`, como diccionarios.",
+              "explain": "`values` pide a la base solo esas columnas y da un diccionario por fila, listo para `JsonResponse`.",
+              "code": "Pan.objects.___(\"id\", \"precio\")",
+              "answers": [
+                "values"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Alguien que inició sesión manda `{\"nombre\": \"Dobla\", \"precio\": \"caro\"}` a `POST /api/panes/`, y `precio` es un número entero en el modelo. ¿Con qué código responde DRF?",
+              "explain": "El serializer no puede convertir `\"caro\"` en número: responde 400 y, bajo `precio`, dice qué falta.",
+              "options": [
+                "400",
+                "201, con el precio en 0",
+                "500, con el detalle del error",
+                "200, sin guardar nada"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "No inventa un valor: rechaza el dato.",
+                "2": "El error es del dato, y se responde como tal.",
+                "3": "200 diría que todo salió bien."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Al pedir `/api/panes/`, DRF lanza `TypeError: 'BasePermissionMetaclass' object is not iterable`. ¿Qué línea tiene el error?",
+              "explain": "`permission_classes` es una lista de clases, aunque lleve una sola: `[permissions.IsAuthenticated]`.",
+              "code": [
+                "class PanViewSet(viewsets.ModelViewSet):",
+                "    queryset = Pan.objects.order_by(\"id\")",
+                "    serializer_class = PanSerializer",
+                "    permission_classes = permissions.IsAuthenticated"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Un orden fijo hace que las páginas no cambien entre pedidos.",
+                "2": "Es la clase que convierte cada pan."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "La API de proveedores es para el equipo: hay que haber iniciado sesión, también para leer. Hoy la lee cualquiera. Arregla la línea.",
+              "explain": "`IsAuthenticated` pide sesión para todo; `AllowAny` no pide nada.",
+              "code": [
+                "class ProveedorViewSet(viewsets.ModelViewSet):",
+                "    queryset = Proveedor.objects.order_by(\"id\")",
+                "    serializer_class = ProveedorSerializer",
+                "    permission_classes = [permissions.AllowAny]"
+              ],
+              "answer": 3,
+              "answers": [
+                "permission_classes = [permissions.IsAuthenticated]",
+                "permission_classes = (permissions.IsAuthenticated,)"
+              ],
+              "lineFeedback": {
+                "2": "El serializer no decide quién entra."
+              }
             }
           ]
         },
@@ -2890,6 +3204,72 @@
                 "verla pasar",
                 "correr todas las pruebas"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: quien no inició sesión y pide `/pedidos/` termina en la página de entrada.",
+              "explain": "`assertRedirects` revisa el código 302, la dirección de destino y que esa página responda.",
+              "code": "r = self.client.get(\"/pedidos/\")\nself.___(r, \"/cuentas/login/?next=/pedidos/\")",
+              "answers": [
+                "assertRedirects"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para correr solo las pruebas de la app `pedidos`.",
+              "explain": "Después de `test` va la app, el módulo o la clase. Sin nada, corre todas.",
+              "code": "python manage.py test ___",
+              "answers": [
+                "pedidos"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la prueba: la dueña ve su pedido.",
+              "explain": "Primero se entra, después se pide la página y al final se revisa la respuesta.",
+              "lines": [
+                "def test_la_duena_ve_su_pedido(self):",
+                "    self.client.force_login(self.ana)",
+                "    r = self.client.get(reverse(\"pedidos:detalle\", args=[self.pedido.pk]))",
+                "    self.assertEqual(r.status_code, 200)"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`manage.py test` dice `Ran 0 tests` con esta clase (`self.luis` se crea en `setUpTestData`). ¿Qué línea tiene el error?",
+              "explain": "Solo corren los métodos que empiezan con `test`. Este se tiene que llamar `test_ajeno_da_404`.",
+              "code": [
+                "class PedidoTests(TestCase):",
+                "    def ajeno_da_404(self):",
+                "        self.client.force_login(self.luis)",
+                "        r = self.client.get(\"/pedidos/8/\")",
+                "        self.assertEqual(r.status_code, 404)"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Heredar de `TestCase` es lo que corresponde.",
+                "4": "Compara con 404: es lo que se quiere revisar."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "La prueba tiene que fallar si la vista no responde 404, pero pasa con cualquier respuesta. Arregla la línea.",
+              "explain": "`assertTrue(x, 404)` solo mira si `x` es verdadero; el 404 es el mensaje para cuando falla. Para comparar, `assertEqual`.",
+              "code": [
+                "def test_ajeno_da_404(self):",
+                "    self.client.force_login(self.luis)",
+                "    r = self.client.get(\"/pedidos/8/\")",
+                "    self.assertTrue(r.status_code, 404)"
+              ],
+              "answer": 3,
+              "answers": [
+                "self.assertEqual(r.status_code, 404)",
+                "self.assertEqual(404, r.status_code)",
+                "self.assertTrue(r.status_code == 404)"
+              ],
+              "lineFeedback": {
+                "1": "Entra alguien que no es el dueño: es el caso que interesa."
+              }
             }
           ]
         },
@@ -3019,6 +3399,92 @@
                 "python manage.py collectstatic --noinput",
                 "reiniciar Gunicorn"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el ajuste con la carpeta donde `collectstatic` junta los archivos estáticos.",
+              "explain": "Sin `STATIC_ROOT`, `collectstatic` se detiene con `ImproperlyConfigured`: no sabe dónde copiar.",
+              "code": "___ = BASE_DIR / \"staticfiles\"",
+              "answers": [
+                "STATIC_ROOT"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada ajuste mal puesto en producción con lo que provoca.",
+              "explain": "Son ajustes que en tu máquina pasan sin aviso. `check --deploy` avisa de algunos, como `DEBUG`; los demás se revisan a mano al publicar.",
+              "pairs": [
+                [
+                  "DEBUG = True",
+                  "un error muestra tu código"
+                ],
+                [
+                  "SECRET_KEY en git",
+                  "se pueden falsificar sesiones"
+                ],
+                [
+                  "ALLOWED_HOSTS sin tu dominio",
+                  "responde 400"
+                ],
+                [
+                  "sin STATIC_ROOT",
+                  "`collectstatic` falla"
+                ]
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "El sitio responde 400 a todo en `panes.example`. ¿Qué línea de los ajustes tiene el error?",
+              "explain": "`ALLOWED_HOSTS` lleva solo el nombre del dominio, sin `https://`: `[\"panes.example\"]`.",
+              "code": [
+                "DEBUG = False",
+                "SECRET_KEY = os.environ[\"SECRET_KEY\"]",
+                "ALLOWED_HOSTS = [\"https://panes.example\"]",
+                "STATIC_ROOT = BASE_DIR / \"staticfiles\""
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Apagado, como corresponde.",
+                "1": "La clave sale del entorno: bien."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "El sitio tiene que atender `panes.example`, pero responde 400 a todo. Arregla la línea.",
+              "explain": "Django compara solo el nombre, sin el puerto, así que `panes.example:8000` no coincide con nada. Va el dominio solo.",
+              "code": [
+                "DEBUG = False",
+                "SECRET_KEY = os.environ[\"SECRET_KEY\"]",
+                "ALLOWED_HOSTS = [\"panes.example:8000\"]"
+              ],
+              "answer": 2,
+              "answers": [
+                "ALLOWED_HOSTS = [\"panes.example\"]",
+                "ALLOWED_HOSTS = ['panes.example']",
+                "ALLOWED_HOSTS = (\"panes.example\",)",
+                "ALLOWED_HOSTS = ('panes.example',)",
+                "ALLOWED_HOSTS = [\".panes.example\"]",
+                "ALLOWED_HOSTS = ['.panes.example']"
+              ],
+              "lineFeedback": {
+                "1": "Leer la clave del entorno está bien."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "El servidor tiene la variable de entorno `DEBUG=False` y, aun así, un error muestra la página de depuración con el código. ¿Qué línea tiene el error?",
+              "explain": "Las variables de entorno son texto: `os.environ.get` da `\"False\"`, y un texto no vacío cuenta como verdadero. Se compara, por ejemplo `os.environ.get(\"DEBUG\") == \"1\"`.",
+              "code": [
+                "import os",
+                "SECRET_KEY = os.environ[\"SECRET_KEY\"]",
+                "DEBUG = os.environ.get(\"DEBUG\", False)",
+                "ALLOWED_HOSTS = [\"panes.example\"]"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "La clave sale del entorno, fuera de git.",
+                "3": "Solo el dominio: bien."
+              }
             }
           ]
         },
@@ -3229,6 +3695,29 @@
                   "collectstatic",
                   "cuando cambió el CSS"
                 ]
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "La prueba tiene que comprobar que traer los panes con su categoría cuesta una consulta, pero falla con `AssertionError: 0 != 1 : 0 queries executed, 1 expected`. ¿Qué línea tiene el error?",
+              "explain": "Un conjunto del ORM no consulta hasta que se usa. Con `list(...)` se recorre dentro del `with`, y ahí se cuenta la consulta.",
+              "code": [
+                "def test_una_consulta(self):",
+                "    with self.assertNumQueries(1):",
+                "        panes = Pan.objects.select_related(\"categoria\")"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "El nombre empieza con `test`: corre."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el permiso de DRF para una API de panes que cualquiera lee y solo quien inició sesión crea o cambia.",
+              "explain": "Sin sesión deja `GET`; para `POST`, `PUT` o `DELETE` pide haber entrado.",
+              "code": "permission_classes = [permissions.___]",
+              "answers": [
+                "IsAuthenticatedOrReadOnly"
               ]
             }
           ]
