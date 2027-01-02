@@ -230,36 +230,36 @@
             },
             {
               "kind": "choice",
-              "prompt": "Una zona de disponibilidad de `sa-east-1` se queda sin energía. ¿Qué sigue funcionando?",
-              "explain": "Cada zona tiene su propia energía y su red. Si la app corre en dos, la otra sigue atendiendo mientras la primera vuelve.",
+              "prompt": "Un comando dice que tu bucket no existe, y estás seguro de haberlo creado. ¿Qué compruebas primero?",
+              "explain": "Con varias cuentas, es fácil estar conectado a otra sin notarlo. `aws sts get-caller-identity` lo responde en un segundo.",
               "options": [
-                "Lo repartido en dos zonas",
-                "Todo lo de esa región",
-                "Nada de esa región",
-                "Solo lo que se creó por la consola"
+                "La cuenta que estás usando",
+                "Si AWS borró el bucket por no usarlo",
+                "Si el nombre lleva mayúsculas",
+                "Si la conexión a internet es lenta"
               ],
               "answer": 0,
               "feedback": {
-                "1": "Lo que estaba en una sola zona, y justo en la que falló, se cae con ella.",
-                "2": "Las zonas tienen su propia energía: la falla de una no apaga a las otras.",
-                "3": "Da lo mismo cómo se creó: importa en cuántas zonas está."
+                "1": "AWS no borra un bucket por falta de uso: si no aparece, lo más común es que estés mirando otra cuenta.",
+                "2": "Puede ser, pero primero descarta lo más común y lo más rápido de revisar.",
+                "3": "Con una conexión lenta, el comando tardaría o fallaría al conectar; no respondería que el bucket no existe."
               }
             },
             {
               "kind": "choice",
-              "prompt": "Por ley, los datos de tus pacientes tienen que quedar en Brasil. ¿Qué miras primero al elegir la región?",
-              "explain": "Cercanía, precio y ley: cuando la ley pide un país, esa condición deja fuera a las demás regiones. En Brasil está `sa-east-1`.",
+              "prompt": "Tienes que crear un usuario para una compañera nueva. ¿Con qué identidad entras a hacerlo?",
+              "explain": "El root no es para el trabajo diario: se guarda con su segundo factor. Si tu identidad tiene el permiso de crear usuarios, basta con ella.",
               "options": [
-                "Dónde la ley pide que estén",
-                "Cuál es la más barata",
-                "Cuál tiene más servicios",
-                "Cuál sale primero en la lista"
+                "Con tu identidad del día a día",
+                "Con el root, que es el que puede todo",
+                "Con la cuenta de la compañera",
+                "Con el root, por única vez"
               ],
               "answer": 0,
               "feedback": {
-                "1": "El precio importa, pero la ley manda: una región barata fuera de Brasil no sirve.",
-                "2": "Primero lo que exige la ley; entre las regiones que la cumplen, recién ahí comparas servicios y precio.",
-                "3": "El orden de la lista no dice nada de dónde quedan los datos."
+                "1": "Poder todo es justo la razón para no usarlo: el root se guarda para lo que solo él puede hacer.",
+                "2": "Su cuenta todavía no existe, y aunque existiera, cada uno entra con la suya.",
+                "3": "Crear usuarios es trabajo de todos los días: no hace falta el root, ni una vez."
               }
             },
             {
@@ -297,7 +297,11 @@
               "answer": 1,
               "answers": [
                 "aws ec2 describe-instances --region sa-east-1",
-                "aws ec2 describe-instances --region=sa-east-1"
+                "aws ec2 describe-instances --region=sa-east-1",
+                "aws --region sa-east-1 ec2 describe-instances",
+                "aws --region=sa-east-1 ec2 describe-instances",
+                "aws ec2 --region sa-east-1 describe-instances",
+                "aws ec2 --region=sa-east-1 describe-instances"
               ],
               "lineFeedback": {
                 "0": "Confirma la cuenta antes de buscar."
@@ -529,19 +533,19 @@
             },
             {
               "kind": "choice",
-              "prompt": "¿Qué tienen las credenciales que entrega un rol que no tiene una clave de acceso fija?",
-              "explain": "Un rol entrega credenciales temporales, que vencen solas. Una clave fija dura hasta que alguien la borra: si se filtra, sirve por meses.",
+              "prompt": "Un servidor usa un rol, y no una clave de acceso fija. Si alguien le copia las credenciales, ¿qué tienes a favor?",
+              "explain": "Las credenciales de un rol son temporales: al rato ya no sirven. Una clave fija copiada sirve hasta que alguien la borra.",
               "options": [
-                "Vencen solas",
-                "Son más largas",
-                "Sirven en todas las cuentas",
-                "Nadie puede copiarlas"
+                "Que dejan de servir al poco rato",
+                "Que no sirven fuera de ese servidor",
+                "Que son más largas y difíciles de usar",
+                "Que nadie puede copiarlas"
               ],
               "answer": 0,
               "feedback": {
-                "1": "El largo no las hace más seguras: lo que importa es cuánto duran.",
-                "2": "Valen para la cuenta y los permisos del rol, nada más.",
-                "3": "Se pueden filtrar como cualquier credencial; la diferencia es que dejan de servir pronto."
+                "1": "Sirven desde donde sea mientras no venzan: lo que las limita es su plazo.",
+                "2": "El largo no las protege: lo que importa es cuánto duran.",
+                "3": "Se pueden copiar como cualquier credencial; la diferencia está en su plazo."
               }
             },
             {
@@ -556,7 +560,7 @@
             {
               "kind": "order",
               "prompt": "Ordena cómo decide IAM si un pedido pasa.",
-              "explain": "Un `Deny` explícito gana siempre, por eso se mira primero. Sin él, basta un `Allow`; y sin ninguno de los dos, la respuesta por omisión es no.",
+              "explain": "IAM mira los `Deny` antes que los `Allow`. Sin un `Deny`, basta un `Allow`; y sin ninguno de los dos, la respuesta por omisión es no.",
               "lines": [
                 "si algún Deny lo nombra, se niega",
                 "si no, y algún Allow lo permite, pasa",
@@ -566,7 +570,7 @@
             {
               "kind": "bug",
               "prompt": "La app tiene que leer las fotos de `fotos-sol`, pero cada lectura da `AccessDenied`. ¿Qué línea de la política lo causa?",
-              "explain": "El `Deny` de `s3:GetObject` sobre `*` alcanza también a `fotos-sol`, y un `Deny` gana siempre: el `Allow` de arriba no lo deshace.",
+              "explain": "El `Deny` de `s3:GetObject` sobre `*` también alcanza a `fotos-sol`, y el `Allow` de arriba no lo deshace.",
               "code": [
                 "{",
                 "  \"Version\": \"2012-10-17\",",
@@ -749,19 +753,19 @@
             },
             {
               "kind": "choice",
-              "prompt": "Cambias una sola línea de un archivo de 2 GB guardado en S3. ¿Qué tienes que subir?",
-              "explain": "Un objeto de S3 no se edita por partes: se sube entero con la misma clave y reemplaza al anterior. Con el versionado activado, el anterior queda como versión vieja.",
+              "prompt": "Le cambias una línea a `carta.pdf` y lo subes otra vez al mismo bucket, con la misma clave. ¿Qué pasa con el objeto que había?",
+              "explain": "Con la misma clave, lo subido toma el lugar del objeto anterior: quien lo baje después recibe el archivo nuevo, completo.",
               "options": [
-                "El objeto entero",
-                "Solo la línea que cambió",
-                "Solo el trozo que cambió",
-                "Nada: se actualiza solo"
+                "Queda reemplazado por el nuevo",
+                "Se le agrega solo la línea nueva",
+                "Quedan los dos a la vista, con la misma clave",
+                "Nada: el bucket rechaza una clave repetida"
               ],
               "answer": 0,
               "feedback": {
-                "1": "En S3 no se edita un trozo: cada objeto se reemplaza entero.",
-                "2": "No hay escritura parcial de un objeto: se sube completo, con la misma clave.",
-                "3": "Hasta que subas el archivo, allá queda la versión anterior."
+                "1": "Un `cp` no edita un objeto por dentro: sube el archivo entero, y ese toma el lugar del anterior.",
+                "2": "Una clave nombra un solo objeto: lo que subes toma su lugar.",
+                "3": "Subir con una clave que ya existe la reemplaza: así se actualiza un archivo."
               }
             },
             {
@@ -806,7 +810,7 @@
             },
             {
               "kind": "fix",
-              "prompt": "Tiene que subir `out` al bucket `web-sol` y borrar allá lo que ya no está aquí, pero bajó el bucket a `out` y borró los archivos nuevos. Arregla la línea.",
+              "prompt": "Tiene que dejar el bucket `web-sol` igual a la carpeta `out`, quitando del bucket los archivos viejos, pero bajó el bucket a `out` y borró los archivos nuevos. Arregla la línea.",
               "explain": "`sync` copia del primero al segundo: el origen va antes y el destino después. Al revés, el bucket pisa tu carpeta, y `--delete` borra aquí lo que allá no está.",
               "code": [
                 "npm run build",
@@ -816,10 +820,21 @@
               "answer": 1,
               "answers": [
                 "aws s3 sync ./out s3://web-sol --delete",
-                "aws s3 sync out s3://web-sol --delete",
-                "aws s3 sync ./out/ s3://web-sol --delete",
                 "aws s3 sync ./out s3://web-sol/ --delete",
-                "aws s3 sync --delete ./out s3://web-sol"
+                "aws s3 sync out s3://web-sol --delete",
+                "aws s3 sync out s3://web-sol/ --delete",
+                "aws s3 sync ./out/ s3://web-sol --delete",
+                "aws s3 sync ./out/ s3://web-sol/ --delete",
+                "aws s3 sync out/ s3://web-sol --delete",
+                "aws s3 sync out/ s3://web-sol/ --delete",
+                "aws s3 sync --delete ./out s3://web-sol",
+                "aws s3 sync --delete ./out s3://web-sol/",
+                "aws s3 sync --delete out s3://web-sol",
+                "aws s3 sync --delete out s3://web-sol/",
+                "aws s3 sync --delete ./out/ s3://web-sol",
+                "aws s3 sync --delete ./out/ s3://web-sol/",
+                "aws s3 sync --delete out/ s3://web-sol",
+                "aws s3 sync --delete out/ s3://web-sol/"
               ],
               "lineFeedback": {
                 "0": "Arma el sitio en `out` antes de subirlo."
@@ -1285,7 +1300,7 @@
               "prompt": "Abriste la entrada 443. ¿Qué regla necesitas para que las respuestas salgan hacia el visitante?",
               "explain": "Un grupo de seguridad sigue cada conexión: si dejó entrar el pedido, deja salir su respuesta. Las reglas de salida son para lo que la instancia empieza por su cuenta.",
               "options": [
-                "Ninguna: salen solas",
+                "Ninguna: la regla de entrada basta",
                 "Una de salida por el 443",
                 "Una de salida a 0.0.0.0/0 en todos los puertos",
                 "Una de entrada por el 80"
@@ -1581,7 +1596,7 @@
               "prompt": "Tienes que convertir un video, y tarda unas 3 horas. ¿Lo haces en Lambda?",
               "explain": "Lambda corta la función al llegar a su tope, que tiene un máximo de minutos (hoy, 15). Lo muy largo va a otro servicio, como un contenedor.",
               "options": [
-                "No: pasa del tope de tiempo",
+                "No: se corta antes de terminar",
                 "Sí, con más memoria",
                 "Sí, si lo partes dentro del handler",
                 "Sí: Lambda no tiene tope"
@@ -1606,7 +1621,7 @@
             {
               "kind": "order",
               "prompt": "Ordena lo que pasa cuando llega un pedido y no hay ninguna copia libre de la función.",
-              "explain": "Eso es el arranque en frío: la primera llamada espera a que la copia esté lista. Las que siguen la encuentran preparada y tardan menos.",
+              "explain": "La primera llamada espera a que la copia esté lista. Las que siguen encuentran la copia preparada y tardan menos.",
               "lines": [
                 "AWS prepara una copia nueva",
                 "la copia corre el handler con el event",
@@ -1635,7 +1650,7 @@
             {
               "kind": "input",
               "prompt": "Llegan 50 pedidos a la vez, y cada uno tarda 2 segundos. El tope de tu cuenta es 1000. ¿Cuántas copias de la función corren al mismo tiempo?",
-              "explain": "Cada copia atiende un pedido a la vez, así que 50 pedidos simultáneos piden 50 copias. El tope de la cuenta importa solo si pasas de él.",
+              "explain": "Cada copia atiende un pedido a la vez, así que 50 pedidos simultáneos necesitan 50 copias. El tope de la cuenta importa solo si pasas de él.",
               "answers": [
                 "50"
               ]
@@ -1645,7 +1660,7 @@
         {
           "id": "datos-y-costos",
           "title": "Bases y costos",
-          "lesson": "### Bases administradas\n\n- **RDS** es una base relacional (PostgreSQL, MySQL) que AWS instala, parcha y respalda. Con **Multi-AZ** hay una copia lista en otra zona.\n- **DynamoDB** guarda elementos por **clave**: rapidísima y sin servidor, pero hay que saber de antemano cómo vas a preguntar. No hay `join`.\n\nSi dudas, RDS con PostgreSQL. Tú sigues a cargo de las tablas, los índices y las consultas.\n\n### Qué se paga\n\n- **Cómputo**: por el tiempo encendido, se use o no.\n- **Almacenamiento**: por lo guardado, aunque nadie lo mire.\n- **Salida de datos** a internet. La entrada no suele cobrarse.\n\nLo olvidado también cuesta: discos sueltos, bases de prueba, puertas NAT, direcciones IP.\n\n### Vigilar\n\n- **Budgets** avisa cuando pasas de un monto. **Avisa**, no apaga nada.\n- **Cost Explorer** muestra en qué se fue.\n- Las **etiquetas** (`proyecto=tienda`) dicen de quién es cada cosa.\n\n### Que quede escrito\n\nLo que armas a clics nadie lo recuerda. Con **infraestructura como código** (CloudFormation, CDK o Terraform) queda en git: se revisa, se repite y se **borra completo** de una vez.\n\n> Terminaste de practicar: elimina lo que creaste y mira la cuenta al día siguiente.",
+          "lesson": "### Bases administradas\n\n- **RDS** es una base relacional (PostgreSQL, MySQL) que AWS instala, parcha y respalda. Con **Multi-AZ** hay una copia lista en otra zona.\n- **DynamoDB** guarda elementos por **clave**: rapidísima y sin servidor, pero hay que saber de antemano cómo vas a preguntar. No hay `join`.\n\nSi dudas, RDS con PostgreSQL. Tú sigues a cargo de las tablas, los índices y las consultas.\n\n### Qué se paga\n\n- **Cómputo**: por el tiempo encendido, se use o no.\n- **Almacenamiento**: por lo guardado, aunque nadie lo mire.\n- **Salida de datos** a internet. La entrada no suele cobrarse.\n\nLo olvidado también cuesta: discos sueltos, bases de prueba, puertas NAT, direcciones IP.\n\n### Vigilar\n\n- **Budgets** avisa cuando pasas de un monto. **Avisa**, no apaga nada.\n- **Cost Explorer** muestra en qué se fue.\n- Las **etiquetas** (`proyecto=tienda`) dicen de quién es cada cosa.\n\n### Que quede escrito\n\nLo que armas a clics nadie lo recuerda. Con **infraestructura como código** (CloudFormation, CDK o Terraform) queda en git: se revisa, se repite y se **borra completo** de una vez. Lo que crea una plantilla de CloudFormation se llama **pila**.\n\n> Terminaste de practicar: elimina lo que creaste y mira la cuenta al día siguiente.",
           "demo": {
             "kind": "table",
             "code": "gasto del mes, por servicio",
@@ -1851,7 +1866,7 @@
             {
               "kind": "choice",
               "prompt": "Guardas las sesiones de tu app, y cada consulta es «dame la sesión con esta clave». ¿Qué base te queda mejor?",
-              "explain": "Cuando ya sabes que siempre preguntarás por una clave, DynamoDB responde rápido y sin servidor. Si hubiera que cruzar sesiones con usuarios y pedidos, convendría RDS.",
+              "explain": "Cuando ya sabes que siempre preguntarás por una clave, DynamoDB responde rápido y sin servidor.",
               "options": [
                 "DynamoDB",
                 "RDS con PostgreSQL y Multi-AZ",
@@ -1860,7 +1875,7 @@
               ],
               "answer": 0,
               "feedback": {
-                "1": "RDS sirve, pero aquí no hay nada que cruzar: cada consulta busca una sola clave, y DynamoDB lo hace sin servidor que cuidar.",
+                "1": "RDS sirve, pero es más de lo que hace falta: cada consulta busca una sola clave, y DynamoDB lo hace sin servidor que cuidar.",
                 "2": "S3 guarda archivos enteros: leer y escribir una sesión en cada pedido sería lento y caro.",
                 "3": "Tendrías que instalar y cuidar la base por tu cuenta, y todavía faltaría elegir cuál."
               }
@@ -2142,18 +2157,18 @@
             },
             {
               "kind": "bug",
-              "prompt": "La app cruza clientes, pedidos y productos de muchas formas. ¿Qué línea del plan hay que cambiar?",
-              "explain": "DynamoDB busca por clave y no tiene `join`: cruzar clientes con pedidos y productos le queda mejor a una base relacional, como RDS con PostgreSQL.",
+              "prompt": "¿Qué línea del plan va a perder datos?",
+              "explain": "Una variable de Lambda vive en una copia, y cada copia nueva parte de cero: el contador se pierde. Lo que tiene que durar va a una base o a S3.",
               "code": [
-                "fotos nuevas      Lambda que las achica",
-                "API todo el día   contenedor en Fargate",
-                "datos             DynamoDB",
-                "imágenes          S3 con CloudFront"
+                "fotos nuevas         Lambda que las achica",
+                "contador de visitas  variable global de la Lambda",
+                "pedidos              RDS con PostgreSQL",
+                "imágenes             S3 con CloudFront"
               ],
-              "answer": 2,
+              "answer": 1,
               "lineFeedback": {
                 "0": "Un trabajo corto que pasa de vez en cuando: le queda bien a Lambda.",
-                "1": "Una app que atiende todo el día: un contenedor."
+                "2": "Datos que se cruzan y tienen que durar: una base relacional."
               }
             }
           ]

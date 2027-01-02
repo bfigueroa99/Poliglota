@@ -273,9 +273,11 @@
               "explain": "Cada carpeta dentro de `app` es un trozo de la dirección, y `page.tsx` la hace visible. Si el proyecto no usa TypeScript, es `page.jsx` o `page.js`.",
               "answers": [
                 "app/panes/ofertas/page.tsx",
+                "./app/panes/ofertas/page.tsx",
                 "app/panes/ofertas/page.jsx",
+                "./app/panes/ofertas/page.jsx",
                 "app/panes/ofertas/page.js",
-                "./app/panes/ofertas/page.tsx"
+                "./app/panes/ofertas/page.js"
               ],
               "caseSensitive": true
             },
@@ -816,9 +818,11 @@
               "explain": "`loading.tsx` va en la misma carpeta que el `page.tsx` de esa dirección. Next lo usa como el aviso de un `<Suspense>` que envuelve a la página.",
               "answers": [
                 "app/panes/loading.tsx",
+                "./app/panes/loading.tsx",
                 "app/panes/loading.jsx",
+                "./app/panes/loading.jsx",
                 "app/panes/loading.js",
-                "./app/panes/loading.tsx"
+                "./app/panes/loading.js"
               ],
               "caseSensitive": true
             },
@@ -827,6 +831,7 @@
               "prompt": "Ordena la función que le pone a la pestaña el título de la entrada del blog.",
               "explain": "`generateMetadata` recibe los mismos `params` que la página. Primero sale el `slug`, con él se busca la entrada, y al final se devuelve el objeto con `title`.",
               "lines": [
+                "import { buscarEntrada, type Props } from './datos';",
                 "export async function generateMetadata({ params }: Props) {",
                 "  const { slug } = await params;",
                 "  const entrada = await buscarEntrada(slug);",
@@ -836,28 +841,32 @@
             },
             {
               "kind": "bug",
-              "prompt": "Todas las entradas del blog muestran el 404, también las que existen. ¿Qué línea está mal?",
-              "explain": "`'slug'` entre comillas es el texto «slug», no la variable: siempre se busca la misma entrada, que no existe. Sin comillas, `buscarEntrada(slug)` usa lo que vino en la dirección.",
+              "prompt": "`npm run build` falla: TypeScript no encuentra `Suspense` en el módulo del que este archivo lo importa. ¿Qué línea está mal?",
+              "explain": "`Suspense` es un componente de React, y se importa de `react`. Los módulos de Next traen sus propias funciones, pero no ese componente.",
               "code": [
-                "import { notFound } from 'next/navigation';",
-                "import { buscarEntrada, type Props } from './datos';",
+                "import { Suspense } from 'next/navigation';",
+                "import { Panes } from './panes';",
                 "",
-                "export default async function Page({ params }: Props) {",
-                "  const { slug } = await params;",
-                "  const entrada = await buscarEntrada('slug');",
-                "  if (!entrada) notFound();",
-                "  return <h1>{entrada.titulo}</h1>;",
+                "export default function Page() {",
+                "  return (",
+                "    <main>",
+                "      <h1>Panadería Sol</h1>",
+                "      <Suspense fallback={<p>Cargando panes…</p>}>",
+                "        <Panes />",
+                "      </Suspense>",
+                "    </main>",
+                "  );",
                 "}"
               ],
-              "answer": 5,
+              "answer": 0,
               "lineFeedback": {
-                "4": "Así se saca el `slug` de la dirección.",
-                "6": "Sin entrada, corta y muestra el 404: es lo esperado."
+                "1": "Trae el componente lento, de tu proyecto.",
+                "7": "Lo que se ve mientras llegan los panes."
               }
             },
             {
               "kind": "fix",
-              "prompt": "Tiene que mostrar el 404 cuando la entrada no existe, pero no compila: TypeScript dice que `next/router` no exporta `notFound`. Arregla la línea.",
+              "prompt": "Tiene que mostrar el 404 cuando la entrada no existe, pero el editor marca que `next/router` no exporta `notFound`, y `npm run build` se corta. Arregla la línea.",
               "explain": "`next/router` es del sistema de rutas antiguo, el de la carpeta `pages`. En `app`, `notFound`, `redirect` y los hooks de navegación vienen de `next/navigation`.",
               "code": [
                 "import { notFound } from 'next/router';",
@@ -1096,9 +1105,11 @@
               "explain": "`[pan]` entre corchetes acepta cualquier trozo, y su nombre es la clave de `params`: en `/panes/hallulla` llega `{ pan: 'hallulla' }`.",
               "answers": [
                 "app/panes/[pan]/page.tsx",
+                "./app/panes/[pan]/page.tsx",
                 "app/panes/[pan]/page.jsx",
+                "./app/panes/[pan]/page.jsx",
                 "app/panes/[pan]/page.js",
-                "./app/panes/[pan]/page.tsx"
+                "./app/panes/[pan]/page.js"
               ],
               "caseSensitive": true
             },
@@ -1356,8 +1367,9 @@
               "explain": "Un `route.ts` dentro de `app/api/pedidos` atiende esa dirección. En la misma carpeta no puede haber también un `page.tsx`: los dos responderían a lo mismo.",
               "answers": [
                 "app/api/pedidos/route.ts",
+                "./app/api/pedidos/route.ts",
                 "app/api/pedidos/route.js",
-                "./app/api/pedidos/route.ts"
+                "./app/api/pedidos/route.js"
               ],
               "caseSensitive": true
             },
@@ -1366,6 +1378,7 @@
               "prompt": "Ordena un `route.ts` que recibe un pedido en JSON, lo guarda y responde con el código 201.",
               "explain": "`POST` recibe el `Request`, y `request.json()` lee lo que mandaron. Después de guardarlo se devuelve un `Response`: `Response.json` lo arma con el código que le digas.",
               "lines": [
+                "import { guardarPedido } from './pedidos';",
                 "export async function POST(request: Request) {",
                 "  const pedido = await request.json();",
                 "  await guardarPedido(pedido);",
@@ -1375,8 +1388,8 @@
             },
             {
               "kind": "bug",
-              "prompt": "`npm run build` no acepta este `app/api/panes/route.ts`: TypeScript dice que no tiene nada en común con lo que espera una ruta. ¿Qué línea está mal?",
-              "explain": "Next busca funciones que se llamen como el método, en mayúsculas: `GET`, `POST`, `DELETE`. `post` es una función más del archivo, así que la ruta no atiende nada.",
+              "prompt": "`npm run build` falla con este `app/api/panes/route.ts`: TypeScript dice que no tiene nada en común con lo que espera una ruta. ¿Qué línea está mal?",
+              "explain": "Una ruta atiende solo las funciones que se llaman como el método, en mayúsculas: `GET`, `POST`, `DELETE`. `post` es una función más del archivo, así que la ruta no atiende nada.",
               "code": [
                 "import { guardarPan } from './panes';",
                 "",
@@ -1577,10 +1590,10 @@
             },
             {
               "kind": "choice",
-              "prompt": "Agregas `'use cache'` a una función y `npm run build` falla pidiendo activar algo. ¿Qué falta?",
+              "prompt": "Agregas `'use cache'` a una función y `npm run build` se corta con un error. ¿Qué falta?",
               "explain": "`'use cache'` necesita `cacheComponents: true` en `next.config.ts`. Sin eso, Next corta la construcción y lo dice en el error.",
               "options": [
-                "cacheComponents: true en next.config.ts",
+                "Encender una opción de next.config.ts",
                 "Poner 'use client' en la primera línea del archivo",
                 "Un cacheTag con el nombre de la función",
                 "Instalar aparte un paquete de caché"
@@ -1621,7 +1634,7 @@
             {
               "kind": "bug",
               "prompt": "`leerPanes` lleva `cacheTag('panes')`. Quien edita un pan sigue viendo el precio viejo justo después de guardar. ¿Qué línea causa que vea lo viejo?",
-              "explain": "`revalidateTag('panes', 'max')` sigue mostrando lo viejo mientras prepara lo nuevo. Para que quien editó vea su cambio enseguida, la acción vence la etiqueta con `updateTag`.",
+              "explain": "`revalidateTag('panes', 'max')` sigue mostrando lo viejo mientras prepara lo nuevo, también a quien acaba de editar.",
               "code": [
                 "'use server';",
                 "",
@@ -1642,30 +1655,29 @@
             },
             {
               "kind": "fix",
-              "prompt": "`leerOfertas` guarda con `cacheTag('ofertas')`. Después de esta acción, las ofertas tienen que verse con el cambio enseguida, pero siguen iguales. Arregla la línea; la etiqueta de `leerOfertas` queda como está.",
-              "explain": "`updateTag` vence lo que lleva **esa** etiqueta, letra por letra. `'oferta'` no es `'ofertas'`: lo guardado con la otra etiqueta sigue valiendo.",
+              "prompt": "La acción que edita una oferta llama a `updateTag('ofertas')`, y esa llamada queda como está. Las ofertas tienen que verse con el cambio enseguida, pero siguen iguales por horas. Arregla la línea; lo guardado sigue valiendo horas si nadie lo vence.",
+              "explain": "Una etiqueta se vence letra por letra. `'oferta'` no es `'ofertas'`: la acción vence una etiqueta que nada lleva, y lo guardado sigue valiendo.",
               "code": [
-                "'use server';",
+                "import { cacheLife, cacheTag } from 'next/cache';",
+                "import { db } from './db';",
                 "",
-                "import { updateTag } from 'next/cache';",
-                "import { actualizarOferta, exigirAdmin } from './ofertas';",
-                "",
-                "export async function editarOferta(id: string, precio: number) {",
-                "  await exigirAdmin();",
-                "  await actualizarOferta(id, precio);",
-                "  updateTag('oferta');",
+                "export async function leerOfertas() {",
+                "  'use cache';",
+                "  cacheLife('hours');",
+                "  cacheTag('oferta');",
+                "  return db.query('SELECT * FROM ofertas');",
                 "}"
               ],
-              "answer": 8,
+              "answer": 6,
               "answers": [
-                "updateTag('ofertas');",
-                "updateTag('ofertas')",
-                "updateTag(\"ofertas\");",
-                "updateTag(\"ofertas\")"
+                "cacheTag('ofertas');",
+                "cacheTag('ofertas')",
+                "cacheTag(\"ofertas\");",
+                "cacheTag(\"ofertas\")"
               ],
               "lineFeedback": {
-                "2": "Viene de `next/cache`, como las demás funciones de caché.",
-                "7": "Guarda el cambio en la base."
+                "1": "Trae la conexión a la base.",
+                "5": "Cuánto vale lo guardado si nadie lo vence."
               }
             }
           ]
@@ -1804,10 +1816,10 @@
               "prompt": "En el resumen de `npm run build`, `/pedidos` aparece como *Dynamic* y `/precios` como *Static*. ¿Qué quiere decir *Dynamic*?",
               "explain": "*Dynamic* es una página que se arma en el servidor con cada visita, por ejemplo porque lee datos del pedido. *Static* quedó lista al construir y se entrega tal cual.",
               "options": [
-                "Que se arma en cada visita",
-                "Que quedó lista al construir",
-                "Que tiene un error que revisar",
-                "Que corre solo en el navegador"
+                "Que el servidor la prepara con cada pedido",
+                "Que quedó lista de antemano, al construir",
+                "Que tiene un error que hay que revisar",
+                "Que corre solo en el navegador del visitante"
               ],
               "answer": 0,
               "feedback": {
@@ -1821,10 +1833,10 @@
               "prompt": "`proxy.ts` ya manda a `/entrar` a quien no inició sesión. ¿Dónde compruebas que alguien puede ver **ese** pedido?",
               "explain": "La comprobación va donde se leen los datos: la consulta del pedido revisa que sea de quien lo pide. Así vale, llegue el pedido por donde llegue.",
               "options": [
-                "Donde se lee el pedido",
+                "En la consulta que trae ese pedido",
                 "Solo en proxy.ts",
                 "En el layout de la raíz",
-                "En el navegador, antes de pedirlo"
+                "En el navegador, antes de pedir los datos"
               ],
               "answer": 0,
               "feedback": {
@@ -1855,7 +1867,7 @@
               ],
               "answer": 2,
               "lineFeedback": {
-                "1": "El layout de la raíz va dentro de `app`, como la página."
+                "1": "El layout de la raíz va dentro de `app`."
               }
             },
             {
@@ -1884,7 +1896,7 @@
         {
           "id": "jefe-datos",
           "title": "Jefe: Datos",
-          "lesson": "### Repaso\n\n- **Server actions**: `'use server'`, un `<form action={…}>` y `FormData`, que trae cada campo como texto. Son públicas: adentro se comprueba quién es y qué manda.\n- `route.ts` con `GET` o `POST` para quien llama desde afuera.\n- `revalidatePath` avisa que una página cambió.\n- `'use cache'` guarda el resultado; `cacheLife` dice cuánto y `cacheTag`, cómo se llama. `updateTag` lo vence ya.\n- Lo personal **no** va a una caché compartida.\n- `NEXT_PUBLIC_` publica la variable; sin él, se queda en el servidor.\n- `npm run build` y `npm start` para probar como en producción.\n\n```tsx\n'use server';\n\nexport async function editarPan(id: string, datos: FormData) {\n  const usuario = await usuarioActual();\n  if (!usuario?.admin) throw new Error('Sin permiso');\n  await actualizarPan(id, String(datos.get('nombre')));\n  updateTag('panes');\n}\n```\n\nEs el recorrido completo: quién es, qué cambia y qué deja de valer. Si falta el primer paso, cualquiera edita; si falta el último, nadie ve el cambio.\n\n> Una acción es una API que no parece una API. Cuídala igual.",
+          "lesson": "### Repaso\n\n- **Server actions**: `'use server'`, un `<form action={…}>` y `FormData`, que trae cada campo como texto. Son públicas: adentro se comprueba quién es, qué manda y que lo que toca sea suyo.\n- `route.ts` con `GET` o `POST` para quien llama desde afuera.\n- `revalidatePath` avisa que una página cambió.\n- `'use cache'` guarda el resultado; `cacheLife` dice cuánto y `cacheTag`, cómo se llama. `updateTag` lo vence ya.\n- Lo personal **no** va a una caché compartida.\n- `NEXT_PUBLIC_` publica la variable; sin él, se queda en el servidor.\n- `npm run build` y `npm start` para probar como en producción.\n\n```tsx\n'use server';\n\nexport async function editarPan(id: string, datos: FormData) {\n  const usuario = await usuarioActual();\n  if (!usuario?.admin) throw new Error('Sin permiso');\n  await actualizarPan(id, String(datos.get('nombre')));\n  updateTag('panes');\n}\n```\n\nEs el recorrido completo: quién es, qué cambia y qué deja de valer. Si falta el primer paso, cualquiera edita; si falta el último, nadie ve el cambio.\n\n> Una acción es una API que no parece una API. Cuídala igual.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -2111,30 +2123,29 @@
             },
             {
               "kind": "fix",
-              "prompt": "`actualizarPrecio` recibe el precio como `number`. La acción tiene que guardarlo, pero no compila: TypeScript dice que `datos.get('precio')` no es un `number`. Arregla la línea.",
-              "explain": "Lo que trae `FormData` es texto, o `null` si el campo no está. `Number(…)` lo convierte, y `actualizarPrecio` recibe el número que espera.",
+              "prompt": "`borrarPedido(id, duenoId)` borra el pedido solo si es de `duenoId`; sin ese argumento, borra cualquiera. Con esta acción, cualquiera con sesión borra pedidos ajenos. Arregla la línea.",
+              "explain": "Saber que alguien inició sesión no basta: también hay que comprobar que el pedido es suyo. `usuario.id` sale del servidor, y quien llama no puede cambiarlo.",
               "code": [
                 "'use server';",
                 "",
                 "import { updateTag } from 'next/cache';",
-                "import { actualizarPrecio, exigirAdmin } from './panes';",
+                "import { borrarPedido, usuarioActual } from './pedidos';",
                 "",
-                "export async function cambiarPrecio(id: string, datos: FormData) {",
-                "  await exigirAdmin();",
-                "  await actualizarPrecio(id, datos.get('precio'));",
-                "  updateTag('panes');",
+                "export async function borrar(id: string) {",
+                "  const usuario = await usuarioActual();",
+                "  if (!usuario) throw new Error('Sin permiso');",
+                "  await borrarPedido(id);",
+                "  updateTag('pedidos');",
                 "}"
               ],
-              "answer": 7,
+              "answer": 8,
               "answers": [
-                "await actualizarPrecio(id, Number(datos.get('precio')));",
-                "await actualizarPrecio(id, Number(datos.get('precio')))",
-                "await actualizarPrecio(id, Number(datos.get(\"precio\")));",
-                "await actualizarPrecio(id, Number(datos.get(\"precio\")))"
+                "await borrarPedido(id, usuario.id);",
+                "await borrarPedido(id, usuario.id)"
               ],
               "lineFeedback": {
-                "6": "Comprueba el permiso antes de cambiar nada.",
-                "8": "Vence la lista guardada."
+                "6": "Averigua quién llama, en el servidor.",
+                "9": "Vence la lista guardada de pedidos."
               }
             }
           ]
