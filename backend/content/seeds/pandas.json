@@ -3123,7 +3123,7 @@
                 "compuertas.loc[es_exterior, \"abierta\"] = False",
                 "compuertas[es_exterior][\"abierta\"] = False",
                 "compuertas[\"abierta\"][es_exterior] = False",
-                "compuertas.assign(abierta=~es_exterior)"
+                "compuertas.assign(abierta=compuertas[\"abierta\"] & ~es_exterior)"
               ],
               "answer": 0,
               "outputs": [
