@@ -3934,7 +3934,7 @@
             {
               "kind": "trap",
               "prompt": "Llegó el destino: la plataforma 7. Peuco tiene que saltar ahí, no quedarse en la de partida. ¿Qué va en el hueco?",
-              "explain": "`plataforma = p` cambia la `plataforma` de afuera, que es `mut`: después del bloque vale `7`. Con `let`, lleve o no `mut`, se declara otra `plataforma` que tapa a la de afuera solo hasta la llave de cierre; después, la de afuera sigue en `1`. Y `==` compara en vez de asignar: el `false` que da se descarta.",
+              "explain": "Asignar y declarar no son lo mismo. `plataforma = p` asigna: cambia la `plataforma` de afuera, que es `mut`, y después del bloque vale `7`. Con `let`, lleve o no `mut`, se declara otra `plataforma` que tapa a la de afuera solo hasta la llave de cierre; después, la de afuera sigue en `1`. Y `==` compara en vez de asignar: el `false` que da se descarta.",
               "hint": "Al cerrar la llave del `if let`, ¿qué `plataforma` queda?",
               "scene": "teletransporte",
               "code": "let destino: Option<u32> = Some(7);\nlet mut plataforma = 1; // la de partida\nif let Some(p) = destino {\n    ___;\n}\nteletransportar(plataforma);",
@@ -3947,9 +3947,9 @@
               "answer": 0,
               "outputs": [
                 "plataforma = 7 → salto a la plataforma 7",
-                "plataforma = 1 → salto a la plataforma de partida: el let declaró otra plataforma, que solo vivía en el bloque",
-                "plataforma = 1 → salto a la plataforma de partida: == comparó y el resultado se descartó",
-                "plataforma = 1 → salto a la plataforma de partida: con mut también es otra plataforma, la del bloque"
+                "plataforma = 1 → teletransportar(1), no a la 7: el let declaró otra plataforma, que solo vivía en el bloque",
+                "plataforma = 1 → teletransportar(1), no a la 7: == comparó y el resultado se descartó",
+                "plataforma = 1 → teletransportar(1), no a la 7: con mut también es otra plataforma, la del bloque"
               ],
               "feedback": {
                 "1": "`let` declara una `plataforma` nueva, que solo vive dentro del bloque: la de afuera sigue en `1`.",
@@ -4290,7 +4290,7 @@
         {
           "id": "panic-y-result",
           "title": "panic! y Result",
-          "lesson": "Rust separa dos clases de errores:\n\n- **Irrecuperables**: un bug, algo que nunca debería pasar. `panic!(\"mensaje\")` detiene el programa. Leer fuera de rango o dividir un entero por cero también provocan un pánico.\n- **Recuperables**: algo que puede salir mal y es normal, como un archivo que no existe o un texto que no es un número. Para eso está `Result<T, E>`.\n\n```rust\nenum Result<T, E> {\n    Ok(T),\n    Err(E),\n}\n```\n\n`Ok` lleva el valor bueno; `Err`, la descripción del error. Como con `Option`, no puedes usar el valor sin mirar antes qué variante es:\n\n```rust\nfn main() {\n    match \"42\".parse::<i32>() {\n        Ok(n) => println!(\"doble: {}\", n * 2),\n        Err(e) => println!(\"no es un número: {e}\"),\n    }\n}\n```\n\n(El `::<i32>` le dice a `parse` a qué tipo convertir.) `parse` no acepta nada que no sea parte del número: ni un espacio ni el salto de línea con que termina una línea leída del teclado.\n\nPara prototipos hay atajos: `.unwrap()` devuelve el valor de `Ok` o entra en pánico si es `Err`, y `.expect(\"mensaje\")` hace lo mismo con un mensaje tuyo. `Option` también los tiene: con `None`, entran en pánico. Son cómodos, pero cada uno es un pánico esperando su momento.\n\n> Si vas a usar uno, prefiere `expect`: cuando falle, el mensaje dirá *qué* esperabas.",
+          "lesson": "Rust separa dos clases de errores:\n\n- **Irrecuperables**: un bug, algo que nunca debería pasar. `panic!(\"mensaje\")` detiene el programa. Leer fuera de rango o dividir un entero por cero también provocan un pánico.\n- **Recuperables**: algo que puede salir mal y es normal, como un archivo que no existe o un texto que no es un número. Para eso está `Result<T, E>`.\n\n```rust\nenum Result<T, E> {\n    Ok(T),\n    Err(E),\n}\n```\n\n`Ok` lleva el valor bueno; `Err`, la descripción del error. Como con `Option`, no puedes usar el valor sin mirar antes qué variante es:\n\n```rust\nfn main() {\n    match \"42\".parse::<i32>() {\n        Ok(n) => println!(\"doble: {}\", n * 2),\n        Err(e) => println!(\"no es un número: {e}\"),\n    }\n}\n```\n\n(El `::<i32>` le dice a `parse` a qué tipo convertir.) `parse` no acepta nada que no sea parte del número: ni un espacio ni el salto de línea con que termina una línea leída del teclado. El método `trim` de un texto da ese mismo texto sin los espacios en blanco de sus extremos: espacios, tabulaciones y saltos de línea.\n\nPara prototipos hay atajos: `.unwrap()` devuelve el valor de `Ok` o entra en pánico si es `Err`, y `.expect(\"mensaje\")` hace lo mismo con un mensaje tuyo. `Option` también los tiene: con `None`, entran en pánico. Son cómodos, pero cada uno es un pánico esperando su momento.\n\n> Si vas a usar uno, prefiere `expect`: cuando falle, el mensaje dirá *qué* esperabas.",
           "demo": {
             "kind": "code",
             "code": "fn main() {\n    for text in [\"42\", \"hola\"] {\n        match text.parse::<i32>() {\n            Ok(n) => println!(\"doble: {}\", n * 2),\n            Err(e) => println!(\"no es un número: {e}\"),\n        }\n    }\n    let n: i32 = \"x\".parse().expect(\"un número\");\n    println!(\"{n}\");\n}",
@@ -4515,27 +4515,27 @@
             {
               "kind": "trap",
               "prompt": "El sensor manda la temperatura como una línea de texto: `75` y un salto de línea. Sobre 60 grados, el reactor tiene que enfriarse. ¿Qué va en el hueco?",
-              "explain": "`parse` rechaza el texto entero si trae algo que no es parte del número, y `\"75\\n\"` termina en un salto de línea: da `Err`. `trim()` quita los espacios y saltos de línea de los dos extremos, y `\"75\"` sí se convierte. `trim_start()` solo quita los del principio, y el salto está al final. Con `unwrap_or(0)`, el `Err` se vuelve `0` y el reactor no se enfría; con `unwrap()`, el programa entra en pánico antes de llegar al `if`.",
+              "explain": "`parse` rechaza el texto entero si trae algo que no es parte del número, y `\"75\\n\"` termina en un salto de línea: da `Err`. `trim()` quita los espacios en blanco de los dos extremos, el salto de línea incluido, y `\"75\"` sí se convierte. `trim_end_matches(' ')` mira el final, pero quita solo espacios, y `replace(' ', \"\")` también: el salto de línea no es un espacio y se queda. En los tres casos, `parse` da `Err` y `unwrap_or(0)` lo vuelve `0`: el reactor no se enfría.",
               "hint": "¿Qué opción le entrega a `parse` el texto sin el salto de línea del final?",
               "scene": "reactor",
               "code": "let linea = String::from(\"75\\n\"); // lo que mandó el sensor\nlet grados: i32 = ___;\nif grados > 60 {\n    reactor.enfriar();\n}",
               "options": [
                 "linea.parse().unwrap_or(0)",
-                "linea.trim_start().parse().unwrap_or(0)",
-                "linea.parse().unwrap()",
+                "linea.trim_end_matches(' ').parse().unwrap_or(0)",
+                "linea.replace(' ', \"\").parse().unwrap_or(0)",
                 "linea.trim().parse().unwrap_or(0)"
               ],
               "answer": 3,
               "outputs": [
                 "grados = 0 → el reactor no se enfría: parse no acepta el salto de línea, y unwrap_or da 0",
-                "grados = 0 → el reactor no se enfría: trim_start quita lo del principio, y el salto de línea está al final",
-                "pánico: called Result::unwrap() on an Err value: ParseIntError { kind: InvalidDigit }",
+                "grados = 0 → el reactor no se enfría: trim_end_matches(' ') quita solo espacios, y el salto de línea se queda",
+                "grados = 0 → el reactor no se enfría: replace quitó los espacios, que no había, y el salto de línea se queda",
                 "grados = 75 → reactor.enfriar()"
               ],
               "feedback": {
                 "0": "`\"75\\n\"` termina en un salto de línea, y `parse` no lo acepta: da `Err`, y `unwrap_or` lo cambia por `0`.",
-                "1": "`trim_start` quita solo lo del principio. El salto de línea está al final, y `parse` sigue dando `Err`.",
-                "2": "`parse` da `Err` por el salto de línea del final, y `unwrap` sobre un `Err` entra en pánico: el programa se detiene antes del `if`."
+                "1": "`trim_end_matches(' ')` quita solo espacios del final, y el salto de línea no es un espacio: `parse` sigue dando `Err`.",
+                "2": "`replace` cambia cada espacio por nada, pero `\"75\\n\"` no tiene espacios: el salto de línea se queda, y `parse` da `Err`."
               }
             }
           ]
@@ -6224,24 +6224,24 @@
             {
               "kind": "trap",
               "prompt": "Las paredes se acercan. Si dos o más sensores marcan más de 5, la escotilla se abre. ¿Qué va en el hueco?",
-              "explain": "Sin `move`, la closure toma `alertas` prestada como `&mut`, y cada `alertas += 1` suma en la variable de afuera: termina en `2`. Con `move`, la closure se lleva `alertas`, y como un `i32` es `Copy`, se lleva una copia: suma en su copia y la de afuera sigue en `0`. Copiarla a mano dentro del cuerpo hace lo mismo, y peor: la copia nueva nace en cada llamada y se pierde al terminar.",
+              "explain": "Sin `move`, la closure toma `alertas` prestada como `&mut`, y cada `alertas += 1` suma en la variable de afuera: termina en `2`. Con `move`, la closure se lleva `alertas`, y como un `i32` es `Copy`, se lleva una copia: suma en su copia y la de afuera sigue en `0`. Y `alertas = 1` cambia la variable de afuera, pero la deja en `1` cada vez en lugar de sumar: con dos sensores sobre 5 sigue en `1`.",
               "hint": "¿En cuál la closure suma en la misma `alertas` que revisa el `if`?",
               "scene": "compactadora",
               "code": "let sensores = vec![3, 8, 9];\nlet mut alertas = 0;\nlet mut revisar = ___;\nfor s in &sensores {\n    revisar(*s);\n}\nif alertas >= 2 {\n    escotilla.abrir();\n}",
               "options": [
                 "move |s: i32| if s > 5 { alertas += 1 }",
-                "|s: i32| { let mut alertas = alertas; if s > 5 { alertas += 1 } }",
+                "|s: i32| if s > 5 { alertas = 1 }",
                 "|s: i32| if s > 5 { alertas += 1 }"
               ],
               "answer": 2,
               "outputs": [
                 "alertas = 0 → la escotilla no se abre: la closure sumó en su propia copia de alertas",
-                "alertas = 0 → la escotilla no se abre: cada llamada sumó en una copia que se perdió al terminar",
+                "alertas = 1 → la escotilla no se abre: cada sensor sobre 5 la dejó en 1, en vez de sumar",
                 "alertas = 2 → escotilla.abrir()"
               ],
               "feedback": {
                 "0": "Con `move`, la closure se lleva una copia de `alertas`, porque un `i32` es `Copy`: suma en su copia, y la de afuera sigue en `0`.",
-                "1": "El `let` del cuerpo copia `alertas` en cada llamada: el `+= 1` cambia esa copia, que se pierde al terminar la llamada."
+                "1": "`= 1` no cuenta: el 8 y el 9 dejan `alertas` en `1` cada vez, y hacen falta `2`."
               }
             }
           ]
@@ -6433,7 +6433,7 @@
         {
           "id": "traits",
           "title": "Traits",
-          "lesson": "Un **trait** describe un comportamiento que varios tipos pueden compartir: una lista de métodos que el tipo promete tener.\n\n```rust\ntrait Describe {\n    fn name(&self) -> String;\n\n    fn describe(&self) -> String { // método por defecto\n        format!(\"Soy {}\", self.name())\n    }\n}\n\nstruct Dog;\n\nimpl Describe for Dog {\n    fn name(&self) -> String {\n        String::from(\"un perro\")\n    }\n}\n// Dog.describe() devuelve \"Soy un perro\"\n```\n\n`impl Describe for Dog` cumple la promesa: tiene que implementar **todos** los métodos que en el trait no tienen cuerpo. Los que sí lo tienen son **por defecto**: el tipo los recibe tal cual, o los reemplaza escribiendo los suyos.\n\nMuchos traits de la biblioteca estándar no hace falta escribirlos a mano: el compilador los genera con `derive`.\n\n```rust\n#[derive(Debug, Clone, PartialEq)]\nstruct Point {\n    x: i32,\n    y: i32,\n}\n```\n\n- `Debug` permite imprimir con `{:?}`.\n- `Clone` agrega `.clone()`.\n- `PartialEq` permite comparar con `==` y `!=`, campo por campo.\n- `PartialOrd` permite comparar con `<` y `>`. En un enum, ordena las variantes por el lugar en que están escritas, no por lo que dicen sus nombres.\n\n> `derive` solo funciona si todos los campos implementan ese trait: un struct con un campo sin `Clone` no puede derivar `Clone`.",
+          "lesson": "Un **trait** describe un comportamiento que varios tipos pueden compartir: una lista de métodos que el tipo promete tener.\n\n```rust\ntrait Describe {\n    fn name(&self) -> String;\n\n    fn describe(&self) -> String { // método por defecto\n        format!(\"Soy {}\", self.name())\n    }\n}\n\nstruct Dog;\n\nimpl Describe for Dog {\n    fn name(&self) -> String {\n        String::from(\"un perro\")\n    }\n}\n// Dog.describe() devuelve \"Soy un perro\"\n```\n\n`impl Describe for Dog` cumple la promesa: tiene que implementar **todos** los métodos que en el trait no tienen cuerpo. Los que sí lo tienen son **por defecto**: el tipo los recibe tal cual, o los reemplaza escribiendo los suyos.\n\nMuchos traits de la biblioteca estándar no hace falta escribirlos a mano: el compilador los genera con `derive`.\n\n```rust\n#[derive(Debug, Clone, PartialEq)]\nstruct Point {\n    x: i32,\n    y: i32,\n}\n```\n\n- `Debug` permite imprimir con `{:?}`.\n- `Clone` agrega `.clone()`.\n- `PartialEq` permite comparar con `==` y `!=`, campo por campo.\n- `PartialOrd` permite comparar con `<` y `>`. En un enum cuyas variantes no llevan un valor propio (como `= 2`), ordena las variantes por el lugar en que están escritas, no por lo que dicen sus nombres.\n\n> `derive` solo funciona si todos los campos implementan ese trait: un struct con un campo sin `Clone` no puede derivar `Clone`.",
           "demo": {
             "kind": "code",
             "code": "trait Describe {\n    fn name(&self) -> String;\n    fn describe(&self) -> String {\n        format!(\"Soy {}\", self.name())\n    }\n}\n\nstruct Dog;\n\nimpl Describe for Dog {\n    fn name(&self) -> String {\n        String::from(\"un perro\")\n    }\n}\n\nfn main() {\n    println!(\"{}\", Dog.describe());\n}",
@@ -6691,27 +6691,27 @@
             {
               "kind": "trap",
               "prompt": "Peuco tiene un pase Alto, y los láseres se apagan con un pase Medio o Alto. ¿Qué va en el hueco?",
-              "explain": "El `PartialOrd` derivado ordena las variantes por el lugar en que están escritas, sin importar sus nombres: la primera es la menor. Aquí `Alto` va primero, así que `Alto < Medio < Bajo`. Por eso `pase <= Pase::Medio` da `true` para `Alto` y `Medio`, y `false` para `Bajo`. `pase >= Pase::Medio` y `pase > Pase::Bajo` dan `false` con `Alto`, y la versión larga, con `==` y `>`, también.",
+              "explain": "Si las variantes no llevan un valor propio, el `PartialOrd` derivado las ordena por el lugar en que están escritas, sin importar sus nombres: la primera es la menor. Aquí `Alto` va primero, así que `Alto < Medio < Visita`. Por eso `pase <= Pase::Medio` da `true` para `Alto` y `Medio`, y `false` para `Visita`. `pase >= Pase::Medio` y `pase >= Pase::Visita` dan `false` con `Alto`. Y `pase < Pase::Alto` tampoco sirve: ningún valor es menor que sí mismo.",
               "hint": "¿Qué variante está escrita primero en el enum? El orden derivado empieza por ella.",
               "scene": "laser",
-              "code": "#[derive(PartialEq, PartialOrd)]\nenum Pase {\n    Alto,\n    Medio,\n    Bajo,\n}\n\nfn main() {\n    let pase = Pase::Alto;\n    if ___ {\n        laser.apagar();\n    }\n}",
+              "code": "#[derive(PartialEq, PartialOrd)]\nenum Pase {\n    Alto,\n    Medio,\n    Visita,\n}\n\nfn main() {\n    let pase = Pase::Alto;\n    if ___ {\n        laser.apagar();\n    }\n}",
               "options": [
                 "pase >= Pase::Medio",
                 "pase <= Pase::Medio",
-                "pase > Pase::Bajo",
-                "pase == Pase::Medio || pase > Pase::Medio"
+                "pase >= Pase::Visita",
+                "pase < Pase::Alto"
               ],
               "answer": 1,
               "outputs": [
                 "pase >= Pase::Medio = false → los láseres siguen: Alto está escrito antes que Medio, y es menor",
                 "pase <= Pase::Medio = true → laser.apagar()",
-                "pase > Pase::Bajo = false → los láseres siguen: Bajo está escrito al final, y es el mayor",
-                "pase == Pase::Medio || pase > Pase::Medio = false → los láseres siguen: Alto no es Medio, y es menor que Medio"
+                "pase >= Pase::Visita = false → los láseres siguen: Visita está escrito al final, y es el mayor",
+                "pase < Pase::Alto = false → los láseres siguen: Alto no es menor que sí mismo"
               ],
               "feedback": {
                 "0": "El orden derivado sigue el lugar de cada variante: `Alto` está escrito antes que `Medio`, así que es menor, y `>=` da `false`.",
-                "2": "`Bajo` está escrito al final: en el orden derivado es el mayor, y nada es `>` que él.",
-                "3": "Es `>=` escrito largo: `Alto` no es `Medio`, y como está escrito antes, tampoco es mayor. Da `false`."
+                "2": "`Visita` está escrito al final: en el orden derivado es el mayor, y `Alto` es menor que él.",
+                "3": "`pase` es `Alto`, y un valor no es menor que sí mismo: da `false`, y con un pase `Medio` daría `false` también, porque `Medio` está escrito después."
               }
             }
           ]
