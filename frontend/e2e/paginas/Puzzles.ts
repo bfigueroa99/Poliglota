@@ -8,6 +8,8 @@ import { sourceText } from '../../src/test/compuertas';
 import type { LaberintoDef } from '../../src/puzzles/laberinto/logic';
 import { boxName, type MaquetarDef } from '../../src/puzzles/maquetar/puzzles';
 import type { RegexPuzzle } from '../../src/puzzles/regex/logic';
+import { editableFields } from '../../src/puzzles/subredes/net';
+import type { SubredesDef } from '../../src/puzzles/subredes/puzzles';
 import type { GhostPuzzle } from '../../src/puzzles/fantasma/puzzles';
 import type { TuberiasPuzzle } from '../../src/puzzles/tuberias/model';
 import { teclear } from './teclado';
@@ -131,6 +133,24 @@ export class Puzzles {
     await campo.focus();
     await this.page.keyboard.type(texto);
     await expect(campo).toHaveValue(texto);
+    await this.page.keyboard.press('Enter');
+  }
+
+  /**
+   * Subredes: cada campo de la configuración con el teclado, de arriba abajo con Tab (como lo llenaría alguien), y
+   * «Probar» con Enter en el último.
+   */
+  async subredes(p: SubredesDef, valores: Readonly<Record<string, string>>): Promise<void> {
+    const campos = editableFields(p);
+    await this.page.getByRole('textbox', { name: campos[0].label }).focus();
+    for (const [k, f] of campos.entries()) {
+      const campo = this.page.getByRole('textbox', { name: f.label });
+      await expect(campo).toBeFocused();
+      await this.page.keyboard.press('ControlOrMeta+a');
+      await this.page.keyboard.type(valores[f.key] ?? '');
+      await expect(campo).toHaveValue(valores[f.key] ?? '');
+      if (k < campos.length - 1) await this.page.keyboard.press('Tab');
+    }
     await this.page.keyboard.press('Enter');
   }
 

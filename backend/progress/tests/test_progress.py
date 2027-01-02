@@ -143,6 +143,7 @@ class ProgressApiTests(FreshCountersMixin, TestCase):
                 "maquetar/dos-filas": {"stars": 2, "at": "2027-01-02T16:00:00.000Z"},
                 "permisos/solo-ops": {"stars": 2, "at": "2027-01-02T16:00:00.000Z"},
                 "selectores/las-puntas": {"stars": 3, "at": "2027-01-02T16:00:00.000Z"},
+                "subredes/dos-oficinas": {"stars": 2, "at": "2027-01-02T16:00:00.000Z"},
             },
         )
         progress["levels"]["vim/modos"]["skipped"] = True

@@ -203,6 +203,16 @@ export const PUZZLE_GATES: Readonly<Record<PuzzleKindId, Readonly<Record<string,
     'cada-tercera': ['html-css/jefe-css'],
     'menos-lo-fragil': ['html-css/jefe-css'],
   },
+  subredes: {
+    'dos-en-un-switch': ['redes/subredes'],
+    'la-mascara-que-falta': ['redes/subredes'],
+    'cuatro-bloques': ['redes/subredes'],
+    'ni-la-primera-ni-la-ultima': ['redes/subredes'],
+    'la-puerta-de-enlace': ['redes/enrutamiento'],
+    'dos-oficinas': ['redes/enrutamiento'],
+    'dos-routers-en-fila': ['redes/enrutamiento'],
+    'salida-a-internet': ['redes/jefe-internet'],
+  },
 };
 
 /**

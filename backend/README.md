@@ -99,7 +99,7 @@ Detalles que importan al cliente:
   resolvió, ese día o después; hasta 440 fechas), las
   misiones y el desafío del mes (`quests`, `monthly`), `boosts` (0 a 30), el historial (`history`, `frozenDays`, `repairedDays`, `offStreakDays`; hasta 440 días cada uno),
   `puzzles` (los puzzles resueltos: `tipo/id` → `{stars 1..3, at}`, con `tipo` uno de `laberinto`, `regex`,
-  `tuberias`, `ramas`, `fantasma`, `invernadero`, `fabrica`, `banco`, `transmisiones`, `misterio`, `automatas`, `compuertas`, `maquetar`, `permisos` o `selectores`, el id en kebab-case y `at` la fecha y
+  `tuberias`, `ramas`, `fantasma`, `invernadero`, `fabrica`, `banco`, `transmisiones`, `misterio`, `automatas`, `compuertas`, `maquetar`, `permisos`, `selectores` o `subredes`, el id en kebab-case y `at` la fecha y
   hora ISO de la primera vez que se resolvió, como `"2026-11-30T14:05:00.000Z"`; hasta 500), `skipped` y
   `legendary` (booleanos), `mastery` (el dominio de las rondas, entero de 1 a 3) y `unlockedAt` (la fecha y hora ISO en
   que ese dominio abrió el nivel siguiente; la usa el reto del día) y `playedAt` (la fecha y hora ISO en que un nivel

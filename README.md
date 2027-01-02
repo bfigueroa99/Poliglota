@@ -11,7 +11,7 @@ interacción humano-computador, y ética y profesión) jugando. Cada pista se di
 mundos; cada mundo, en niveles con una lección corta y sus ejercicios; y cada mundo termina con un **jefe** que
 mezcla todo lo del mundo. Hay XP, rangos, estrellas, vidas, combos, una racha diaria con protectores, una meta diaria,
 misiones del día, un desafío del mes, un modo legendario, logros, un reto del día, un repaso espaciado de lo que
-costó, práctica de tus teclas débiles en mecanografía, 136 puzzles que se abren al avanzar por las pistas (entre ellos, un bot que programas
+costó, práctica de tus teclas débiles en mecanografía, 144 puzzles que se abren al avanzar por las pistas (entre ellos, un bot que programas
 y una fábrica que armas con código, en el lenguaje que quieras), talleres para armar programas paso a paso con sus
 labs, una certificación por pista con examen y certificado verificable, temas, una mascota con accesorios para personalizarla,
 medallas por pista, monedas con una tienda, cuentas y un ranking semanal.
@@ -122,7 +122,7 @@ ciencias de la computación (19 pistas, 308 niveles y 3542 ejercicios).
   mejor marca en el dispositivo), mecanografía libre (con tus propios textos y con tus teclas débiles: las que más
   errores y lentitud te dan, con palabras para practicarlas, y con tu marca personal por tipo de texto), una zona de código donde JavaScript corre de verdad y
   una ronda de tres katas contra el reloj, en JavaScript o Python, también solo contra tu propia marca.
-- **Puzzles** (`#puzzles`): quince juegos para usar lo aprendido de otra forma, con ocho a doce puzzles cada uno, de fácil a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
+- **Puzzles** (`#puzzles`): dieciséis juegos para usar lo aprendido de otra forma, con ocho a doce puzzles cada uno, de fácil a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
   regex** (llenar una cuadrícula para que cada fila y columna calce con su expresión regular), las **Tuberías de
   Bash** (encadenar `grep`, `sort`, `cut`, `uniq` y compañía hasta que la salida calce), las **Ramas de Git** (escribir `git switch`, `merge` o
   `rebase` hasta que el grafo de commits quede como el objetivo), la **Carrera contra el
@@ -173,7 +173,14 @@ ciencias de la computación (19 pistas, 308 niveles y 3542 ejercicios).
   `querySelectorAll` de Chromium: un caso medido por cada forma que acepta, y la e2e lo compara en miles de árboles y
   selectores al azar; lo que el navegador acepta y el puzzle no (`:hover`, `:has()`, pseudoelementos, `[class…]`) se
   rechaza con un mensaje. Una búsqueda por fuerza bruta cerró las trampas: los selectores que acertaban por casualidad
-  en una bodega. Cada
+  en una bodega. **Subredes** es llenar IP, máscaras (en CIDR o en puntos), puertas de enlace y rutas en una red de
+  switches, PCs y routers hasta que se cumplan sus metas: quiénes se hablan (el paquete llega y la respuesta vuelve) y a
+  quién no le debe llegar nada. Probar marca cada meta y dice por qué falla («no está en su red», «es el broadcast»,
+  «la respuesta no vuelve»); probar con algo vacío no cuenta, y son 3 estrellas sin pruebas fallidas. Son ocho: cuatro
+  de una sola red, que abre «Direcciones IPv4 y subredes» de Redes, tres con uno o dos routers, que abre «Enrutamiento»,
+  y la salida a internet, que abre su jefe. El motor lee las direcciones como `ipaddress` de Python (la prueba lo
+  compara con miles de casos que sacó Python) y sigue cada paquete con la ruta de prefijo más largo; una búsqueda por
+  fuerza bruta comprobó que todo lo que cumple las metas deja la red como la de referencia. Sin NAT, VLAN, DHCP ni IPv6. Cada
   puzzle **se abre en el camino**, al terminar un nivel que enseña lo que pide (las Transmisiones, además, desde su
   día): el mapa de la pista lo muestra como una parada, la lección y el resultado lo avisan, y lo cerrado dice con qué
   nivel se abre. Lo ya resuelto nunca se cierra. Tienen su propio progreso (resueltos, estrellas y abiertos), aparte del
