@@ -246,7 +246,7 @@
         {
           "id": "tipos",
           "title": "Tipos que cuidan los datos",
-          "lesson": "### Elegir bien\n\n```sql\ncreate table productos (\n  id     bigint generated always as identity primary key,\n  nombre text not null unique,\n  precio numeric(10, 2) not null check (precio >= 0),\n  creado timestamptz not null default now()\n);\n```\n\n- **`text`** para textos. No hace falta `varchar(255)`: no es más rápido.\n- **`numeric`** para la plata: es exacto. Con `float8`, `0.1 + 0.2` da `0.30000000000000004`.\n- **`timestamptz`** para un momento. Guarda el instante y lo muestra en la zona de quien pregunta. `timestamp`, a secas, no sabe de zonas.\n- **`identity`** numera sola. Reemplaza al antiguo `serial`, y con `always` rechaza un `id` puesto a mano.\n- **`boolean`**, **`date`** y **`uuid`** existen: no los guardes como texto.\n\n### Convertir\n\n`'7'::int` convierte el texto en entero. Es la forma corta de `cast('7' as int)`. A una `date` se le puede sumar un entero: cuenta días.\n\nOjo con la división: entre enteros, `7 / 2` da `3`. Con `7 / 2.0` da `3.5`. Convertir después ya es tarde: `(7 / 2)::numeric` da `3`, porque la división ya se hizo.\n\n### Que la base diga que no\n\n`not null`, `unique`, `check` y `references` rechazan un dato malo venga de donde venga: tu app, un script o tú a las tres de la mañana.\n\n> El tipo es la primera validación. Una fecha guardada como texto acepta `'31/02'`.",
+          "lesson": "### Elegir bien\n\n```sql\ncreate table productos (\n  id     bigint generated always as identity primary key,\n  nombre text not null unique,\n  precio numeric(10, 2) not null check (precio >= 0),\n  creado timestamptz not null default now()\n);\n```\n\n- **`text`** para textos. No hace falta `varchar(255)`: no es más rápido.\n- **`numeric`** para la plata: es exacto. Con `float8`, `0.1 + 0.2` da `0.30000000000000004`.\n- **`timestamptz`** para un momento. Guarda el instante y lo muestra en la zona de quien pregunta. `timestamp`, a secas, no sabe de zonas.\n- **`identity`** numera sola. Reemplaza al antiguo `serial`, y con `always` rechaza un `id` puesto a mano.\n- **`boolean`**, **`date`** y **`uuid`** existen: no los guardes como texto.\n\n### Convertir\n\n`'7'::int` convierte el texto en entero. Es la forma corta de `cast('7' as int)`. A una `date` se le puede sumar un entero: cuenta días.\n\nOjo con la división: entre enteros, `7 / 2` da `3`. Con `7 / 2.0` da `3.5`. Convertir el resultado ya es tarde: la división entre enteros ya cortó los decimales.\n\n### Que la base diga que no\n\n`not null`, `unique`, `check` y `references` rechazan un dato malo venga de donde venga: tu app, un script o tú a las tres de la mañana.\n\n> El tipo es la primera validación. Una fecha guardada como texto acepta `'31/02'`.",
           "demo": {
             "kind": "table",
             "code": "insert into productos (nombre, precio)\nvalues ('Té', -1);",
@@ -497,28 +497,28 @@
             },
             {
               "kind": "trap",
-              "prompt": "El reactor abre el refrigerante de reserva cuando el tanque principal va en 75 % o más, y va en 30 de 40 litros. ¿Qué va en el hueco para que el panel reciba ese 75?",
-              "explain": "Entre enteros, `30 / 40` da `0`: se pierde lo que va después de la coma. La cuenta va de izquierda a derecha, así que el decimal tiene que entrar **antes** de dividir: `100.0 * usado` ya es `numeric`, y `3000.0 / 40` da 75. Multiplicar por `100.0` o convertir con `::numeric` después de dividir llega tarde.",
-              "hint": "¿Cuál es la primera cuenta de cada opción, y es entre enteros?",
+              "prompt": "El reactor abre el refrigerante de reserva cuando el tanque principal pasa del 66 %, y va en 200 de 300 litros. ¿Qué va en el hueco para que el panel reciba cuánto va, con sus decimales?",
+              "explain": "Entre enteros, la división corta lo que va después de la coma. La cuenta va de izquierda a derecha, así que el decimal tiene que entrar **antes** de dividir: `100.0 * usado` ya es `numeric`, y `20000.0 / 300` da 66,67. `100 * usado / capacidad` divide entre enteros y da 66, que no pasa del 66. Multiplicar por `100.0` o convertir con `::numeric` después de dividir llega tarde: `200 / 300` ya dio 0.",
+              "hint": "¿Cuál es la división de cada opción, y es entre enteros?",
               "scene": "reactor",
-              "code": "-- tanque(usado int, capacidad int): (30, 40)\nselect ___ as porcentaje\nfrom tanque;",
+              "code": "-- tanque(usado int, capacidad int): (200, 300)\nselect ___ as porcentaje\nfrom tanque;",
               "options": [
                 "100.0 * usado / capacidad",
-                "usado / capacidad * 100",
+                "100 * usado / capacidad",
                 "usado / capacidad * 100.0",
                 "(usado / capacidad)::numeric * 100"
               ],
               "answer": 0,
               "outputs": [
-                "porcentaje = 75.0000000000000000 → se abre la reserva",
-                "porcentaje = 0: 30 / 40 entre enteros da 0, y 0 * 100 sigue siendo 0",
-                "porcentaje = 0.0: la división entera ya dio 0 antes de llegar al 100.0",
-                "porcentaje = 0: el ::numeric llega tarde, cuando 30 / 40 ya dio 0"
+                "porcentaje = 66.6666666666666667 → pasa del 66: se abre la reserva",
+                "porcentaje = 66: 20000 / 300 entre enteros corta los decimales, y 66 no pasa del 66",
+                "porcentaje = 0.0: 200 / 300 entre enteros ya dio 0 antes de llegar al 100.0",
+                "porcentaje = 0: el ::numeric llega tarde, cuando 200 / 300 ya dio 0"
               ],
               "feedback": {
-                "1": "La primera cuenta es `30 / 40`, entre enteros: da 0, y multiplicarlo por 100 no lo arregla.",
-                "2": "`30 / 40` se hace primero, entre enteros, y da 0: el `100.0` llega cuando ya no hay nada que salvar.",
-                "3": "El paréntesis divide primero, entre enteros: `30 / 40` da 0, y convertir ese 0 sigue dando 0."
+                "1": "`100 * usado` sigue siendo entero, y `20000 / 300` entre enteros da 66: se pierden los decimales, y 66 no pasa del 66.",
+                "2": "`200 / 300` se hace primero, entre enteros, y da 0: el `100.0` llega cuando ya no hay nada que salvar.",
+                "3": "El paréntesis divide primero, entre enteros: `200 / 300` da 0, y convertir ese 0 sigue dando 0."
               }
             }
           ]
