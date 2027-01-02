@@ -5704,3 +5704,22 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #538
 - PR: #550
 - Siguiente: la pestaña Repaso de Práctica (`Dojo.tsx:82-83`) cuenta las claves huérfanas («Hoy toca 1 ejercicio» y después el repaso sale vacío). Para arreglarlo hay que cargar las pistas del repaso, como `ReviewSession`, con su prueba de pantalla.
+
+## Loop 359 · ISSUE · 2027-01-02
+- Qué: issue #538, tanda 2: una trampa de Go en cada mundo que no tenía; ahora los 7 tienen al menos una (antes, 2). Van en `hola-go` (convertir a `float64` después de la división entera, `2.0` junto a un `int`, `1 / 2`), `errores-e-interfaces` (el `error` que guarda un `*ErrSensor` nil), `variadicas` (`s...` pasa el mismo slice y un `append` con capacidad escribe en su arreglo), `embedding` (el método promovido llama al `Lado` de adentro) y `select-y-context` (`break` en un `case` sale del `select`; `return` se salta el enfriado). Cada una reemplaza al ejercicio más parecido del banco, nunca uno de los 8 primeros, y cada lección suma una frase que nombra el error. El input que sale de `hola-go` decía que `total / 2.0` no compila, y compila: su caso de `content.test.ts` se va con él. De paso, sin comillas invertidas en las salidas de trampas de `react` y `rattle`, que la consola muestra como texto plano.
+- Por qué: #538 (Go tenía 2 trampas en 25 niveles). Corrió en paralelo con par-2 (loop/358, #517).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 406, frontend: tests: 8066` (`verificar: VERDE (191 s)`).
+  - Trampas: cada opción con go 1.27.5 (`go build` y el binario con tope de 5 s, la escena como grabadora): la correcta hace la llamada del enunciado y ninguna equivocada (`MAL: 0`), `go vet` sin avisos en las 19. Lo que imprime cada una va en el PR.
+  - Puerta: `verificar: VERDE (241 s)`; con la revisión y `origin/dev` integrado (no había avanzado), `verificar: VERDE (264 s)`, `PUERTA VERDE · sello guardado`. e2e completa con candado sobre ese SHA: `210 passed (7.2m)`. `totales.py`: 51 202 795 9120 145 13534.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Encontró:
+  - la de `variadicas` repetía la trampa de `slices-y-maps` (`x`, `x[:]`, `slices.Clone`), y `slices.Clone` no lo enseña ninguna lección: ahora la correcta es `append([]int(nil), ruta...)...`, con la forma de dos equivocadas;
+  - en `errores-e-interfaces`, la correcta era la única sin `ErrSensor`: la cuarta pasa a `var falla error = &ErrSensor{}`;
+  - en `select-y-context`, el bug [5] de los 8 primeros ya mostraba `case <-ctx.Done: return` donde iba el hueco: ahora `vigilar` enfría después de `for !listo`, la correcta es `listo = true` y `return` se salta el enfriado;
+  - «siempre» y «nunca» en salidas y explicaciones; la entrada `go` de `UNCHECKED`, que ninguna prueba usaba; las comillas invertidas de `react` y `rattle`.
+  Todo arreglado y vuelto a correr. Confirmó lo que se afirma de Go, los reemplazos y el formato byte a byte.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: subagente par-1 (opus) · high, no al primer intento (la revisión); revisión: subagente (opus)
+- Skills: iteracion. De turno, click-path-audit: el recorrido de una trampa (elegir, comprobar, consola y escena) mostró que `outputs` se dibuja como texto plano, y por eso salieron las comillas invertidas.
+- Issues: Refs #538
+- PR: #551
+- Siguiente: #538, tanda 3: las trampas de Rust en Propiedad, Structs y enums, Errores, Colecciones e iteradores y Traits y genéricos, comprobadas con `rustc` (compilar aparte y correr el binario con tope, como en `par1-trampas-go/correr.py`).
