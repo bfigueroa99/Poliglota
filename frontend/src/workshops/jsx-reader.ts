@@ -7,15 +7,15 @@
 //
 // Lo que dibuja un componente sale como lo escribe `renderToStaticMarkup` de react-dom/server (jsx-reader.test.ts lo
 // compara con el de verdad): las pruebas lo leen con `DOMParser` y la vista previa lo muestra en el marco aislado de los
-// talleres de HTML. No hay clics ni efectos: `dispatch` y los `set…` no se llaman al dibujar, y `useEffect` no corre,
-// como en el servidor.
+// talleres de HTML. No hay efectos: `dispatch` y los `set…` no se llaman al dibujar, y `useEffect` no corre, como en el
+// servidor. Un botón se toca una vez, ya dibujado (`click`): se anota lo que su `onClick` manda, sin volver a dibujar.
 //
 // Pesa lo que pesa el compilador, así que va en su propio archivo, que el worker de los programas baja la primera vez
 // que alguien comprueba un taller de React (games.ts), junto al revisor de tipos.
 
 import type { OutLine } from '../puzzles/codigo/run';
 import { parseJsx, ts } from './type-checker';
-import type { CallResult, HookUse, Inspect, ReactRender, Seen, StepRun, WValue } from './types';
+import type { CallResult, ClickResult, HookUse, Inspect, ReactRender, Seen, StepRun, WValue } from './types';
 
 /** Cuántos pasos da el evaluador antes de cortar: un programa de taller usa unos pocos miles. */
 export const STEP_LIMIT = 1_000_000;
@@ -25,6 +25,14 @@ const DEPTH_LIMIT = 120;
 const NEST_LIMIT = 400;
 /** El texto más largo que se arma (un `+` en un bucle). */
 const TEXT_LIMIT = 200_000;
+/** Lo más que dibuja un componente, en letras: más que eso congelaría la página al leerlo o mostrarlo. */
+export const DRAW_LIMIT = 1_000_000;
+/** Cuántos botones de un dibujo se tocan. */
+const CLICK_LIMIT = 50;
+/** Cuántos valores, uno dentro de otro, se recorren al pasar una lista a texto o a JSON. */
+const WALK_LIMIT = 100_000;
+const TOO_LONG = `Tu código armó un texto de más de ${TEXT_LIMIT.toLocaleString('es-CL')} caracteres.`;
+const TOO_BIG = `Tu código armó un valor demasiado grande: más de ${WALK_LIMIT.toLocaleString('es-CL')} valores, uno dentro de otro.`;
 
 export const LOOP_MESSAGE = `Tu código dio más de ${STEP_LIMIT.toLocaleString('es-CL')} pasos sin terminar. ¿Hay un bucle que nunca se corta?`;
 
@@ -86,14 +94,15 @@ function fromJson(v: WValue): Val {
 }
 
 /** Un valor del programa como valor de JSON, o undefined si no lo es (una función, un elemento, `undefined`, NaN…). */
-function toJson(v: Val, depth = 0): WValue | undefined {
-  if (depth > 20) return undefined;
+function toJson(v: Val, budget = { left: WALK_LIMIT }, depth = 0): WValue | undefined {
+  // Con referencias compartidas (`a.push(a0, a0)` en cada vuelta) el árbol crece el doble por nivel: se cuenta cada valor.
+  if (depth > 20 || --budget.left < 0) return undefined;
   if (v === null || typeof v === 'string' || typeof v === 'boolean') return v;
   if (typeof v === 'number') return Number.isFinite(v) ? (Object.is(v, -0) ? 0 : v) : undefined;
   if (Array.isArray(v)) {
     const out: WValue[] = [];
     for (const x of v) {
-      const y = toJson(x, depth + 1);
+      const y = toJson(x, budget, depth + 1);
       if (y === undefined) return undefined;
       out.push(y);
     }
@@ -102,13 +111,37 @@ function toJson(v: Val, depth = 0): WValue | undefined {
   if (isObj(v)) {
     const out: { [key: string]: WValue } = {};
     for (const k of Object.keys(v)) {
-      const y = toJson(v[k], depth + 1);
+      const y = toJson(v[k], budget, depth + 1);
       if (y === undefined) return undefined;
       out[k] = y;
     }
     return out;
   }
   return undefined;
+}
+
+/**
+ * Lo que `JSON.stringify` toma de un valor, como JavaScript: en un objeto, lo que no es JSON (`undefined`, una función)
+ * se salta; en una lista queda `null`, igual que NaN. Con tope de valores, y un valor que se contiene a sí mismo corta.
+ */
+function forJson(v: Val, budget: { left: number }, open = new Set<Val>()): WValue | undefined {
+  if (--budget.left < 0) throw new Stop(TOO_BIG);
+  if (v === null || typeof v === 'string' || typeof v === 'boolean') return v;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (v === undefined || v instanceof Fn || v instanceof Elem) return undefined;
+  if (open.has(v)) throw new Stop('`JSON.stringify` recibió un valor que se contiene a sí mismo: no se puede escribir como JSON.');
+  open.add(v);
+  try {
+    if (Array.isArray(v)) return v.map((x) => forJson(x, budget, open) ?? null);
+    const out: { [key: string]: WValue } = {};
+    for (const k of Object.keys(v)) {
+      const y = forJson(v[k], budget, open);
+      if (y !== undefined) out[k] = y;
+    }
+    return out;
+  } finally {
+    open.delete(v);
+  }
 }
 
 function seen(v: Val): Seen {
@@ -125,15 +158,50 @@ function typeOf(v: Val): string {
   return typeof v;
 }
 
-/** Un valor como texto, como `String(v)`, sin llamar a nada del programa. */
-function str(v: Val, depth = 0): string {
+/** Un valor que no es lista, como texto. */
+function scalarText(v: Val): string {
   if (v === undefined) return 'undefined';
   if (v === null) return 'null';
   if (typeof v === 'string') return v;
   if (typeof v === 'number' || typeof v === 'boolean') return String(v);
-  if (Array.isArray(v)) return depth > 20 ? '' : v.map((x) => (x === null || x === undefined ? '' : str(x, depth + 1))).join(',');
   if (v instanceof Fn) return `function ${v.name}() { … }`;
   return '[object Object]';
+}
+
+/**
+ * Un valor como texto, como `String(v)`, sin llamar a nada del programa. Una lista se recorre con tope: de valores (con
+ * referencias compartidas crece el doble por nivel) y de largo, y una lista que se contiene a sí misma se escribe vacía,
+ * como en JavaScript. Pasar el tope corta la lectura entera.
+ */
+function str(v: Val): string {
+  return Array.isArray(v) ? joinText(v, ',') : scalarText(v);
+}
+
+/** `lista.join(sep)`, con los mismos topes que `str`: las listas de adentro van con comas. */
+function joinText(v: Val[], sep: string): string {
+  const parts: string[] = [];
+  let length = 0;
+  let walked = 0;
+  const open = new Set<Val[]>();
+  const push = (t: string) => {
+    length += t.length;
+    if (length > TEXT_LIMIT) throw new Stop(TOO_LONG);
+    parts.push(t);
+  };
+  const walk = (list: Val[]) => {
+    if (open.has(list) || open.size > 20) return;
+    const top = open.size === 0;
+    open.add(list);
+    list.forEach((x, i) => {
+      if (++walked > WALK_LIMIT) throw new Stop(TOO_BIG);
+      if (i > 0) push(top ? sep : ',');
+      if (Array.isArray(x)) walk(x);
+      else if (x !== null && x !== undefined) push(scalarText(x));
+    });
+    open.delete(list);
+  };
+  walk(v);
+  return parts.join('');
 }
 
 function num(v: Val): number {
@@ -159,16 +227,20 @@ function looseEquals(a: Val, b: Val): boolean {
   return (primitive(a) as string | number | boolean) == (primitive(b) as string | number | boolean);
 }
 
-/** Cómo se muestra un valor en la consola, como lo muestra el navegador, corto. */
-function show(v: Val, depth = 0): string {
-  if (typeof v === 'string') return depth === 0 ? v : JSON.stringify(v);
+/** Lo más largo que se muestra de una línea de la consola. */
+const SHOW_LIMIT = 2_000;
+
+/** Cómo se muestra un valor en la consola, como lo muestra el navegador, corto: con tope de valores recorridos. */
+function show(v: Val, depth = 0, budget = { left: 500 }): string {
+  if (--budget.left < 0) return '…';
+  if (typeof v === 'string') return depth === 0 ? v : JSON.stringify(v.length > SHOW_LIMIT ? `${v.slice(0, SHOW_LIMIT)}…` : v);
   if (v instanceof Fn) return `[Function ${v.name || '(anónima)'}]`;
   if (v instanceof Elem) return `<${typeof v.type === 'string' ? v.type : v.type === FRAGMENT ? '' : v.type.name} />`;
   if (depth > 3) return Array.isArray(v) ? '[…]' : isObj(v) ? '{…}' : str(v);
-  if (Array.isArray(v)) return `[${v.map((x) => show(x, depth + 1)).join(', ')}]`;
+  if (Array.isArray(v)) return `[${v.map((x) => show(x, depth + 1, budget)).join(', ')}]`;
   if (isObj(v)) {
     const keys = Object.keys(v);
-    return keys.length === 0 ? '{}' : `{ ${keys.map((k) => `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)}: ${show(v[k], depth + 1)}`).join(', ')} }`;
+    return keys.length === 0 ? '{}' : `{ ${keys.map((k) => `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)}: ${show(v[k], depth + 1, budget)}`).join(', ')} }`;
   }
   return str(v);
 }
@@ -219,6 +291,8 @@ class Reader {
   depth = 0;
   nest = 0;
   rendering: Rendering | null = null;
+  /** Mientras se toca un botón: lo que mandan `dispatch` y los `set…`, como JSON (null si no lo es). */
+  clicking: WValue[] | null = null;
   readonly output: OutLine[] = [];
   readonly globals: Scope;
   readonly react: Obj;
@@ -415,8 +489,19 @@ class Reader {
     const constant = (list.flags & ts.NodeFlags.Const) !== 0;
     for (const d of list.declarations) {
       if (!d.initializer && constant) this.stop(d, 'una `const` necesita su valor.');
-      this.bind(d.name, d.initializer ? this.expr(d.initializer, scope) : undefined, scope, constant);
+      this.bind(d.name, d.initializer ? this.named(d.initializer, d.name, scope) : undefined, scope, constant);
     }
+  }
+
+  /** Como JavaScript: `const crewReducer = (crew, action) => …` da una función que se llama `crewReducer`. */
+  named(init: ts.Expression, name: ts.BindingName, scope: Scope): Val {
+    let inner = init;
+    while (ts.isParenthesizedExpression(inner)) inner = inner.expression;
+    if (ts.isIdentifier(name) && (ts.isArrowFunction(inner) || (ts.isFunctionExpression(inner) && !inner.name))) {
+      this.tick();
+      return this.closure(inner, scope, name.text);
+    }
+    return this.expr(init, scope);
   }
 
   /** Pone nombres a un valor: un nombre, o una desestructuración (`{ name, role = 'x' }`, `[state, dispatch]`). */
@@ -505,20 +590,27 @@ class Reader {
   }
 
   forLoop(node: ts.ForStatement, scope: Scope): Completion {
-    const outer = new Scope(scope);
-    if (node.initializer) {
-      if (ts.isVariableDeclarationList(node.initializer)) this.declare(node.initializer, outer);
-      else this.expr(node.initializer, outer);
+    let env = new Scope(scope);
+    const init = node.initializer;
+    if (init) {
+      if (ts.isVariableDeclarationList(init)) this.declare(init, env);
+      else this.expr(init, env);
     }
+    const perTurn = !!init && ts.isVariableDeclarationList(init) && (init.flags & ts.NodeFlags.Let) !== 0;
     for (;;) {
       this.tick();
-      if (node.condition && !this.expr(node.condition, outer)) break;
-      // Cada vuelta tiene su copia de las variables del `let`, como en JavaScript: un cierre guarda la de su vuelta.
-      const inner = new Scope(outer);
-      const r = this.loopStep(this.statement(node.statement, inner));
+      if (node.condition && !this.expr(node.condition, env)) break;
+      const r = this.loopStep(this.statement(node.statement, new Scope(env)));
       if (r === 'stop') break;
       if (r !== 'next') return r;
-      if (node.incrementor) this.expr(node.incrementor, outer);
+      // Cada vuelta tiene su copia de las variables del `let`, como en JavaScript: un cierre guarda la de su vuelta, y
+      // el `i++` cambia la copia de la vuelta siguiente.
+      if (perTurn) {
+        const next = new Scope(scope);
+        for (const [k, b] of env.vars) next.vars.set(k, { ...b });
+        env = next;
+      }
+      if (node.incrementor) this.expr(node.incrementor, env);
     }
     return NORMAL;
   }
@@ -1053,12 +1145,13 @@ class Reader {
     return this.rendering;
   }
 
-  /** El `set…` de `useState` o el `dispatch` de `useReducer`: no se llaman al dibujar. */
+  /** El `set…` de `useState` o el `dispatch` de `useReducer`: no se llaman al dibujar; al tocar un botón, se anota qué mandan. */
   setter(name: string): Fn {
-    return this.fn(name, 1, (_args, _self, at) => {
+    return this.fn(name, 1, (args, _self, at) => {
       if (this.rendering) {
         this.stop(at, `llamaste a \`${name}\` mientras se dibujaba el componente, y eso lo vuelve a dibujar sin fin. Si es para un botón, pásale una función: \`onClick={() => ${name}(…)}\`.`);
       }
+      if (this.clicking && this.clicking.length < 100) this.clicking.push(toJson(args[0]) ?? null);
       return undefined;
     });
   }
@@ -1240,9 +1333,11 @@ class Reader {
     put(
       o,
       'stringify',
-      this.fn('stringify', 1, (a) => {
-        const v = toJson(a[0]);
-        return v === undefined ? undefined : JSON.stringify(v, null, typeof a[2] === 'number' ? a[2] : undefined);
+      this.fn('stringify', 1, (a, _s, at) => {
+        const v = forJson(a[0], { left: WALK_LIMIT });
+        if (v === undefined) return undefined;
+        const space = typeof a[2] === 'number' ? Math.min(10, Math.max(0, a[2])) : typeof a[2] === 'string' ? a[2].slice(0, 10) : undefined;
+        return this.text(JSON.stringify(v, null, space), at);
       }),
     );
     put(
@@ -1274,7 +1369,9 @@ class Reader {
         c,
         name,
         this.fn(name, 0, (a) => {
-          this.output.push({ kind: name === 'log' || name === 'info' ? 'out' : 'err', text: a.map((x) => show(x)).join(' ') });
+          const budget = { left: 500 };
+          const text = a.map((x) => show(x, 0, budget)).join(' ');
+          this.output.push({ kind: name === 'log' || name === 'info' ? 'out' : 'err', text: text.length > SHOW_LIMIT ? `${text.slice(0, SHOW_LIMIT)}…` : text });
           if (this.output.length > 200) this.output.splice(0, this.output.length - 200);
           return undefined;
         }),
@@ -1293,7 +1390,13 @@ class Reader {
   }
 
   numberMethod(n: number, key: string): Fn {
-    if (key === 'toString') return this.fn('toString', 1, () => String(n));
+    if (key === 'toString') {
+      return this.fn('toString', 1, (a, _s, at) => {
+        const radix = a[0] === undefined ? 10 : num(a[0]);
+        if (!Number.isInteger(radix) || radix < 2 || radix > 36) return this.throwError(at, 'RangeError', 'toString recibe una base de 2 a 36');
+        return n.toString(radix);
+      });
+    }
     return this.fn('toFixed', 1, (a, _s, at) => {
       const digits = a[0] === undefined ? 0 : num(a[0]);
       if (!Number.isInteger(digits) || digits < 0 || digits > 20) return this.throwError(at, 'RangeError', 'toFixed recibe de 0 a 20 decimales');
@@ -1408,7 +1511,7 @@ class Reader {
       case 'join':
         return A(key, 1, (a, at) => {
           this.tick(arr.length);
-          return this.text(arr.map((x) => (x === null || x === undefined ? '' : str(x))).join(a[0] === undefined ? ',' : str(a[0])), at);
+          return this.text(joinText(arr, a[0] === undefined ? ',' : str(a[0])), at);
         });
       case 'slice':
         return A(key, 2, (a) => {
@@ -1482,17 +1585,53 @@ class Reader {
     const keys: string[] = [];
     const lists: string[][] = [];
     const hooks: HookUse[] = [];
-    this.node(new Elem(component, props, null), { html, marked, keys, lists, hooks, selected: [] });
-    return { ok: true, html: html.join(''), marked: marked.join(''), keys, lists, hooks };
+    const out: RenderOut = { html, marked, keys, lists, hooks, selected: [], handlers: [], size: 0 };
+    this.node(new Elem(component, props, null), out);
+    // Los botones se tocan con los pasos que quedan para todos juntos, y solo los primeros: un dibujo con mil botones
+    // que dan vueltas no multiplica el tope.
+    this.steps = 0;
+    const clicks = out.handlers.map((f, i): ClickResult => (i < CLICK_LIMIT ? this.click(f) : { ok: false, error: `No se tocó: se tocan solo los primeros ${CLICK_LIMIT} botones.` }));
+    return { ok: true, html: html.join(''), marked: marked.join(''), keys, lists, hooks, clicks };
+  }
+
+  /**
+   * Toca un botón: llama a su `onClick` una vez, ya dibujado, y anota lo que mandó a `dispatch` o
+   * a un `set…`. No vuelve a dibujar: el estado no cambia, como en el servidor.
+   */
+  click(handler: Fn): ClickResult {
+    this.depth = 0;
+    this.nest = 0;
+    this.rendering = null;
+    const sent: WValue[] = [];
+    this.clicking = sent;
+    const event = obj();
+    put(event, 'preventDefault', this.fn('preventDefault', 0, () => undefined));
+    put(event, 'stopPropagation', this.fn('stopPropagation', 0, () => undefined));
+    put(event, 'type', 'click');
+    try {
+      this.call(handler, [event], undefined, this.file, 'el onClick');
+      return { ok: true, sent };
+    } catch (e) {
+      if (!(e instanceof Stop || e instanceof Thrown || e instanceof RangeError)) throw e;
+      return { ok: false, error: explain(e) };
+    } finally {
+      this.clicking = null;
+    }
+  }
+
+  /** Suma lo dibujado, con tope: un dibujo enorme congelaría la página que lo lee y lo muestra. */
+  emit(out: RenderOut, html: string, marked = html) {
+    out.size += marked.length;
+    if (out.size > DRAW_LIMIT) throw new Stop(`Tu componente dibujó más de ${DRAW_LIMIT.toLocaleString('es-CL')} letras: es demasiado para mostrarlo. ¿Una lista o un texto que crece sin fin?`);
+    out.html.push(html);
+    out.marked.push(marked);
   }
 
   node(v: Val, out: RenderOut, at?: ts.Node): void {
     this.tick();
     if (v === null || v === undefined || typeof v === 'boolean') return;
     if (typeof v === 'string' || typeof v === 'number') {
-      const t = escapeHtml(String(v));
-      out.html.push(t);
-      out.marked.push(t);
+      this.emit(out, escapeHtml(String(v)));
       return;
     }
     if (Array.isArray(v)) {
@@ -1541,7 +1680,7 @@ class Reader {
 
   host(tag: string, props: Obj, out: RenderOut) {
     if (!/^[a-zA-Z][a-zA-Z:_.\-\d]*$/.test(tag)) throw new Stop(`«${tag}» no es un nombre de etiqueta que se pueda dibujar.`);
-    if (PAGE_TAGS.has(tag)) throw new Stop(`\`<${tag}>\` no se usa en este taller: aquí se dibujan componentes, no páginas enteras.`);
+    if (PAGE_TAGS.has(tag.toLowerCase())) throw new Stop(`\`<${tag}>\` no se usa en este taller: aquí se dibujan componentes, no páginas enteras.`);
     if (own(props, 'dangerouslySetInnerHTML') && props.dangerouslySetInnerHTML !== null && props.dangerouslySetInnerHTML !== undefined) {
       throw new Stop('`dangerouslySetInnerHTML` no se usa en este taller: arma lo que quieras mostrar con elementos.');
     }
@@ -1550,6 +1689,7 @@ class Reader {
     let children: Val = null;
     // Lo que react-dom/server escribe al final, o adentro, según la etiqueta.
     const late: Obj = obj();
+    let clickAt = -1;
     for (const name of Object.keys(props)) {
       const value = props[name];
       if (value === null || value === undefined) continue;
@@ -1559,14 +1699,19 @@ class Reader {
       }
       // Como react-dom/server: todo lo que empieza con «on» es un manejador y no se escribe. Aquí se anota cuál es.
       if (name.length > 2 && /^on/i.test(name) && !LATE[tag]?.has(name)) {
-        if (value instanceof Fn) events.push(name.slice(2).toLowerCase());
+        if (value instanceof Fn) {
+          events.push(name.slice(2).toLowerCase());
+          if (name === 'onClick') clickAt = out.handlers.push(value) - 1;
+        }
         continue;
       }
       if (LATE[tag]?.has(name)) {
         put(late, name, value);
         continue;
       }
-      pushAttribute(attrs, name, value);
+      // Como react-dom/server: un `href` vacío se calla, salvo en un `<a>`.
+      if (tag === 'a' && name === 'href' && value === '') attrs.push(' href=""');
+      else pushAttribute(attrs, name, value);
       if (tag === 'option' && name === 'value') put(late, 'value', value);
     }
     if (tag === 'input') {
@@ -1585,15 +1730,15 @@ class Reader {
         if (hit) attrs.push(' selected=""');
       } else if (late.selected) attrs.push(' selected=""');
     }
-    const mark = events.length > 0 ? ` data-on="${events.join(' ')}"` : '';
+    // El nombre del evento sale de la prop, que puede venir de un `{...objeto}` con cualquier clave: se escapa.
+    const mark = (events.length > 0 ? ` data-on="${escapeHtml(events.join(' '))}"` : '') + (clickAt >= 0 ? ` data-click="${clickAt}"` : '');
+    const opened = attrs.join('');
     if (VOID.has(tag)) {
       if (children !== null) throw new Stop(`<${tag}> no lleva nada adentro: es una etiqueta que se cierra sola, como \`<${tag} />\`.`);
-      out.html.push(`<${tag}${attrs.join('')}/>`);
-      out.marked.push(`<${tag}${attrs.join('')}${mark}/>`);
+      this.emit(out, `<${tag}${opened}/>`, `<${tag}${opened}${mark}/>`);
       return;
     }
-    out.html.push(`<${tag}${attrs.join('')}>`);
-    out.marked.push(`<${tag}${attrs.join('')}${mark}>`);
+    this.emit(out, `<${tag}${opened}>`, `<${tag}${opened}${mark}>`);
     if (tag === 'textarea') {
       let value: Val = own(late, 'value') ? late.value : own(late, 'defaultValue') ? late.defaultValue : null;
       if (children !== null) {
@@ -1616,8 +1761,7 @@ class Reader {
   }
 
   raw(out: RenderOut, text: string) {
-    out.html.push(text);
-    out.marked.push(text);
+    this.emit(out, text);
   }
 }
 
@@ -1636,6 +1780,10 @@ interface RenderOut {
   hooks: HookUse[];
   /** El `value` de cada `<select>` abierto, para marcar su `<option>`. */
   selected: Val[];
+  /** Los `onClick`, en el orden en que se dibujaron: el número va en `data-click`. */
+  handlers: Fn[];
+  /** Cuántas letras lleva dibujadas. */
+  size: number;
 }
 
 /** Las listas de hijos escritos en el JSX (`<p>a{b}</p>`): React no les pide `key`, solo a las que arma el programa. */
@@ -1913,7 +2061,7 @@ export function runReactStep(code: string, inspect: Inspect = {}): StepRun {
   };
   const calls = (inspect.calls ?? []).map((c): CallResult => {
     const f = lookup(c.fn);
-    if (!(f instanceof Fn)) return { ok: false, error: `no hay una función \`${c.fn}\`` };
+    if (!(f instanceof Fn)) return { ok: false, error: failed ? missing('tu código lanzó un error') : `no hay una función \`${c.fn}\`` };
     fresh();
     const args = c.args.map(fromJson);
     const printedBefore = reader.output.length;

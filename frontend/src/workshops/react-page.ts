@@ -43,6 +43,16 @@ export const drawnText = (run: StepRun, i: number) => textOf(drawn(run, i)?.body
 /** Si el elemento recibió un manejador de ese evento (`onClick` → «click»). */
 export const handles = (el: Element | null | undefined, event: string) => (el?.getAttribute('data-on') ?? '').split(' ').includes(event);
 
+/**
+ * Lo que mandó a `dispatch` (o a un `set…`) el `onClick` de ese elemento del dibujo número `i`, al tocarlo una vez; null
+ * si no tiene `onClick` o si lanzó un error.
+ */
+export function sentBy(run: StepRun, i: number, el: Element | null | undefined) {
+  const at = Number(el?.getAttribute('data-click') ?? NaN);
+  const c = Number.isInteger(at) ? drawing(run, i)?.clicks[at] : undefined;
+  return c?.ok ? c.sent : null;
+}
+
 /** Si el dibujo número `i` no dejó ninguna lista sin `key` ni con una repetida. */
 export const keysOk = (run: StepRun, i: number) => drawing(run, i)?.keys.length === 0;
 

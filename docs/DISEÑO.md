@@ -1018,12 +1018,15 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     `filter`, condiciones, `useState` y `useReducer` con su estado inicial, algunos métodos de texto, listas, `Math` y
     `JSON`). No hay `window`, `document`, `fetch`, temporizadores ni `eval`: nombrarlos da un error que lo explica, y un
     objeto solo deja leer lo suyo (ni `constructor` ni `__proto__`), así que no hay camino a nada del navegador. Se corta
-    a 1.000.000 de pasos, con 120 llamadas anidadas y 200.000 letras de texto: un bucle sin fin o una recursión da un
-    error con su pista, no cuelga nada. Lo que dibuja se arma a texto con las reglas de `react-dom/server` (los
+    a 1.000.000 de pasos, con 120 llamadas anidadas y 200.000 letras de texto (también al pasar a texto o a JSON una
+    lista que se repite adentro, que si no crecería el triple por nivel sin dar un paso): un bucle sin fin o una
+    recursión da un error con su pista, no cuelga nada. Lo dibujado tiene su propio tope, 1.000.000 de letras, porque
+    quien lo lee (las pruebas con `DOMParser` y la vista previa) está en el hilo de la página, fuera del tope del worker. Lo que dibuja se arma a texto con las reglas de `react-dom/server` (los
     atributos, `style`, `className`, los `on…` que no salen, las URL `javascript:` que se bloquean), que las pruebas
     comparan con React de verdad, solo sobre el contenido del repo. Las pruebas del paso miran ese dibujo (los
-    elementos, los textos, las `key` de cada lista, qué botón tiene `onClick`) y lo que devuelve el reductor; un clic no
-    se simula. La vista previa es la misma de HTML y CSS: lo dibujado, en el `iframe` con `sandbox=""` y `PREVIEW_CSP`.
+    elementos, los textos, las `key` de cada lista) y lo que devuelve el reductor. Un botón se toca una vez, ya dibujado:
+    se llama a su `onClick` dentro del evaluador, con los mismos topes, y se anota lo que manda a `dispatch` o a un
+    `set…`; no se vuelve a dibujar con el estado nuevo. La vista previa es la misma de HTML y CSS: lo dibujado, en el `iframe` con `sandbox=""` y `PREVIEW_CSP`.
     El precio: `useEffect` no corre, y algo del lenguaje que un componente rara vez usa (clases, `async`, `Date`,
     `Map`) no está; el error lo dice.
 - **Una certificación que el servidor respalda**: el navegador decide cuándo se reclama, pero el código para

@@ -295,6 +295,22 @@ test.describe('React (#525)', () => {
     });
   }
 
+  test('con el teclado: Esc y Tab salen del editor hasta «Comprobar», Enter comprueba, y Enter sigue al paso 2', async ({ page }) => {
+    await page.goto('/#taller-panel-de-la-tripulacion');
+    await expect(page.getByRole('heading', { level: 1, name: PANEL.title })).toBeVisible();
+    await editor(page).fill(PANEL.steps[0].solution);
+    await editor(page).press('Escape');
+    const comprobar = page.getByRole('button', { name: 'Comprobar' });
+    for (let i = 0; i < 12 && !(await comprobar.evaluate((b) => b === document.activeElement)); i++) await page.keyboard.press('Tab');
+    await expect(comprobar).toBeFocused();
+    await page.keyboard.press('Enter');
+    const seguir = page.getByRole('button', { name: 'Seguir al paso 2' });
+    await expect(seguir).toBeFocused({ timeout: 30_000 });
+    await expect(page.locator('.ws-tests > li.is-fail')).toHaveCount(0);
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Paso 2 de 8', { exact: true })).toBeVisible();
+  });
+
   // Cada ataque va en el cuerpo del componente. El código del jugador no se ejecuta: se lee, y lo que solo existe en el
   // navegador no está. Después de cada uno, nada cambió: ni una petición, ni un diálogo, ni el título, la dirección, el
   // almacenamiento o las cookies de la app.

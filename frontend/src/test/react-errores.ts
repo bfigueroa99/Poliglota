@@ -117,7 +117,10 @@ export const REACT_MISTAKES: readonly ReactMistake[] = [
       swap("onRemove={(id) => dispatch({ type: 'remove', id })}", "onRemove={(id) => setCrew(crewReducer(crew, { type: 'remove', id }))}"),
     ),
   },
-  { workshop: P, step: 7, test: 3, what: 'sin el aviso de la lista vacía', code: swap(IF_EMPTY, '') },
+  { workshop: P, step: 7, test: 4, what: 'sin el aviso de la lista vacía', code: swap(IF_EMPTY, '') },
+  { workshop: P, step: 7, test: 3, what: 'Quitar sin el id', code: swap('onClick={() => onRemove(member.id)}', 'onClick={() => onRemove()}') },
+  { workshop: P, step: 7, test: 3, what: 'Quitar manda otra acción', code: swap("onRemove={(id) => dispatch({ type: 'remove', id })}", "onRemove={(id) => dispatch({ type: 'delete', id })}") },
+  { workshop: P, step: 7, test: 3, what: 'Quitar con el tripulante entero', code: swap('onClick={() => onRemove(member.id)}', 'onClick={() => onRemove(member)}') },
   { workshop: P, step: 7, test: 2, what: 'el botón sin onClick', code: swap('<button onClick={() => onRemove(member.id)}>Quitar</button>', '<button>Quitar</button>') },
   { workshop: P, step: 7, test: 2, what: 'otro texto en el botón', code: swap('>Quitar</button>', '>Borrar</button>') },
 
@@ -143,11 +146,13 @@ export const REACT_MISTAKES: readonly ReactMistake[] = [
   {
     workshop: K,
     step: 0,
-    test: 9,
+    test: 10,
     what: 'con useState',
     code: chain(swap("import { useReducer } from 'react';", "import { useState } from 'react';"), swap('const [items, dispatch] = useReducer(kitReducer, initial);', 'const [items, setItems] = useState(initial);\n  const dispatch = (action) => setItems(kitReducer(items, action));')),
   },
-  { workshop: K, step: 0, test: 10, what: 'el ul aunque esté vacío', code: swap('{items.length === 0 ? (\n        <p>El botiquín está vacío.</p>\n      ) : (', '{items.length < 0 ? (\n        <p>El botiquín está vacío.</p>\n      ) : (') },
+  { workshop: K, step: 0, test: 9, what: 'Usar sin el id', code: swap("onUse={() => dispatch({ type: 'use', id: item.id })}", "onUse={() => dispatch({ type: 'use' })}") },
+  { workshop: K, step: 0, test: 9, what: 'Usar manda restock', code: swap("onUse={() => dispatch({ type: 'use', id: item.id })}", "onUse={() => dispatch({ type: 'restock', id: item.id, amount: 1 })}") },
+  { workshop: K, step: 0, test: 11, what: 'el ul aunque esté vacío', code: swap('{items.length === 0 ? (\n        <p>El botiquín está vacío.</p>\n      ) : (', '{items.length < 0 ? (\n        <p>El botiquín está vacío.</p>\n      ) : (') },
 ];
 
 export const REACT_VARIANTS: readonly ReactVariant[] = [
@@ -262,8 +267,13 @@ export const REACT_VARIANTS: readonly ReactVariant[] = [
     ),
   },
   { workshop: P, step: 7, what: 'onClick con llaves', code: swap('onClick={() => onRemove(member.id)}', 'onClick={() => {\n            onRemove(member.id);\n          }}') },
+  { workshop: P, step: 7, what: 'el reductor como flecha', code: swap('function crewReducer(crew, action) {', 'const crewReducer = (crew, action) => {') },
+  { workshop: P, step: 7, what: 'el reductor como función anónima', code: swap('function crewReducer(crew, action) {', 'const crewReducer = function (crew, action) {') },
+  { workshop: P, step: 7, what: 'onClick con el evento', code: swap('onClick={() => onRemove(member.id)}', 'onClick={(event) => {\n            event.preventDefault();\n            onRemove(member.id);\n          }}') },
   { workshop: P, step: 7, what: 'export default del panel', code: swap('function CrewPanel({ initial })', 'export default function CrewPanel({ initial })') },
 
+  { workshop: K, step: 0, what: 'el reductor como flecha', code: swap('function kitReducer(items, action) {', 'const kitReducer = (items, action) => {') },
+  { workshop: K, step: 0, what: 'el reductor como función anónima', code: swap('function kitReducer(items, action) {', 'const kitReducer = function (items, action) {') },
   { workshop: K, step: 0, what: 'units > 0', code: swap("{units === 0 ? 'Agotado' : units}", "{units > 0 ? units : 'Agotado'}") },
   {
     workshop: K,

@@ -78,8 +78,13 @@ export type ReactRender =
       /** Las `key` de cada lista que armó el programa, en el orden en que se dibujaron. */
       lists: string[][];
       hooks: HookUse[];
+      /** Lo que pasó al tocar cada botón, en el orden de `data-click`: lo que mandó a `dispatch` o a un `set…`. */
+      clicks: ClickResult[];
     }
   | { ok: false; error: string };
+
+/** Lo que mandó un `onClick` al llamarlo una vez, o el error que lanzó. */
+export type ClickResult = { ok: true; sent: WValue[] } | { ok: false; error: string };
 
 /** Lo que hizo un programa de SQL, para las pruebas. */
 export interface SqlRun {

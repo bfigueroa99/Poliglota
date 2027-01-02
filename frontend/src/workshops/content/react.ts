@@ -5,7 +5,7 @@
 // progreso guardado: no se renombran.
 
 import { returned, same } from '../grade';
-import { drawn, drawnText, handles, keysOk, listKeys, parts, textOf, untouched, usedHook } from '../react-page';
+import { drawn, drawnText, handles, keysOk, listKeys, parts, sentBy, textOf, untouched, usedHook } from '../react-page';
 import type { StepRun, WorkshopDef, WValue } from '../types';
 
 // ── Los datos de las pruebas ─────────────────────────────────────────────────
@@ -406,13 +406,21 @@ const panelDeLaTripulacion: WorkshopDef = {
         },
         {
           text: 'Cada `<li>` trae un botón `Quitar` con su `onClick`.',
-          hint: 'El botón va en `CrewList`, dentro del `<li>`. A su `onClick` le va una función que llame a `onRemove` con el `id` de ese tripulante.',
+          hint: 'El botón va en `CrewList`, dentro del `<li>`. A su `onClick` le va una función, no una llamada: `onClick={() => …}`.',
           check: (run) => {
             const lis = items(run, 0);
             return lis.length === 3 && lis.every((li) => {
               const b = li.querySelectorAll('button');
               return b.length === 1 && textOf(b[0]) === 'Quitar' && handles(b[0], 'click');
             });
+          },
+        },
+        {
+          text: "Tocar el `Quitar` de un tripulante manda `{ type: 'remove', id }` con su `id`.",
+          hint: 'El `onClick` llama a `onRemove` con el `id` de ese tripulante, y `onRemove` lo manda a `dispatch`.',
+          check: (run) => {
+            const lis = items(run, 0);
+            return lis.length === 3 && lis.every((li, j) => same(sentBy(run, 0, li.querySelector('button')) as WValue, [{ type: 'remove', id: CREW[j].id }]));
           },
         },
         {
@@ -589,6 +597,14 @@ const botiquinDeABordo: WorkshopDef = {
               const b = li.querySelectorAll('button');
               return b.length === 1 && textOf(b[0]) === 'Usar' && handles(b[0], 'click');
             });
+          },
+        },
+        {
+          text: "Tocar el `Usar` de un remedio manda `{ type: 'use', id }` con su `id`.",
+          hint: 'El `onClick` de cada botón manda a `dispatch` la acción con el `id` de ese remedio.',
+          check: (run) => {
+            const lis = kitItems(run, 3);
+            return lis.length === 3 && lis.every((li, j) => same(sentBy(run, 3, li.querySelector('button')) as WValue, [{ type: 'use', id: KIT[j].id }]));
           },
         },
         {

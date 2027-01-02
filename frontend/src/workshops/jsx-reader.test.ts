@@ -75,6 +75,9 @@ describe('el lector dibuja como react-dom/server', () => {
     ['function A() { return <label htmlFor="n">N<input id="n" defaultValue="z" autoComplete="off" /></label>; }', 'A'],
     ['function A() { return <form><input name="q" type="text" value={3} readOnly /><select value="b"><option value="a">A</option><option>b</option></select><textarea defaultValue={"\\nx"} rows={0} cols={4} /><pre>{"\\nuno"}</pre><button type="submit" name="go">Ir</button></form>; }', 'A'],
     ['function A() { return <td colSpan={2} rowSpan={"x"} download={true} draggable={false} spellCheck="true" contentEditable>t</td>; }', 'A'],
+    ['function A() { return <p><a href="">x</a><img src="" alt="" /></p>; }', 'A'],
+    ['function A() { const fs = []; for (let i = 0; i < 3; i++) fs.push(() => i); let j = 0; const gs = []; for (; j < 2; j++) gs.push(() => j); return <p>{fs.map((f) => f()).join()}-{gs.map((g) => g()).join()}-{JSON.stringify({ a: undefined, b: 1, c: [undefined, NaN], f() {} })}-{(255).toString(16)}-{(5).toString(2)}</p>; }', 'A'],
+    ['function A() { const a = [1]; a.push(a, [a, 2]); return <p>{String(a)}|{a.join("-")}</p>; }', 'A'],
     ['function A() { return <p style={{ "--gap": " 4px ", msTransition: "a", padding: "1px <b>" }} className={["a", "b"]} title={{}} data-x={[1, 2]}>x</p>; }', 'A'],
   ];
   for (const [code, component, props = {}] of cases) {
@@ -104,7 +107,31 @@ describe('el lector dibuja como react-dom/server', () => {
     const r = runReactStep(code, { renders: [{ component: 'A', props: { xs: ['p', 'q'] } }] }).react!.renders[0];
     expect(r).toMatchObject({ ok: true, lists: [['p', 'q']], hooks: [{ name: 'useReducer', reducer: 'red' }], keys: [] });
     expect(r.ok && r.html).toBe('<ul><li><button>x</button></li><li><button>x</button></li></ul>');
-    expect(r.ok && r.marked).toBe('<ul><li><button data-on="click">x</button></li><li><button data-on="click">x</button></li></ul>');
+    expect(r.ok && r.marked).toBe('<ul><li><button data-on="click" data-click="0">x</button></li><li><button data-on="click" data-click="1">x</button></li></ul>');
+    // Tocar cada botón una vez, ya dibujado: se anota lo que mandó a `dispatch`.
+    expect(r.ok && r.clicks).toEqual([{ ok: true, sent: ['p'] }, { ok: true, sent: ['q'] }]);
+  });
+
+  it('un botón que lanza al tocarlo, o que pasa los pasos, da su error sin cortar el dibujo', () => {
+    const code = 'function A({ f }) { return <p><button onClick={() => f.x.y}>a</button><button onClick={(e) => e.preventDefault()}>c</button><button onClick={() => { while (true) {} }}>b</button></p>; }';
+    const r = draw(code, 'A');
+    expect(r.ok).toBe(true);
+    const clicks = r.ok ? r.clicks : [];
+    expect(clicks[0]).toMatchObject({ ok: false, error: expect.stringMatching(/no se puede leer/) });
+    expect(clicks[1]).toEqual({ ok: true, sent: [] });
+    expect(clicks[2]).toEqual({ ok: false, error: LOOP_MESSAGE });
+    // Mil botones que dan vueltas no multiplican el tope: se tocan los primeros, con los pasos de todos juntos.
+    const started = performance.now();
+    const many = draw('function A() { return <ul>{Array.from({ length: 1000 }, (_, i) => <li key={i}><button onClick={() => { for (;;) {} }}>x</button></li>)}</ul>; }', 'A');
+    expect(many.ok && many.clicks.filter((c) => !c.ok && /solo los primeros 50/.test(c.error))).toHaveLength(950);
+    expect(performance.now() - started).toBeLessThan(5000);
+  });
+
+  it('una función anónima toma el nombre de su `const`, como en JavaScript: el reductor se reconoce', () => {
+    const code = "import { useReducer } from 'react';\nconst red = (s) => s;\nconst other = function (s) { return s; };\nfunction A() { const [s] = useReducer(red, 1); const [t] = useReducer(other, 2); return <p>{s}{t}{red.name}{other.name}</p>; }";
+    const r = draw(code, 'A');
+    expect(r).toMatchObject({ ok: true, hooks: [{ name: 'useReducer', reducer: 'red' }, { name: 'useReducer', reducer: 'other' }] });
+    expect(r.ok && r.html).toBe('<p>12redother</p>');
   });
 
   it('los espacios y las entidades de un texto de JSX, como el compilador', () => {
@@ -121,6 +148,58 @@ describe('lo que no deja pasar', () => {
     const run = runReactStep(code, { renders: [{ component }] });
     return run.error ?? failure(run.react!.renders[0]);
   };
+
+  it('un dibujo enorme se corta con un tope de letras, antes de llegar a la página', () => {
+    const code = 'function A() { let s = "x"; while (s.length < 100000) s = s + s; return <ul>{Array.from({ length: 1500 }, (_, i) => <li key={i}>{s}</li>)}</ul>; }';
+    const started = performance.now();
+    expect(error(code)).toMatch(/dibujó más de 1\.000\.000 letras/);
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
+
+  it('pasar a texto o a JSON una lista que se repite adentro tiene tope: no se ramifica sin fin', () => {
+    const grow = 'let a = [1]; for (let i = 0; i < 25; i++) a = [a, a, a];';
+    const cases: [string, RegExp][] = [
+      [`function A() { ${grow} return <p>{String(a)}</p>; }`, /armó un (texto|valor) de(masiado grande)?/],
+      [`function A() { ${grow} return <p>{a.join()}</p>; }`, /armó un (texto|valor)/],
+      [`function A() { ${grow} return <p>{JSON.stringify(a)}</p>; }`, /valor demasiado grande/],
+      ['function A() { const a = []; a.push(a, a, a); return <p>{JSON.stringify(a)}</p>; }', /se contiene a sí mismo/],
+      [`function A() { ${grow} return <p>{a + ""}</p>; }`, /armó un (texto|valor)/],
+    ];
+    for (const [code, message] of cases) {
+      const started = performance.now();
+      expect(error(code), code).toMatch(message);
+      expect(performance.now() - started, code).toBeLessThan(2000);
+    }
+    // Lo mismo si el valor enorme es lo que devuelve una función que mira la prueba.
+    const started = performance.now();
+    const run = runReactStep(`function f() { ${grow} return a; }`, { calls: [{ fn: 'f', args: [] }] });
+    expect(run.calls[0]).toMatchObject({ ok: true, value: { kind: 'other' } });
+    expect(performance.now() - started).toBeLessThan(2000);
+    // Una lista que se contiene a sí misma se escribe vacía ahí, como en JavaScript.
+    expect(html('function A() { const a = []; a.push(a, a, a); return <p>{String(a)}</p>; }', 'A')).toBe('<p>,,</p>');
+  });
+
+  it('el nombre de un evento que llega de un spread se escapa, y no abre otro atributo', () => {
+    const r = draw('function A() { const bad = { [\'onclick" x="y\']: () => 1 }; return <button {...bad}>b</button>; }', 'A');
+    expect(r.ok).toBe(true);
+    const doc = new DOMParser().parseFromString(r.ok ? r.marked : '', 'text/html');
+    expect(doc.querySelector('button')!.getAttributeNames()).toEqual(['data-on']);
+  });
+
+  it('una etiqueta de página no pasa aunque venga con mayúsculas', () => {
+    expect(error('function A() { return <sCRIPT>x</sCRIPT>; }')).toMatch(/no se usa en este taller/);
+    expect(error("import React from 'react';\nfunction A() { return React.createElement('SCRIPT', null, 'x'); }")).toMatch(/no se usa en este taller/);
+    expect(error("import React from 'react';\nfunction A() { return React.createElement('Style', null, 'x'); }")).toMatch(/no se usa en este taller/);
+  });
+
+  it('una base que no es de 2 a 36 da un RangeError, como en JavaScript', () => {
+    expect(error('function A() { return <p>{(5).toString(1)}</p>; }')).toMatch(/RangeError: toString recibe una base de 2 a 36/);
+  });
+
+  it('si el programa lanza arriba, cada llamada lo dice, no que la función no existe', () => {
+    const run = runReactStep("function crewReducer(c) { return c; }\nthrow new Error('no');", { calls: [{ fn: 'crewReducer', args: [[]] }] });
+    expect(run.calls[0]).toEqual({ ok: false, error: 'no llegó a leerse: tu código lanzó un error' });
+  });
 
   it('un error de sintaxis de JSX se dice en español, con su línea, y no dibuja nada', () => {
     const r = runReactStep('function A() {\n  return <li>hola</ul>;\n}', { renders: [{ component: 'A' }], calls: [{ fn: 'A', args: [] }] });

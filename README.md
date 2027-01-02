@@ -236,7 +236,7 @@ ciencias de la computación (19 pistas, 308 niveles y 3542 ejercicios).
   le da a cada propiedad, también con cada `@media`; la vista previa va en un `iframe` con `sandbox` vacío y una CSP que
   no deja bajar nada, así que un `<script>` o un `onerror` del jugador no corren. También un taller y un lab de React (el
   panel de la tripulación y el botiquín de a bordo): el componente tampoco corre, se lee, y las pruebas miran lo que
-  dibuja con ciertas props (sus elementos, sus `key`, qué botón tiene `onClick`) y lo que devuelve su reductor; lo
+  dibuja con ciertas props (sus elementos, sus `key`, qué manda cada botón al tocarlo) y lo que devuelve su reductor; lo
   dibujado se ve en el mismo marco aislado. Cada paso nuevo da 5 XP y sostiene la racha; terminar un taller da 20 más, y un lab, 40. Lo escrito en cada paso queda como
   borrador en el navegador, y el avance viaja con la cuenta. La idea viene de los currículos que enseñan construyendo
   proyectos (ver [`docs/replica/freecodecamp/`](docs/replica/freecodecamp/)); los talleres y sus pruebas son propios.
