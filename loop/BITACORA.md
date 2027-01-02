@@ -5640,6 +5640,27 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - PR: #547
 - Siguiente: que los puzzles que arman su `<code className="inline-code">` a mano (Selectores, Banco, Misterio, Ramas…) pasen por `joinDashes`.
 
+## Loop 355 · ISSUE · 2027-01-02
+- Qué: #520. Un tipo de puzzle nuevo, `planificador` («Planificador», el 17.º): armar la línea de tiempo de una CPU de uno o dos núcleos, eligiendo la política (FIFO, SJF, SRTF, round robin con quantum de 1 a 20, prioridad con y sin expropiar) o escribiendo el plan a mano (`C A B`; `A2 B A` donde se puede partir), con metas de espera promedio, espera seguida, cambios de contexto, espera de unos procesos y plazos. Ocho puzzles: el convoy, elegir la política, por turnos y la alarma (`sistemas-operativos/planificar-la-cpu`); SRTF a mano, la inanición, dos núcleos y plazos (`sistemas-operativos/jefe-concurrencia`). Motor `model.ts` (simulación por ms, empates por llegada y lista, round robin con la vuelta detrás de los que llegan, núcleo 1 primero; planes de hasta 60 caracteres, duraciones de 1 ms o más). Pantalla con tabla de procesos, metas con su porqué, diagrama de Gantt y dos tablas. Las lecciones suman cambio de contexto y prioridad expropiativa («Planificar la CPU») y SRTF, plazos y dos núcleos (jefe). `PUZZLE_KINDS` del backend con su test, 152 puzzles en README, backend/README, DISEÑO («Planificador, un motor que calza con otro en Python»), conteos y Markdown.
+- Por qué: el parte daba ISSUE y #520 era el sugerido; #536 lo tenía la otra corrida (loop/354, par-1). Corrida en paralelo (par-2).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, frontend: tests: 7946, backend: tests: 406`.
+  - `python3 -I frontend/src/puzzles/planificador/casos_planificador.py` → `600 simulaciones y 600 planes (320 con problema)`; `model.test.ts` los compara (las seis políticas en uno y dos núcleos, y nueve códigos de problema): 0 diferencias. Mutación de control (las llegadas después de la vuelta en round robin): 4 pruebas rojas.
+  - Fuerza bruta exhaustiva en TypeScript y en Python (hasta 7560 respuestas en «Nadie se queda atrás»): cuentan lo mismo; resuelven solo `D B C A`, `sjf`, `rr/2` y `rr/3`, `prio-exp`, `A1 B2 C1 B2 A5`, tres planes, `srtf` y ocho repartos; cada meta falla con alguna y hace falta; en los planes con espera promedio el tope es el óptimo (12 y 6 ms en total); las escrituras alternativas y 3000 al azar por puzzle caen en lo contado; las cifras de cada explicación, con su prueba.
+  - `Planificador.test.tsx` (axe, flechas entre políticas, Tab y Enter, estrellas, lo escrito como texto) y `planificador.e2e.ts`: los ocho en clásico y Terminal a 320 y 390 px, axe de la página entera sin probar, con una prueba fallida y resuelto, tablas y Gantt dentro del ancho, campos de 44 px. La primera corrida encontró la tabla de plazos en 355 px a 320: arreglada.
+  - Puerta: `verificar: VERDE (274 s)`; e2e completa con candado `207 passed (5.3m)`. Con la revisión y #547 integrado: `verificar: VERDE (290 s)`, `PUERTA VERDE · sello guardado`; e2e `210 passed (5.5m)`. Con #548 integrado: `verificar: VERDE (258 s)`, e2e `210 passed (5.0m)`. `totales.py`: 51 pistas, 202 mundos, 795 niveles, 9120 ejercicios, 135 trampas, 13 516 explicaciones (sin cambio); puzzles 152.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`, 20 108 casos contra su propio simulador, 0 diferencias). Encontró:
+  - cuatro puzzles pedían lo que sus lecciones no enseñaban (prioridad expropiativa, SRTF, plazos, dos núcleos): las dos lecciones lo suman, con pruebas del modelo, y el README lo dice;
+  - un proceso de 0 ms colgaba la simulación: se rechaza, con prueba de los datos;
+  - el espacio duro no separaba: ahora sí, en TypeScript y Python;
+  - «Termina» y «Plazo» salían como duraciones: ahora `t = 8`;
+  - faltaba probar que las escrituras alternativas caen en lo contado, y que `split` va con un núcleo: pruebas nuevas.
+  Todo arreglado y vuelto a correr.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: subagente par-2 (opus) · high, no al primer intento (la revisión); revisión: subagente (opus)
+- Skills: iteracion. De turno, error-handling: los problemas de un plan como códigos (`PlanError`) y un aviso que dice qué pasó y cómo se arregla, sin contarlo como prueba fallida.
+- Issues: Refs #520
+- PR: #549
+
 ## Loop 356 · ISSUE · 2027-01-02
 - Qué: issue #537. Las trampas de JavaScript, TypeScript y Python se comprueban solas. `frontend/src/content/traps.test.ts` (con su corredor en `frontend/src/test/traps.ts`) corre cada opción de las 12 trampas de `javascript`, `nodejs`, `typescript` y `python` con el corredor de los programas del jugador (`runCode`: `new Function` en modo estricto, Sucrase y el revisor de tipos para TypeScript, el Pyodide de node_modules para Python; sin red), con la escena como grabadoras. Exige que la correcta corra y cumpla la meta de su trampa (`goal`, escrita a partir del enunciado), que ninguna equivocada la cumpla y que cada una termine distinto. También, que el literal con que empieza la salida sea el valor que hay, que las llamadas que nombra hayan llegado, que nombre un error solo si lo hubo y, en TypeScript, que cada opción compile. Next.js, React, HTML y CSS, Django y las bibliotecas de datos quedan en `UNCHECKED`, con su motivo y su cuenta. CONTENIDO.md dice qué se lee solo y qué sigue a mano.
 - Por qué: CONTENIDO pedía correr cada `outputs` a mano y nada lo comprobaba (octava pasada de Falcon). Corrió en paralelo con par-2 (#520).

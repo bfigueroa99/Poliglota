@@ -8,6 +8,8 @@ import { sourceText } from '../../src/test/compuertas';
 import type { LaberintoDef } from '../../src/puzzles/laberinto/logic';
 import { boxName, type MaquetarDef } from '../../src/puzzles/maquetar/puzzles';
 import type { RegexPuzzle } from '../../src/puzzles/regex/logic';
+import { POLICY_NAMES, type Policy } from '../../src/puzzles/planificador/model';
+import type { PlanificadorDef } from '../../src/puzzles/planificador/puzzles';
 import { editableFields } from '../../src/puzzles/subredes/net';
 import type { SubredesDef } from '../../src/puzzles/subredes/puzzles';
 import type { GhostPuzzle } from '../../src/puzzles/fantasma/puzzles';
@@ -150,6 +152,44 @@ export class Puzzles {
       await this.page.keyboard.type(valores[f.key] ?? '');
       await expect(campo).toHaveValue(valores[f.key] ?? '');
       if (k < campos.length - 1) await this.page.keyboard.press('Tab');
+    }
+    await this.page.keyboard.press('Enter');
+  }
+
+  /**
+   * Planificador: con el teclado. Un plan se escribe en cada núcleo, con Tab de uno a otro; una política se elige con
+   * las flechas desde la primera del grupo, y Tab lleva al quantum. «Probar» con Enter en el último campo.
+   */
+  async planificador(p: PlanificadorDef, valores: Readonly<Record<string, string>>): Promise<void> {
+    if (p.mode === 'policy') {
+      const radios = this.page.getByRole('radio');
+      const nombres = await radios.evaluateAll((rs) => rs.map((r) => (r as HTMLInputElement).value));
+      const destino = nombres.indexOf(valores.policy);
+      // Desde la marcada, o desde la primera si no hay ninguna.
+      const marcada = await radios.evaluateAll((rs) => rs.findIndex((r) => (r as HTMLInputElement).checked));
+      const desde = marcada < 0 ? 0 : marcada;
+      await radios.nth(desde).focus();
+      if (marcada < 0) await this.page.keyboard.press('Space');
+      for (let k = desde; k < destino; k++) await this.page.keyboard.press('ArrowDown');
+      for (let k = desde; k > destino; k--) await this.page.keyboard.press('ArrowUp');
+      await expect(this.page.getByRole('radio', { name: new RegExp(`^${POLICY_NAMES[valores.policy as Policy]} ·`) })).toBeChecked();
+      await this.page.keyboard.press('Tab');
+      const q = this.page.getByRole('textbox', { name: 'Quantum (solo round robin)' });
+      await expect(q).toBeFocused();
+      await this.page.keyboard.press('ControlOrMeta+a');
+      await this.page.keyboard.type(valores.quantum ?? '');
+      await this.page.keyboard.press('Enter');
+      return;
+    }
+    const nombres = p.cores === 1 ? ['El orden en la CPU'] : ['El orden en el núcleo 1', 'El orden en el núcleo 2'];
+    await this.page.getByRole('textbox', { name: nombres[0] }).focus();
+    for (const [k, nombre] of nombres.entries()) {
+      const campo = this.page.getByRole('textbox', { name: nombre });
+      await expect(campo).toBeFocused();
+      await this.page.keyboard.press('ControlOrMeta+a');
+      await this.page.keyboard.type(valores[`core${k + 1}`] ?? '');
+      await expect(campo).toHaveValue(valores[`core${k + 1}`] ?? '');
+      if (k < nombres.length - 1) await this.page.keyboard.press('Tab');
     }
     await this.page.keyboard.press('Enter');
   }
