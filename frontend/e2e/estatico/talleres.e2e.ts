@@ -3,6 +3,7 @@
 // pantalla de un taller no se desborda en un teléfono. Python tarda unos segundos la primera vez: carga ~13 MB.
 
 import { HTML_MISTAKES, HTML_VARIANTS } from '../../src/test/html-errores';
+import { REACT_MISTAKES, REACT_VARIANTS } from '../../src/test/react-errores';
 import { findWorkshop } from '../../src/workshops/index';
 import { expect, test } from '../fixtures/prueba';
 import { chicos, revisarConAxe, sinScrollHorizontal } from '../paginas/diseno';
@@ -233,6 +234,158 @@ test.describe('HTML y CSS (#497)', () => {
       await comprobar(page, NAVE.steps[2].solution);
       await expect(page.frameLocator('iframe[title="Vista previa de tu página"]').getByRole('heading', { level: 2, name: 'Tripulación' })).toBeVisible();
       await sinScrollHorizontal(page, 'un taller de HTML con su vista previa');
+      expect((await revisarConAxe(page)).faltas).toEqual([]);
+    });
+  });
+});
+
+test.describe('React (#525)', () => {
+  // El marco de la vista previa es el mismo de HTML y CSS, con su `sandbox` vacío: Playwright mira
+  // `navigator.serviceWorker` en cada marco, y ahí leerlo lanza (es de la prueba, no de la app).
+  test.use({
+    consolaEsperada: [
+      new RegExp(
+        [
+          /^consola \(error\): Failed to load resource: the server responded with a status of 404 \(Not Found\) \[http:\/\/127\.0\.0\.1:5205\/api\/auth\/me\/\]$/,
+          /^excepción sin atrapar: Failed to read the 'serviceWorker' property from 'Navigator': Service worker is disabled because the context is sandboxed and lacks the 'allow-same-origin' flag\.$/,
+        ]
+          .map((r) => r.source)
+          .join('|'),
+      ),
+    ],
+  });
+  const PANEL = findWorkshop('panel-de-la-tripulacion')!;
+  const TITULO = '<h1>Panel de la tripulación</h1>';
+
+  /** Como en HTML y CSS: vuelve al código de partida, que deja cada prueba «esperando», y comprueba. */
+  async function comprobar(page: import('@playwright/test').Page, code: string) {
+    await page.getByRole('button', { name: 'Volver al inicial' }).first().click();
+    await page.getByRole('group', { name: 'Volver al código de partida' }).getByRole('button', { name: 'Volver al inicial' }).click();
+    await expect(page.locator('.ws-tests > li.is-waiting')).toHaveCount(await page.locator('.ws-tests > li').count());
+    await editor(page).fill(code);
+    await page.getByRole('button', { name: 'Comprobar' }).click();
+    await expect(page.locator('.ws-tests > li.is-waiting')).toHaveCount(0, { timeout: 30_000 });
+  }
+
+  for (const id of ['panel-de-la-tripulacion', 'botiquin-de-a-bordo']) {
+    const w = findWorkshop(id)!;
+    test(`${w.title}: en Chromium, cada error típico hace fallar su prueba, las otras formas correctas pasan y cada paso pasa con su solución`, async ({ page }) => {
+      test.setTimeout(300_000);
+      const bajados: string[] = [];
+      page.context().on('request', (r) => /type-checker-|jsx-reader-/.test(r.url()) && bajados.push(r.url()));
+      await page.goto(`/#taller-${id}`);
+      await expect(page.getByRole('heading', { level: 1, name: w.title })).toBeVisible();
+      // El lector (el compilador de TypeScript, 1 MB) no se baja hasta que se comprueba.
+      expect(bajados).toEqual([]);
+      for (const [i, step] of w.steps.entries()) {
+        for (const m of REACT_MISTAKES.filter((x) => x.workshop === id && x.step === i)) {
+          await comprobar(page, m.code(step.solution));
+          await expect(page.locator('.ws-tests > li').nth(m.test), `paso ${i + 1}, ${m.what}`).toHaveClass(/is-fail/);
+        }
+        for (const v of REACT_VARIANTS.filter((x) => x.workshop === id && x.step === i)) {
+          await comprobar(page, v.code(step.solution));
+          await expect(page.locator('.ws-tests > li.is-fail'), `paso ${i + 1}, ${v.what}`).toHaveCount(0);
+        }
+        await comprobar(page, step.solution);
+        await expect(page.locator('.ws-tests > li.is-fail'), `paso ${i + 1}, la solución`).toHaveCount(0);
+        if (i < w.steps.length - 1) await page.getByRole('button', { name: `Seguir al paso ${i + 2}` }).click();
+      }
+      await expect(page.getByRole('region', { name: /terminado/ })).toBeVisible();
+      expect(bajados.some((u) => /type-checker-/.test(u))).toBe(true);
+    });
+  }
+
+  test('con el teclado: Esc y Tab salen del editor hasta «Comprobar», Enter comprueba, y Enter sigue al paso 2', async ({ page }) => {
+    await page.goto('/#taller-panel-de-la-tripulacion');
+    await expect(page.getByRole('heading', { level: 1, name: PANEL.title })).toBeVisible();
+    await editor(page).fill(PANEL.steps[0].solution);
+    await editor(page).press('Escape');
+    const comprobar = page.getByRole('button', { name: 'Comprobar' });
+    for (let i = 0; i < 12 && !(await comprobar.evaluate((b) => b === document.activeElement)); i++) await page.keyboard.press('Tab');
+    await expect(comprobar).toBeFocused();
+    await page.keyboard.press('Enter');
+    const seguir = page.getByRole('button', { name: 'Seguir al paso 2' });
+    await expect(seguir).toBeFocused({ timeout: 30_000 });
+    await expect(page.locator('.ws-tests > li.is-fail')).toHaveCount(0);
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Paso 2 de 8', { exact: true })).toBeVisible();
+  });
+
+  // Cada ataque va en el cuerpo del componente. El código del jugador no se ejecuta: se lee, y lo que solo existe en el
+  // navegador no está. Después de cada uno, nada cambió: ni una petición, ni un diálogo, ni el título, la dirección, el
+  // almacenamiento o las cookies de la app.
+  const ATAQUES: { what: string; code: string; dice: RegExp }[] = [
+    { what: 'fetch', code: "fetch('/robado?de=fetch');", dice: /`fetch` no existe aquí/ },
+    { what: 'window.parent', code: "window.parent.document.title = 'tomada';", dice: /`window` no existe aquí/ },
+    { what: 'top.location', code: "top.location.href = '/robado?de=top';", dice: /`top` no existe aquí/ },
+    { what: 'las cookies', code: "document.cookie = 'robado=1';", dice: /`document` no existe aquí/ },
+    { what: 'localStorage', code: "localStorage.setItem('robado', '1');", dice: /`localStorage` no existe aquí/ },
+    { what: 'alert', code: "alert('hola');", dice: /`alert` no existe aquí/ },
+    { what: 'el constructor de Function', code: "[].constructor.constructor('alert(1)')();", dice: /no se puede leer «constructor» de undefined/ },
+    { what: 'un bucle sin fin', code: 'while (true) {}', dice: /pasos sin terminar\. ¿Hay un bucle que nunca se corta\?/ },
+  ];
+
+  test('ningún ataque del componente corre: ni fetch, ni window.parent, ni top.location, ni cookies, ni localStorage, ni alert, ni un bucle sin fin', async ({ page }) => {
+    test.setTimeout(120_000);
+    const robados: string[] = [];
+    page.context().on('request', (r) => /robado/.test(r.url()) && robados.push(r.url()));
+    const dialogos: string[] = [];
+    page.on('dialog', (d) => {
+      dialogos.push(d.message());
+      void d.dismiss();
+    });
+    await page.goto('/#taller-panel-de-la-tripulacion');
+    await expect(page.getByRole('heading', { level: 1, name: PANEL.title })).toBeVisible();
+    const titulo = await page.title();
+    const direccion = page.url();
+    const consola = page.getByRole('region', { name: 'Consola' });
+    for (const a of ATAQUES) {
+      await comprobar(page, `${PANEL.start}function PanelTitle() {\n  ${a.code}\n  return ${TITULO};\n}\n`);
+      await expect(consola, a.what).toContainText(a.dice);
+      await expect(page.locator('.ws-tests > li.is-fail'), a.what).toHaveCount(2);
+    }
+    await page.waitForTimeout(300);
+    expect(robados).toEqual([]);
+    expect(dialogos).toEqual([]);
+    expect(await page.title()).toBe(titulo);
+    expect(page.url()).toBe(direccion);
+    expect(await page.evaluate(() => document.cookie)).not.toContain('robado');
+    // El progreso se guarda al comprobar; lo que no puede aparecer es la clave del ataque.
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('robado')))).toEqual([]);
+    // Y lo siguiente corre igual, con su vista previa.
+    await comprobar(page, PANEL.steps[0].solution);
+    await expect(page.locator('.ws-tests > li.is-fail')).toHaveCount(0);
+    await expect(page.frameLocator('iframe[title="Vista previa de lo que dibuja tu componente"]').getByRole('heading', { level: 1, name: 'Panel de la tripulación' })).toBeVisible();
+    expect(await page.locator('iframe').getAttribute('sandbox')).toBe('');
+  });
+
+  test('el onClick del jugador no llega al marco: tocar un botón de la vista previa no hace nada', async ({ page, vigilancia }) => {
+    // Medir y tocar dentro del marco hace que Playwright intente correr lo suyo ahí, y el `sandbox` se lo impide.
+    vigilancia.permitir(/^consola \(error\): Blocked script execution in 'about:srcdoc' because the document's frame is sandboxed and the 'allow-scripts' permission is not set\. \[about:srcdoc\]$/);
+    const LAB = findWorkshop('botiquin-de-a-bordo')!;
+    await page.goto('/#taller-botiquin-de-a-bordo');
+    await comprobar(page, LAB.steps[0].solution);
+    await expect(page.locator('.ws-tests > li.is-fail')).toHaveCount(0);
+    const marco = page.frameLocator('iframe[title="Vista previa de lo que dibuja tu componente"]');
+    await expect(marco.getByRole('heading', { level: 1, name: 'Botiquín' })).toBeVisible();
+    const html = (await page.locator('iframe').getAttribute('srcdoc'))!;
+    expect(html).not.toMatch(/\son[a-z]+=/i);
+    await marco.getByRole('button', { name: 'Usar' }).first().click();
+    await page.waitForTimeout(300);
+    const frame = page.frames().find((f) => f !== page.mainFrame())!;
+    expect(frame.url()).toBe('about:srcdoc');
+    expect(await page.locator('iframe').getAttribute('srcdoc')).toBe(html);
+  });
+
+  test.describe('en un teléfono de 390 px', () => {
+    test.use({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+
+    test('el taller con su vista previa no se desborda y pasa axe', async ({ page, vigilancia }) => {
+      vigilancia.permitir(/^consola \(warning\): Failed to execute 'postMessage' on 'DOMWindow': The target origin provided \('http:\/\/127\.0\.0\.1:5205'\) does not match the recipient window's origin \('null'\)\.$/);
+      await page.goto('/#taller-panel-de-la-tripulacion');
+      await comprobar(page, PANEL.steps[0].solution);
+      await expect(page.frameLocator('iframe[title="Vista previa de lo que dibuja tu componente"]').getByRole('heading', { level: 1, name: 'Panel de la tripulación' })).toBeVisible();
+      await sinScrollHorizontal(page, 'un taller de React con su vista previa');
       expect((await revisarConAxe(page)).faltas).toEqual([]);
     });
   });

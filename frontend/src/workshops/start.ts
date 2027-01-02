@@ -14,6 +14,8 @@ export function startStep(w: WorkshopDef, step: WorkshopStep, code: string, on: 
     const timer = setTimeout(() => on.done(runHtmlStep(code, new DOMParser())), 0);
     return { cancel: () => clearTimeout(timer) };
   }
+  // React, en el worker de los programas: ahí se baja el lector, que pesa, y un bucle sin fin se corta sin colgar la página.
+  if (w.lang === 'react') return startRun('react', w.id, 'javascript', code, on, { data: JSON.stringify(inspect), timeoutMessage: CODE_TIMEOUT_MESSAGE });
   if (w.lang !== 'sql') return startRun('taller', w.id, w.lang, code, on, { data: JSON.stringify(inspect), timeoutMessage: CODE_TIMEOUT_MESSAGE });
   let cancelled = false;
   const { run, cancel } = runSqlWorkshop(code, inspect);

@@ -234,4 +234,6 @@ export const WORKSHOP_GATES: Readonly<Record<string, Gate>> = {
   'horas-de-vuelo': ['sql/null-y-coalesce'],
   'ficha-de-la-nave': ['html-css/formularios'],
   'tablero-de-la-bahia': ['html-css/jefe-css'],
+  'panel-de-la-tripulacion': ['react/listas-y-condiciones'],
+  'botiquin-de-a-bordo': ['react/use-reducer'],
 };

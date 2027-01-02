@@ -113,7 +113,8 @@ function runHere<G extends GameId>(game: G, puzzleId: string, lang: Lang, code: 
   const stripTypes = async (source: string) => (await import('sucrase')).transform(source, { transforms: ['typescript'], disableESTransforms: true }).code;
   // Solo en las pruebas: en el build sería otra copia del compilador, además de la del worker.
   const checkTypes = import.meta.env.MODE === 'test' ? async (source: string, snippets?: readonly string[]) => (await import('../../workshops/type-checker')).checkTypes(source, snippets) : undefined;
-  const running = runGame(game, puzzleId, lang, code, { stripTypes, checkTypes }, data);
+  const loadReact = import.meta.env.MODE === 'test' ? () => import('../../workshops/jsx-reader') : undefined;
+  const running = runGame(game, puzzleId, lang, code, { stripTypes, checkTypes, loadReact }, data);
   if (!running) {
     on.failed(`No hay un puzzle «${puzzleId}».`);
     return { cancel() {} };

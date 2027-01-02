@@ -5574,3 +5574,23 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: iteracion, test-driven-development (cada trampa y cada diferencia con Chromium, primero como test rojo) y accessibility-review (axe, 44 px, teclado y lectores en la e2e). De turno, cazar-bugs: la comparación al azar contra Chromium y la fuerza bruta de trampas son su «buscar el caso que rompe».
 - Issues: Refs #519
 - PR: #534
+
+## Loop 352 · ISSUE · 2027-01-02
+- Qué: #525. Un taller de React, «El panel de la tripulación» (8 pasos: componentes, props, valor por omisión, listas con `key`, condiciones, lista vacía, un reductor puro y `useReducer` con botones), y su lab, «Botiquín de a bordo». El componente nunca corre como JavaScript: `parseJsx` (el compilador de TypeScript, en el worker) arma el árbol y `workshops/jsx-reader.ts` lo evalúa sin nada del navegador (ni globales, ni prototipos, ni `constructor`), con topes de pasos, llamadas, anidado, texto, valores recorridos y letras dibujadas, y lo dibuja con las reglas de `react-dom/server`. Cada botón se toca una vez, ya dibujado, y se anota lo que manda a `dispatch`. La vista previa va en el marco de HTML y CSS (`sandbox=""`, `PREVIEW_CSP`, sin `allow-*`). Puertas `react/listas-y-condiciones` y `react/use-reducer`; certificación con `since: null`. DISEÑO («React sin ejecutar el componente»), CLAUDE.md «Seguridad», README, backend/README, CONTENIDO y la portada.
+- Por qué: el parte daba ISSUE y #525 era el sugerido; #519 lo tenía la otra corrida (loop/351, par-2). Corrida en paralelo (par-1).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 405, frontend: tests: 7593`.
+  - `npx vitest run src/workshops`: 276 pasan. `jsx-reader.test.ts` (65) compara cada caso y cada forma correcta de cada paso con `renderToStaticMarkup` de verdad (solo sobre el contenido del repo); exige un error típico por prueba; y prueba ataques y topes: globales del navegador, prototipos, un dibujo de 300 M de letras, `String`/`join`/`JSON.stringify` de listas que se repiten, mil botones que dan vueltas, un spread con `onclick"`, `<sCRIPT>`.
+  - Pantalla (`Workshops.test.tsx`: onError que no corre, marco aislado con CSP, `window` explicado, pista y Ctrl+Enter) y certificación en los dos lados (`test_certificates`: 27 OK).
+  - e2e de React en Chromium: la tabla de errores y variantes, un paso con Esc/Tab/Enter, los ataques (fetch, window.parent, top.location, cookies, localStorage, alert, el constructor de Function, while(true)) sin petición, diálogo ni cambios en título, URL, almacenamiento o cookies; el botón del marco que no hace nada; 390 px con axe.
+  - Puerta: `verificar: VERDE (160 s)`; e2e completa `192 passed (4.4m)`. Con #534 integrado (`18ef5511f`): `verificar: VERDE (151 s)` y e2e completa con candado, `199 passed (4.6m)`. README recontado con `totales.py`: 51 pistas, 202 mundos, 795 niveles, 9120 ejercicios y 135 trampas (sin cambio).
+- Rinde: producto
+- Revisión: subagente (el revisor de la sesión que lanzó la corrida). Encontró:
+  - un reductor `const crewReducer = (…) => …` quedaba sin nombre y no se reconocía: ahora toma el de su `const`, con variantes en el paso 8 y en el lab;
+  - lo dibujado no tenía tope total, y `str`/`toJson` no contaban pasos ni largo (3^20 ramas, 400 M de letras): ahora hay tope de letras dibujadas, de valores y de largo, con un test de cada caso;
+  - los botones solo se revisaban por tener `onClick`: ahora se tocan y se mira la acción con su `id`;
+  - menores: `data-on` sin escapar, etiquetas de página con mayúsculas, `<a href="">`, `let` por vuelta en un `for`, `JSON.stringify` con `undefined`, la base de `toString`, el mensaje de una llamada cuando el programa lanza y la e2e sin teclado.
+  Todo arreglado y vuelto a correr; los tests de los arreglos se escribieron junto con el arreglo, no antes.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: subagente par-1 (opus), no al primer intento (la revisión); revisión: subagente (opus)
+- Skills: iteracion. De turno, cazar-bugs: su tabla de entradas hostiles y de crecimiento sin tope guió los ataques al lector (aun así, tres de los hallazgos de la revisión eran de esa clase).
+- Issues: Refs #525. Para el dueño: la llave del taller es del mundo 1, pero los pasos 7 y 8 usan lo de los mundos 2 y 3 (se dejó como pidió el issue).
+- PR: #535

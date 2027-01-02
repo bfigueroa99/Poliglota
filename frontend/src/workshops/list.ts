@@ -154,6 +154,28 @@ export const WORKSHOP_LIST: readonly WorkshopSummary[] = [
     steps: 1,
     since: null,
   },
+  {
+    id: 'panel-de-la-tripulacion',
+    kind: 'taller',
+    lang: 'react',
+    trackId: 'react',
+    title: 'El panel de la tripulación',
+    tagline: 'El panel que dice quién viaja, quién está de guardia, y que deja quitar a alguien de la lista.',
+    topics: ['componentes', 'props', 'listas y key', 'condiciones', 'reductores', 'useReducer'],
+    steps: 8,
+    since: null,
+  },
+  {
+    id: 'botiquin-de-a-bordo',
+    kind: 'lab',
+    lang: 'react',
+    trackId: 'react',
+    title: 'Botiquín de a bordo',
+    tagline: 'Lo que queda en el botiquín, lo que se acabó y un botón para usar cada cosa, con un reductor. Sin guía.',
+    topics: ['componentes', 'props', 'listas y key', 'condiciones', 'reductores', 'useReducer'],
+    steps: 1,
+    since: null,
+  },
 ];
 
 /** Los talleres y labs de una pista: los proyectos que pide su certificación (core/certificates.ts). */

@@ -39,6 +39,8 @@ export interface RunOptions {
   stripTypes?: (code: string) => Promise<string>;
   /** Revisa los tipos con el compilador de verdad (workshops/type-checker.ts): solo lo usan los talleres de TypeScript. */
   checkTypes?: (code: string, snippets?: readonly string[]) => Promise<TypeCheck>;
+  /** Carga el lector de los talleres de React (workshops/jsx-reader.ts), que lleva el compilador: solo lo usan ellos. */
+  loadReact?: () => Promise<typeof import('../../workshops/jsx-reader')>;
 }
 
 /** Un juego, visto desde el programa: una puerta para las líneas y su biblioteca en cada lenguaje. */

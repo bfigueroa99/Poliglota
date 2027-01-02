@@ -4,11 +4,12 @@
 import { HTML_WORKSHOPS } from './content/html';
 import { JAVASCRIPT_WORKSHOPS } from './content/javascript';
 import { PYTHON_WORKSHOPS } from './content/python';
+import { REACT_WORKSHOPS } from './content/react';
 import { SQL_WORKSHOPS } from './content/sql';
 import { TYPESCRIPT_WORKSHOPS } from './content/typescript';
 import type { WorkshopDef } from './types';
 
-export const WORKSHOPS: readonly WorkshopDef[] = [...JAVASCRIPT_WORKSHOPS, ...TYPESCRIPT_WORKSHOPS, ...PYTHON_WORKSHOPS, ...SQL_WORKSHOPS, ...HTML_WORKSHOPS];
+export const WORKSHOPS: readonly WorkshopDef[] = [...JAVASCRIPT_WORKSHOPS, ...TYPESCRIPT_WORKSHOPS, ...PYTHON_WORKSHOPS, ...SQL_WORKSHOPS, ...HTML_WORKSHOPS, ...REACT_WORKSHOPS];
 
 export function findWorkshop(id: string): WorkshopDef | undefined {
   return WORKSHOPS.find((w) => w.id === id);
