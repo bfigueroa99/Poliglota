@@ -3437,15 +3437,15 @@
               "prompt": "El sitio responde 400 a todo en `panes.example`. ¿Qué línea de los ajustes tiene el error?",
               "explain": "`ALLOWED_HOSTS` lleva solo el nombre del dominio, sin `https://`: `[\"panes.example\"]`.",
               "code": [
+                "import os",
                 "DEBUG = False",
                 "SECRET_KEY = os.environ[\"SECRET_KEY\"]",
-                "ALLOWED_HOSTS = [\"https://panes.example\"]",
-                "STATIC_ROOT = BASE_DIR / \"staticfiles\""
+                "ALLOWED_HOSTS = [\"https://panes.example\"]"
               ],
-              "answer": 2,
+              "answer": 3,
               "lineFeedback": {
-                "0": "Apagado, como corresponde.",
-                "1": "La clave sale del entorno: bien."
+                "1": "Apagado, como corresponde.",
+                "2": "La clave sale del entorno: bien."
               }
             },
             {
@@ -3453,11 +3453,12 @@
               "prompt": "El sitio tiene que atender `panes.example`, pero responde 400 a todo. Arregla la línea.",
               "explain": "Django compara solo el nombre, sin el puerto, así que `panes.example:8000` no coincide con nada. Va el dominio solo.",
               "code": [
+                "import os",
                 "DEBUG = False",
                 "SECRET_KEY = os.environ[\"SECRET_KEY\"]",
                 "ALLOWED_HOSTS = [\"panes.example:8000\"]"
               ],
-              "answer": 2,
+              "answer": 3,
               "answers": [
                 "ALLOWED_HOSTS = [\"panes.example\"]",
                 "ALLOWED_HOSTS = ['panes.example']",
@@ -3467,7 +3468,7 @@
                 "ALLOWED_HOSTS = ['.panes.example']"
               ],
               "lineFeedback": {
-                "1": "Leer la clave del entorno está bien."
+                "2": "Leer la clave del entorno está bien."
               }
             },
             {
