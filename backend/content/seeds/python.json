@@ -470,27 +470,27 @@
             {
               "kind": "trap",
               "prompt": "Peuco salta a la baliza del medio de la lista, la de 30 m. ¿Qué va en el hueco?",
-              "explain": "Los índices empiezan en 0: en una lista de 5, el del medio es el `2`. `/` da un `float` (`2.5`), y una lista no acepta un `float` como índice. `//` divide y se queda con la parte entera.",
-              "hint": "¿Qué tipo de número da cada división, y cuál acepta una lista entre corchetes?",
+              "explain": "Los índices empiezan en 0: en una lista de 5, el del medio es el `2`. `/` da un `float` (`2.5` o `3.0`), y una lista no acepta un `float` como índice. `//` divide y se queda con la parte entera. El `+ 1` sirve para contar posiciones desde 1, no índices desde 0.",
+              "hint": "¿Qué tipo de número da cada división? ¿Y los índices cuentan desde 0 o desde 1?",
               "scene": "teletransporte",
               "code": "balizas = [10, 20, 30, 40, 50]\nmedio = ___\nteletransportar(balizas[medio])",
               "options": [
-                "len(balizas) // 2 + 1",
+                "(len(balizas) + 1) // 2",
                 "len(balizas) / 2",
-                "len(balizas) % 2",
+                "(len(balizas) + 1) / 2",
                 "len(balizas) // 2"
               ],
               "answer": 3,
               "outputs": [
                 "medio = 3 → salto a la baliza de 40 m: el índice 3 es la cuarta",
                 "medio = 2.5 → TypeError: list indices must be integers or slices, not float",
-                "medio = 1 → salto a la baliza de 20 m: 5 % 2 es el resto",
+                "medio = 3.0 → TypeError: list indices must be integers or slices, not float",
                 "medio = 2 → salto a la baliza de 30 m"
               ],
               "feedback": {
-                "0": "Los índices empiezan en 0: el `3` es la cuarta baliza, la de 40 m.",
+                "0": "`(5 + 1) // 2` es `3`: la posición del medio contando desde 1. Los índices cuentan desde 0, y el `3` es la cuarta baliza, la de 40 m.",
                 "1": "`/` da un `float`: `medio` vale `2.5`, y el índice de una lista tiene que ser un entero.",
-                "2": "`%` es el resto de la división: `5 % 2` es `1`, la baliza de 20 m."
+                "2": "`/` da un `float` aunque la división sea exacta: `medio` vale `3.0`, y una lista no lo acepta como índice."
               }
             }
           ]
@@ -1828,24 +1828,27 @@
             {
               "kind": "trap",
               "prompt": "El teletransportador lleva solo la bodega de vuelta, con su caja de 25 kg. ¿Qué va en el hueco?",
-              "explain": "`self.cajas = []` crea una lista nueva **en cada objeto**. `Bodega.cajas = []` la guarda en la clase: es una sola para todas las bodegas, y la caja de `ida` también aparece en `vuelta`. Sin `self.` ni el nombre de la clase, `cajas` es una variable local que desaparece al terminar `__init__`.",
-              "hint": "¿Dónde queda la lista en cada opción: en el objeto, en la clase o en ninguno de los dos?",
+              "explain": "`self.cajas = []` dentro de `__init__` crea una lista nueva **en cada objeto**. `cajas = []` escrito en la clase es un solo atributo para todas las bodegas, y la caja de `ida` también aparece en `vuelta`. Con `cajas=[]` como parámetro pasa lo mismo: esa lista se crea una vez, al definir la función, y todas las bodegas la reciben. Y `cajas = []` dentro de `__init__`, sin `self.`, es una variable local que desaparece al terminar.",
+              "hint": "¿Cuántas listas se crean en cada opción: una por bodega, una para todas o ninguna en el objeto?",
               "scene": "teletransporte",
-              "code": "class Bodega:\n    def __init__(self):\n        ___\n\n    def cargar(self, kg):\n        self.cajas.append(kg)\n\n\nida = Bodega()\nvuelta = Bodega()\nida.cargar(40)\nvuelta.cargar(25)\nteletransportar(sum(vuelta.cajas))",
+              "code": "class Bodega:\n    ___\n\n    def cargar(self, kg):\n        self.cajas.append(kg)\n\n\nida = Bodega()\nvuelta = Bodega()\nida.cargar(40)\nvuelta.cargar(25)\nteletransportar(sum(vuelta.cajas))",
               "options": [
-                "Bodega.cajas = []",
-                "self.cajas = []",
-                "cajas = []"
+                "cajas = []",
+                "def __init__(self): self.cajas = []",
+                "def __init__(self, cajas=[]): self.cajas = cajas",
+                "def __init__(self): cajas = []"
               ],
               "answer": 1,
               "outputs": [
-                "vuelta.cajas = [40, 25] → salto con 65 kg: las dos bodegas usan la misma lista",
+                "vuelta.cajas = [40, 25] → salto con 65 kg: las dos bodegas usan la lista de la clase",
                 "vuelta.cajas = [25] → salto con 25 kg",
+                "vuelta.cajas = [40, 25] → salto con 65 kg: las dos reciben la misma lista por omisión",
                 "cajas es una variable local → AttributeError: 'Bodega' object has no attribute 'cajas'"
               ],
               "feedback": {
-                "0": "Un atributo de la clase es uno solo para todos los objetos: `vuelta.cajas` es la misma lista que `ida.cajas`, con 40 y 25.",
-                "2": "Sin `self.`, `cajas` es una variable local de `__init__`: el objeto no recibe ningún atributo y `self.cajas` falla."
+                "0": "Un atributo escrito en la clase es uno solo para todos los objetos: `vuelta.cajas` es la misma lista que `ida.cajas`, con 40 y 25.",
+                "2": "El valor por omisión `[]` se crea una sola vez, al definir `__init__`: las dos bodegas guardan la misma lista.",
+                "3": "Sin `self.`, `cajas` es una variable local de `__init__`: el objeto no recibe ningún atributo y `self.cajas` falla."
               }
             }
           ]
@@ -3648,12 +3651,12 @@
             },
             {
               "kind": "input",
-              "prompt": "Completa con el método especial que define cuándo dos `Card` son iguales con `==`.",
-              "explain": "`==` llama a `__eq__`. Aquí compara el valor de `rank`: así dos objetos distintos con el mismo `rank` son iguales. Sin `__eq__`, solo serían iguales si fueran el mismo objeto.",
-              "hint": "Lleva doble guion bajo antes y después.",
-              "code": "class Card:\n    def __init__(self, rank):\n        self.rank = rank\n\n    def ___(self, other):\n        return self.rank == other.rank\n\nprint(Card(\"K\") == Card(\"K\"))  # True",
+              "prompt": "¿Qué imprime?",
+              "explain": "`+` llama a `__add__`, que crea un `Basket` con las dos listas juntas: `[\"a\", \"b\", \"c\"]`. Luego `len()` llama a `__len__` y devuelve el largo de esa lista: 3.",
+              "hint": "Primero ocurre la suma; `len` se aplica al resultado.",
+              "code": "class Basket:\n    def __init__(self, items):\n        self.items = items\n\n    def __len__(self):\n        return len(self.items)\n\n    def __add__(self, other):\n        return Basket(self.items + other.items)\n\nprint(len(Basket([\"a\", \"b\"]) + Basket([\"c\"])))",
               "answers": [
-                "__eq__"
+                "3"
               ]
             },
             {
@@ -4704,28 +4707,25 @@
             },
             {
               "kind": "trap",
-              "prompt": "Peuco tiene que entrar a la nave por la puerta interior. ¿Qué va en el hueco?",
-              "explain": "Lo que devuelve `__enter__` queda en la variable del `as`: con `return self.lado`, `lado` es `'interior'`. `return self` deja ahí la compuerta entera, no su lado. `print` muestra el lado, pero `__enter__` devuelve `None`. Y `lado` es un atributo de cada objeto, no de la clase: `Compuerta.lado` no existe.",
-              "hint": "El `as lado` recibe lo que devuelve `__enter__`. ¿Qué tiene que recibir la esclusa?",
-              "scene": "esclusa",
-              "code": "class Compuerta:\n    def __init__(self, lado):\n        self.lado = lado\n\n    def __enter__(self):\n        print(\"presurizando\")\n        ___\n\n    def __exit__(self, exc_type, exc, tb):\n        print(\"sellando\")\n        return False\n\n\nwith Compuerta(\"interior\") as lado:\n    esclusa.abrir(lado)",
+              "prompt": "Las paredes se cierran. La escotilla se abre con el código del panel, `'PEUCO-7'`. ¿Qué va en el hueco?",
+              "explain": "Lo que devuelve `__enter__` queda en la variable del `as`: con `return self.codigo`, `codigo` es `'PEUCO-7'`. Una asignación no devuelve nada, así que `codigo` queda en `None`. Y con `yield`, `__enter__` pasa a ser un generador: `codigo` recibe el generador sin que corra. El `yield` va en una función con `@contextmanager`.",
+              "hint": "El `as codigo` recibe lo que devuelve `__enter__`. ¿Cuál de las tres devuelve el texto?",
+              "scene": "compactadora",
+              "code": "class Panel:\n    def __init__(self, codigo):\n        self.codigo = codigo\n\n    def __enter__(self):\n        print(\"panel encendido\")\n        ___\n\n    def __exit__(self, exc_type, exc, tb):\n        print(\"panel apagado\")\n        return False\n\n\nwith Panel(\"PEUCO-7\") as codigo:\n    escotilla.abrir(codigo)",
               "options": [
-                "return self",
-                "print(self.lado)",
-                "return self.lado",
-                "return Compuerta.lado"
+                "yield self.codigo",
+                "self.listo = self.codigo",
+                "return self.codigo"
               ],
               "answer": 2,
               "outputs": [
-                "__enter__ devuelve la compuerta → la esclusa recibe un objeto Compuerta, no un lado",
-                "imprime 'interior', pero __enter__ devuelve None → abrir(None): la esclusa no sabe qué puerta abrir",
-                "__enter__ devuelve 'interior' → abrir('interior'): Peuco entra a la nave",
-                "Compuerta.lado no existe → AttributeError: type object 'Compuerta' has no attribute 'lado'"
+                "__enter__ es un generador → la escotilla recibe el generador, no el código",
+                "__enter__ devuelve None → abrir(None): la escotilla sigue cerrada",
+                "__enter__ devuelve 'PEUCO-7' → abrir('PEUCO-7'): la escotilla se abre"
               ],
               "feedback": {
-                "0": "`return self` deja en `lado` la compuerta entera: la esclusa recibe un objeto, no el texto `'interior'`.",
-                "1": "`print` muestra el lado en la pantalla, pero no lo devuelve: `__enter__` devuelve `None`.",
-                "3": "`lado` se guarda en cada objeto con `self.lado`; la clase `Compuerta` no lo tiene."
+                "0": "Un `yield` convierte `__enter__` en un generador: `codigo` recibe el generador, no el texto.",
+                "1": "Una asignación guarda el código en el objeto, pero `__enter__` no devuelve nada: `codigo` queda en `None`."
               }
             }
           ]

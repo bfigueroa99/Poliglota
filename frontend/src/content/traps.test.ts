@@ -65,8 +65,8 @@ const FIXTURES: Record<string, TrapFixture> = {
   'python/mas-alla/clases-y-excepciones': { goal: ['teletransportar(25)'] },
   // «baja lo que suman las tres barras de enfriamiento: 45 grados»
   'python/objetos-a-fondo/metodos-especiales': { goal: ['reactor.enfriar(45)'] },
-  // «entrar a la nave por la puerta interior»
-  'python/python-idiomatico/context-managers': { goal: ["esclusa.abrir('interior')"] },
+  // «La escotilla se abre con el código del panel, `'PEUCO-7'`»
+  'python/python-idiomatico/context-managers': { goal: ["escotilla.abrir('PEUCO-7')"] },
   // «guarda el largo del puente, 12 m, … lo lee para extenderlo»
   'python/archivos-tipos-y-pruebas/archivos-y-json': { goal: ['puente.extender(12)'] },
 };
