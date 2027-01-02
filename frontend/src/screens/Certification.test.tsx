@@ -3,17 +3,19 @@
 // vez, la nota al final), el reclamo con el nombre y el compromiso de honestidad, el certificado (sin cuenta y con
 // cuenta, con su código) y la página pública para comprobarlo, con el servidor simulado.
 
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { BUNDLED_TRACKS } from '../content';
+import { BUNDLED_TRACKS, loadBundledTrack } from '../content';
 import { examWorlds, LEVEL_SINCE, WORLD_SINCE } from '../core/certification';
 import { EXAM_PASS, EXAM_SIZE } from '../core/exams';
 import { dayOf, type Progress } from '../core/game';
-import type { ChoiceExercise } from '../core/types';
+import { exerciseKey } from '../core/review';
+import type { ChoiceExercise, Track } from '../core/types';
 import { axeViolations, network, renderApp, renderWithGame, savedProgress, seedProgress } from '../test/utils';
 import { withoutDates } from '../test/since';
 import { SERVER_WAIT_MS } from '../state';
+import { Inline } from '../ui/Markdown';
 import { Player, type PlaySpec } from './Player';
 
 // Mediodía UTC del 15: el mismo mes en cualquier zona horaria. El día, no: de UTC-12 a UTC+14 hay 26 horas, y en
@@ -140,6 +142,22 @@ describe('el examen', () => {
     expect(savedProgress().exams?.c?.passedAt).toBeTruthy();
   });
 
+  it('cada pregunta lleva la clave de su ejercicio, y cambia con la pregunta (#500)', async () => {
+    seedProgress({ levels: allLevels() });
+    const user = userEvent.setup();
+    renderWithGame(<Player spec={spec(1)} />);
+    // La clave va en la pregunta que se ve: la sección de la consigna.
+    const claveDe = (consigna: string) => screen.getByRole('heading', { level: 2, name: consigna }).closest('section')?.getAttribute('data-ejercicio');
+    expect(claveDe('¿Cuánto es 1 + 1?')).toBe('c/printf-y-tipos/00000001');
+    await user.click(screen.getByRole('button', { name: '2' }));
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    // Con la corrección a la vista sigue siendo la misma pregunta.
+    expect(claveDe('¿Cuánto es 1 + 1?')).toBe('c/printf-y-tipos/00000001');
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(claveDe('¿Cuánto es 2 + 2?')).toBe('c/printf-y-tipos/00000002');
+    expect(await axeViolations()).toEqual([]);
+  });
+
   it('reprobado hoy, un examen abierto antes en otra pestaña no cuenta aunque saque la nota', async () => {
     const failed = { c: { best: 1, total: 2, lastDay: dayOf(new Date()) } };
     seedProgress({ levels: allLevels(), exams: failed });
@@ -221,6 +239,15 @@ describe('el examen', () => {
     const open = renderApp('#examen-c');
     expect(await screen.findByRole('progressbar', { name: 'Avance' })).toHaveAttribute('aria-valuetext', `0 de ${EXAM_SIZE} preguntas`);
     expect(screen.getByText(new RegExp(`${EXAM_PASS} de ${EXAM_SIZE} para aprobar`))).toBeInTheDocument();
+    // La pregunta en pantalla lleva la clave (exerciseKey) de un ejercicio de C, y es ese el que se ve: su consigna.
+    const consigna = screen.getByRole('heading', { level: 2 });
+    const clave = consigna.closest('section')?.getAttribute('data-ejercicio');
+    const full = (await loadBundledTrack('c')) as Track;
+    const porClave = new Map(full.worlds.flatMap((w) => w.levels.flatMap((l) => l.exercises.map((ex) => [exerciseKey('c', l.id, ex), ex] as const))));
+    const ej = porClave.get(clave ?? '');
+    expect(ej, `la clave ${clave} no es de ningún ejercicio de C`).toBeDefined();
+    const { container } = render(<Inline text={ej!.prompt} />);
+    expect(consigna.textContent).toBe(container.textContent);
     open.unmount();
 
     seedProgress();

@@ -2,27 +2,17 @@
 // él no vio, lo reprueba hoy y lo sube. Antes de cerrarlo, el primero trae el progreso del servidor: su intento no
 // cuenta aunque saque la nota, y el servidor no queda con un aprobado.
 
-import { pista, trozoDeConsigna } from '../fixtures/contenido';
+import { exerciseKey } from '../../src/core/review';
+import { pista } from '../fixtures/contenido';
 import { expect, test } from '../fixtures/prueba';
 import { CLAVE, nombreUnico, progresoEnElServidor } from '../fixtures/servidor';
 import { App } from '../paginas/App';
 import { Nivel } from '../paginas/Nivel';
 import { Perfil } from '../paginas/Perfil';
-import { visible } from '../paginas/texto';
-import { lineName } from '../../src/exercises/lineName';
 
 const C = pista('c');
-const EJERCICIOS = C.worlds.flatMap((w) => w.levels.flatMap((l) => l.exercises));
-
-/**
- * Un texto con los espacios juntos y sin los de los bordes, de los dos lados de la comparación. Una opción puede terminar
- * en espacio («uno », lo que imprime `printf("uno ")` en enum-y-switch). El textContent del botón también lo trae, pero
- * la prueba lo recortaba con `trim()` y comparaba contra la opción cruda: nunca encontraba ese ejercicio, y fallaba cada
- * vez que el examen lo sacaba (5 de los 45 del último mundo, cerca de 1 vez de cada 9).
- * Sirve aquí porque ninguna opción de C se distingue solo por sus espacios; en bash.json, «hola mundo» y «hola    mundo»
- * quedarían iguales.
- */
-const plano = (texto: string) => texto.replace(/\s+/g, ' ').trim();
+/** Cada ejercicio de C por su clave, la misma que la app pone en la pregunta que muestra. */
+const POR_CLAVE = new Map(C.worlds.flatMap((w) => w.levels.flatMap((l) => l.exercises.map((ex) => [exerciseKey(C.id, l.id, ex), ex] as const))));
 
 test('reprobado hoy en el teléfono, el examen que rinde el computador no cuenta aunque saque la nota', async ({ page, nuevoDispositivo }) => {
   test.setTimeout(120_000);
@@ -65,42 +55,20 @@ test('reprobado hoy en el teléfono, el examen que rinde el computador no cuenta
   await telefono.reload();
   await expect.poll(async () => (await progresoEnElServidor(telefono))?.exams?.c?.lastDay).toBe(hoy);
 
-  // El computador responde bien todo el examen.
+  // El computador responde bien todo el examen. Cada pregunta dice qué ejercicio es con su clave (`data-ejercicio`,
+  // la `exerciseKey` del repaso): se busca en el mapa de las semillas, sin adivinarla por el texto (#500).
   const jugador = new Nivel(page);
+  const pregunta = page.getByRole('main').locator('[data-ejercicio]');
+  let anterior = '';
   for (let i = 0; i < total; i++) {
-    const consigna = (await jugador.consigna.textContent()) ?? '';
-    // Dos ejercicios pueden compartir el trozo de consigna: vale el de la forma que se ve (una caja, líneas por
-    // ubicar, opciones), y de esos el del trozo más largo.
-    const forma = (await page.getByRole('textbox', { name: 'Tu respuesta' }).count())
-      ? ['input']
-      : (await page.getByRole('group', { name: 'Líneas por ubicar' }).count())
-        ? ['order']
-        : ['choice', 'trap', 'bug', 'fix'];
-    // Y lo que se ve tiene que ser lo suyo: sus opciones, sus líneas por ubicar o sus líneas de código.
-    const grupo = page.getByRole('main').getByRole('group');
-    const botones = await grupo.getByRole('button').allTextContents();
-    const nombres = await grupo.getByRole('button').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label') ?? b.textContent ?? ''));
-    // Varias preguntas dicen lo mismo («¿Qué imprime?») y solo cambia su código: también tiene que verse ese código.
-    const pantalla = ((await page.getByRole('main').textContent()) ?? '').replace(/\s+/g, '');
-    const codigo = (e: (typeof EJERCICIOS)[number]) => {
-      const c = 'code' in e ? e.code : undefined;
-      // En «Encuentra el error» cada línea es un botón con su número delante: se busca línea por línea.
-      const tramos = Array.isArray(c) ? c : [c ?? ''];
-      return tramos.every((t) => pantalla.includes(t.replace(/\s+/g, '')));
-    };
-    const mismas = (e: (typeof EJERCICIOS)[number]) => {
-      if (!codigo(e)) return false;
-      if (e.kind === 'choice' || e.kind === 'trap') return e.options.every((o) => botones.some((b) => plano(b).endsWith(plano(visible(o)))));
-      if (e.kind === 'order') return e.lines.every((l) => nombres.includes(lineName(l)));
-      if (e.kind === 'bug' || e.kind === 'fix') return e.code.length === botones.length;
-      return true;
-    };
-    const ej = EJERCICIOS.filter((e) => forma.includes(e.kind) && consigna.includes(trozoDeConsigna(e)) && mismas(e)).sort(
-      (a, b) => trozoDeConsigna(b).length - trozoDeConsigna(a).length,
-    )[0];
-    if (!ej) throw new Error(`No encuentro el ejercicio de la consigna «${consigna}»`);
+    // Cada ejercicio sale una vez en el examen: la clave cambia con la pregunta, y así no se lee la que se va.
+    await expect(pregunta).not.toHaveAttribute('data-ejercicio', anterior);
+    const clave = (await pregunta.getAttribute('data-ejercicio')) ?? '';
+    const ej = POR_CLAVE.get(clave);
+    if (!ej) throw new Error(`La clave «${clave}» no es de ningún ejercicio de C`);
     await jugador.responder(ej);
     await jugador.continuar.click();
+    anterior = clave;
   }
 
   await expect(page.getByRole('heading', { level: 1, name: 'Este intento no cuenta' })).toBeVisible();
