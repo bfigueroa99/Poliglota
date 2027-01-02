@@ -348,6 +348,15 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
   que dieron XP, para que repetir lo de hoy no las cumpla.
 - **Accesible**: el editor Vim y la mecanografía anuncian lo que pasa a un lector de pantalla; nada se comunica
   solo con color; todo se puede jugar con teclado (revisión con WCAG 2.2).
+- **El código en línea no se corta en su guion** (issue #536): el navegador puede cortar un renglón justo después de
+  un `-` (es la regla de Unicode para el guion), y en un teléfono de 320 px `find ~/fotos -iname '*.jpg'` terminaba un
+  renglón en `find ~/fotos -`. En código, un guion solo al final se lee como una opción sin nombre o un signo menos, y
+  quien lo copia a mano escribe `-` e `iname` por separado. `Inline` (`ui/Markdown.tsx`, `joinDashes`) junta cada
+  guion con la letra que lo sigue en un tramo que no se corta (`.code-join`): el código se corta en sus espacios y, si
+  un tramo sin espacios no cabe en el renglón, en cualquier otra letra, como antes, para que la página no se desplace
+  de lado. No se usa el guion que no corta (U+2011): al pegarlo en una terminal ya no es `-`, y lo que se copia tiene
+  que ser lo que dice la semilla. Lo prueban `lectura.e2e.ts` (letra por letra, a 320 px, en los dos diseños y con la
+  letra al 200 %) y `Markdown.code.test.tsx`. Los puzzles que escriben su `<code>` a mano no pasan por ahí.
 - **Dos diseños: el de siempre y «Terminal»** (2026-12-30, a pedido). Benjamin pidió poder elegir en Ajustes un diseño que
   se vea «literal como si fuera una terminal», para que la app pase desapercibida mientras trabaja. El clásico sigue
   siendo el de entrada.

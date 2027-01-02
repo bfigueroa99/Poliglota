@@ -5616,3 +5616,26 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: iteracion. De turno, security-review: su lista de validación de entradas guió el tope de 40 caracteres, la lectura con expresiones ancladas, el eco corto sin comillas invertidas y el dibujo solo como texto de React.
 - Issues: Refs #518
 - PR: #546
+
+## Loop 354 · ISSUE · 2027-01-02
+- Qué: issue #536. El código en línea ya no se corta después de un guion: `Inline` (`ui/Markdown.tsx`, `joinDashes`) junta cada guion, o cada `--`, con la palabra que lo sigue en un tramo `.code-join` (`white-space: nowrap`). El tramo tiene 12 caracteres como mucho; si la palabra es más larga, un solo grafema. U+2010 y U+2011 cuentan como guion. La regla también va en las páginas estáticas y en el `-R` de la ayuda de Permisos, y DISEÑO.md explica el porqué.
+- Por qué: a 320 px, `find ~/fotos -iname '*.jpg'` terminaba un renglón en `find ~/fotos -`, y un guion solo al final se lee como otra cosa (octava pasada de Falcon). Corrió en paralelo con par-2 (#518).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 406, frontend: tests: 7889` (873e55b4b, `verificar: VERDE (150 s)`).
+  - e2e nueva en `lectura.e2e.ts` (a 320 px, letra por letra, con el párrafo corrido de 0 a 39 caracteres; diseños clásico y Terminal, y letra al 200 %): sin el cambio, 3 fallos y 54 cortes en la guía de Linux; con él, `3 passed`.
+  - Medida aparte de las 202 guías a 320 px con la letra al 200 %: 891 tramos, el más ancho de 203 px, ninguno se sale y ninguna guía se desplaza de lado.
+  - `Markdown.code.test.tsx` y la prueba nueva de Permisos: `77 passed`. La de Permisos, sin el cambio: `1 failed`.
+  - Puerta: `verificar: VERDE (172 s)`; e2e completa con candado `202 passed (5.5m)`. Con los arreglos y #546 integrado: `verificar: VERDE (213 s)`, `PUERTA VERDE · sello guardado`; e2e completa con candado `206 passed (5.2m)`. `totales.py`: 51 pistas, 202 mundos, 795 niveles, 9120 ejercicios, 135 trampas, 13 516 explicaciones (sin cambio).
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`). Encontró:
+  - el tramo tomaba solo una letra: `--now` se leía «--n» y «ow» en el árbol de accesibilidad; ahora toma la palabra entera, con tope de 12;
+  - el regex partía grafemas (`-👍🏽`, una tilde combinante): ahora los toma enteros;
+  - una fila de guiones armaba un tramo largo: dos guiones como mucho;
+  - U+2010 y U+2011 no contaban como guion;
+  - el `-R` de Permisos, armado a mano, se podía cortar;
+  - el comentario de la prueba no decía que las pruebas por semilla pasan también sin el cambio.
+  Todo arreglado, cada punto con su prueba, y vuelto a medir.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: subagente par-1 (opus) · high, no al primer intento (la revisión); revisión: subagente (opus)
+- Skills: iteracion; accessibility-review: se revisaron el lector de pantalla y el zoom al 200 %. En el árbol de accesibilidad de Chromium (`Accessibility.getFullAXTree`, guía de Linux), `enable --now` sale ahora como «enable » y «--now». De turno, performance-optimization: medir antes de cambiar. Se contaron los tramos del DOM (583 en las lecciones, 31 como mucho en una guía) y no hizo falta optimizar.
+- Issues: Refs #536
+- PR: #547
+- Siguiente: que los puzzles que arman su `<code className="inline-code">` a mano (Selectores, Banco, Misterio, Ramas…) pasen por `joinDashes`.
