@@ -15,7 +15,7 @@
         {
           "id": "tensores",
           "title": "Tensores",
-          "lesson": "### Arreglos con dos poderes\n\n**PyTorch** es la biblioteca con que se construye buena parte de la inteligencia artificial actual. Su pieza básica es el **tensor**: como un arreglo de NumPy, con dos agregados. Puede vivir en una **tarjeta de video** y sabe calcular **derivadas**.\n\n```python\nimport torch\n\nx = torch.tensor([[1., 2.], [3., 4.]])\nx.shape      # torch.Size([2, 2])\nx.dtype      # torch.float32\nx * 10\nx @ x        # producto de matrices\nx.mean(dim=0)\n```\n\nLo que en NumPy es `axis`, aquí se llama `dim`. El broadcasting funciona igual.\n\n### El tipo\n\nLas redes trabajan con `float32`. Con enteros sale `int64`, y al mezclarlos en un producto aparece `expected both vectors to have same dtype`. Se arregla con `x.float()`, o escribiendo `1.` con punto.\n\n### Dónde vive\n\n```python\ndevice = \"cuda\" if torch.cuda.is_available() else \"cpu\"\nx = x.to(device)\n```\n\nDos tensores tienen que estar en el **mismo** lugar para operarse. En un Mac, la tarjeta se llama `\"mps\"`.\n\n### Agregar un eje\n\n```python\nv = torch.linspace(0, 1, 50)   # [50]\nv.unsqueeze(1)                 # [50, 1]\n```\n\nLas capas esperan `[ejemplos, características]`, aunque haya una sola característica.\n\n> Ante cualquier error, imprime `shape`, `dtype` y `device`. Casi todos salen de ahí.",
+          "lesson": "### Arreglos con dos poderes\n\n**PyTorch** es la biblioteca con que se construye buena parte de la inteligencia artificial actual. Su pieza básica es el **tensor**: como un arreglo de NumPy, con dos agregados. Puede vivir en una **tarjeta de video** y sabe calcular **derivadas**.\n\n```python\nimport torch\n\nx = torch.tensor([[1., 2.], [3., 4.]])\nx.shape      # torch.Size([2, 2])\nx.dtype      # torch.float32\nx * 10\nx @ x        # producto de matrices\nx.mean(dim=0)\n```\n\nLo que en NumPy es `axis`, aquí se llama `dim`, en `mean`, `sum` y las demás. El broadcasting funciona igual.\n\n### El tipo\n\nLas redes trabajan con `float32`. Con enteros sale `int64`, y al mezclarlos en un producto aparece `expected both vectors to have same dtype`. Se arregla con `x.float()`, o escribiendo `1.` con punto.\n\n### Dónde vive\n\n```python\ndevice = \"cuda\" if torch.cuda.is_available() else \"cpu\"\nx = x.to(device)\n```\n\nDos tensores tienen que estar en el **mismo** lugar para operarse. En un Mac, la tarjeta se llama `\"mps\"`.\n\n### Agregar un eje\n\n```python\nv = torch.linspace(0, 1, 50)   # [50]\nv.unsqueeze(1)                 # [50, 1]\n```\n\nLas capas esperan `[ejemplos, características]`, aunque haya una sola característica. Y `reshape` reacomoda los mismos números en otra forma: `torch.arange(12).reshape(3, 4)` da 3 filas de 4.\n\n> Ante cualquier error, imprime `shape`, `dtype` y `device`. Casi todos salen de ahí.",
           "demo": {
             "kind": "code",
             "code": "import torch\na = torch.tensor([1, 2])\nprint(a.dtype)\nb = torch.tensor([1., 2.])\nprint(b.dtype)\nprint(a.float() @ b)\nprint(b.unsqueeze(1).shape)",
@@ -173,6 +173,123 @@
                   "torch.cat"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "`a` tiene forma `[2, 3]` y `b`, forma `[3, 4]`. Escribe la expresión que da su producto de matrices, de forma `[2, 4]`.",
+              "explain": "`@` multiplica matrices: cada fila de `a` con cada columna de `b`. `a * b` multiplicaría elemento por elemento, y con estas formas da error.",
+              "answers": [
+                "a @ b",
+                "torch.matmul(a, b)",
+                "a.matmul(b)",
+                "torch.mm(a, b)",
+                "a.mm(b)"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "`ventas` tiene forma `[7, 3]`: una fila por día y una columna por tienda. Escribe la expresión que da el total de cada día, 7 números.",
+              "explain": "`dim=1` recorre las columnas de cada fila: suma las 3 tiendas de un día. Con `dim=0` saldrían 3 números, uno por tienda.",
+              "answers": [
+                "ventas.sum(dim=1)",
+                "ventas.sum(1)",
+                "ventas.sum(axis=1)",
+                "torch.sum(ventas, dim=1)",
+                "torch.sum(ventas, 1)",
+                "torch.sum(ventas, axis=1)",
+                "ventas.sum(dim=-1)",
+                "ventas.sum(-1)",
+                "torch.sum(ventas, dim=-1)",
+                "torch.sum(ventas, -1)"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir `tensor(90.)` y después `tensor(30.)`, y se cae con `NotImplementedError: mean(): could not infer output dtype`. ¿Qué línea hay que cambiar?",
+              "explain": "Sin decimales, el tensor es `int64`, y `mean` solo trabaja con decimales: el promedio de unos enteros puede no ser entero. `sum` sí acepta enteros, pero así imprime `tensor(90)`, sin el punto.",
+              "code": [
+                "import torch",
+                "edades = torch.tensor([20, 30, 40])",
+                "print(edades.sum())",
+                "print(edades.mean())"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "Sumar enteros funciona, aunque el total salga sin decimales.",
+                "3": "Así se pide el promedio: la línea está bien escrita."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "`v` tiene 6 números, en forma `[6]`. Escribe la expresión que los reacomoda en 2 filas de 3.",
+              "explain": "`reshape` no cambia los números ni su orden, solo cómo se agrupan. Un `-1` deja que PyTorch calcule ese tamaño: `v.reshape(2, -1)` también da `[2, 3]`.",
+              "answers": [
+                "v.reshape(2, 3)",
+                "v.reshape((2, 3))",
+                "v.reshape(2, -1)",
+                "v.reshape(-1, 3)",
+                "v.reshape((2, -1))",
+                "v.reshape((-1, 3))",
+                "v.view(2, 3)",
+                "v.view((2, 3))",
+                "v.view(2, -1)",
+                "v.view(-1, 3)",
+                "v.view((2, -1))",
+                "v.view((-1, 3))",
+                "torch.reshape(v, (2, 3))",
+                "torch.reshape(v, (2, -1))",
+                "torch.reshape(v, (-1, 3))"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir la desviación estándar, `tensor(2.)`, y se cae con `NotImplementedError: std and var only support floating point and complex dtypes`. El `print` no cambia. Arréglalo.",
+              "explain": "Con un decimal en cualquiera de los números, el tensor pasa a `float32` y `std` ya tiene con qué trabajar. También sirve `.float()` al final.",
+              "code": [
+                "import torch",
+                "datos = torch.tensor([2, 4, 6])",
+                "print(datos.std())"
+              ],
+              "answer": 1,
+              "answers": [
+                "datos = torch.tensor([2., 4., 6.])",
+                "datos = torch.tensor([2, 4., 6.])",
+                "datos = torch.tensor([2., 4, 6.])",
+                "datos = torch.tensor([2., 4., 6])",
+                "datos = torch.tensor([2, 4, 6.])",
+                "datos = torch.tensor([2, 4., 6])",
+                "datos = torch.tensor([2., 4, 6])",
+                "datos = torch.tensor([2., 4., 6.0])",
+                "datos = torch.tensor([2., 4.0, 6.])",
+                "datos = torch.tensor([2.0, 4., 6.])",
+                "datos = torch.tensor([2, 4., 6.0])",
+                "datos = torch.tensor([2, 4.0, 6.])",
+                "datos = torch.tensor([2., 4, 6.0])",
+                "datos = torch.tensor([2., 4.0, 6])",
+                "datos = torch.tensor([2.0, 4, 6.])",
+                "datos = torch.tensor([2.0, 4., 6])",
+                "datos = torch.tensor([2, 4, 6.0])",
+                "datos = torch.tensor([2, 4.0, 6])",
+                "datos = torch.tensor([2.0, 4, 6])",
+                "datos = torch.tensor([2., 4.0, 6.0])",
+                "datos = torch.tensor([2.0, 4., 6.0])",
+                "datos = torch.tensor([2.0, 4.0, 6.])",
+                "datos = torch.tensor([2, 4.0, 6.0])",
+                "datos = torch.tensor([2.0, 4, 6.0])",
+                "datos = torch.tensor([2.0, 4.0, 6])",
+                "datos = torch.tensor([2.0, 4.0, 6.0])",
+                "datos = torch.tensor([2, 4, 6]).float()",
+                "datos = torch.tensor([2, 4, 6], dtype=torch.float32)",
+                "datos = torch.tensor([2, 4, 6], dtype=torch.float)",
+                "datos = torch.tensor([2, 4, 6]).to(torch.float32)",
+                "datos = torch.tensor([2, 4, 6]).to(torch.float)"
+              ],
+              "lineFeedback": {
+                "0": "Importa PyTorch."
+              }
             }
           ]
         },
@@ -330,13 +447,107 @@
                   "de qué largo es el paso"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "`x = torch.tensor(2., requires_grad=True)` e `y = x ** 3`. ¿Cuánto vale `x.grad` después de `y.backward()`?",
+              "explain": "La derivada de x³ es 3x², y en 2 vale 3 × 4 = 12.",
+              "answers": [
+                "12",
+                "12.",
+                "12.0",
+                "tensor(12.)"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir `tensor(6.)`, la derivada de `x ** 2` en 3, y se cae con `RuntimeError: element 0 of tensors does not require grad and does not have a grad_fn`. Las líneas de `y` y del `print` no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "Sin `requires_grad=True`, PyTorch no anota las operaciones con `x`: `y` queda sin historia que recorrer y `backward` no tiene de dónde sacar la derivada.",
+              "code": [
+                "import torch",
+                "x = torch.tensor(3.)",
+                "y = x ** 2",
+                "y.backward()",
+                "print(x.grad)"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Importa PyTorch.",
+                "3": "Aquí salta el error, pero pedir la derivada así está bien."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `tensor(-16.)`, el gradiente del error respecto de `peso`, y se cae con `RuntimeError: element 0 of tensors does not require grad and does not have a grad_fn`. La fórmula del error no cambia. Arréglalo.",
+              "explain": "`requires_grad=True` marca a `peso` como un número que se ajusta. Desde ahí PyTorch anota cada operación y `backward` calcula -16: si `peso` sube un poco, el error baja.",
+              "code": [
+                "import torch",
+                "peso = torch.tensor(1.)",
+                "error = (peso * 2 - 6) ** 2",
+                "error.backward()",
+                "print(peso.grad)"
+              ],
+              "answer": 1,
+              "answers": [
+                "peso = torch.tensor(1., requires_grad=True)",
+                "peso = torch.tensor(1.0, requires_grad=True)",
+                "peso = torch.tensor(1.).requires_grad_()",
+                "peso = torch.tensor(1.).requires_grad_(True)",
+                "peso = torch.tensor(1.0).requires_grad_()",
+                "peso = torch.tensor(1.0).requires_grad_(True)",
+                "peso = torch.tensor(1, dtype=torch.float32, requires_grad=True)",
+                "peso = torch.tensor(1, requires_grad=True, dtype=torch.float32)",
+                "peso = torch.tensor(1, dtype=torch.float, requires_grad=True)",
+                "peso = torch.tensor(1, requires_grad=True, dtype=torch.float)",
+                "peso = torch.tensor(1., dtype=torch.float32, requires_grad=True)",
+                "peso = torch.tensor(1., requires_grad=True, dtype=torch.float32)",
+                "peso = torch.tensor(1., dtype=torch.float, requires_grad=True)",
+                "peso = torch.tensor(1., requires_grad=True, dtype=torch.float)",
+                "peso = torch.tensor(1.0, dtype=torch.float32, requires_grad=True)",
+                "peso = torch.tensor(1.0, requires_grad=True, dtype=torch.float32)",
+                "peso = torch.tensor(1.0, dtype=torch.float, requires_grad=True)",
+                "peso = torch.tensor(1.0, requires_grad=True, dtype=torch.float)"
+              ],
+              "lineFeedback": {
+                "3": "Calcula el gradiente, cuando hay operaciones anotadas.",
+                "4": "Muestra el gradiente del peso."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que dar un paso que baje `x ** 2`, llevando `x` de 5 a 4, y imprime `tensor(6., requires_grad=True)`. El gradiente se calcula bien. ¿Qué línea hay que cambiar?",
+              "explain": "Sumar el gradiente mueve `x` hacia donde el error **sube**: de 5 a 6. El paso va en contra del gradiente, así que se resta.",
+              "code": [
+                "import torch",
+                "x = torch.tensor(5., requires_grad=True)",
+                "(x ** 2).backward()",
+                "with torch.no_grad():",
+                "    x += 0.1 * x.grad",
+                "print(x)"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Calcula el gradiente de `x ** 2` en 5: 10.",
+                "3": "Sin anotar, para que el paso no entre en el gradiente."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "`x = torch.tensor(2., requires_grad=True)`. Llamas dos veces a `(x ** 2).backward()`, sin nada entre medio. ¿Cuánto vale `x.grad`?",
+              "explain": "Cada `backward` suma su 4 al que ya estaba: 4 + 4. Para quedarse con el último, hay que ponerlo en cero antes.",
+              "answers": [
+                "8",
+                "8.",
+                "8.0",
+                "tensor(8.)"
+              ]
             }
           ]
         },
         {
           "id": "el-bucle",
           "title": "El bucle de entrenamiento",
-          "lesson": "### Cinco líneas\n\nCasi todo entrenamiento en PyTorch es esto:\n\n```python\nmodelo = nn.Linear(1, 1)\nopt = torch.optim.SGD(modelo.parameters(), lr=0.5)\nperdida = nn.MSELoss()\n\nfor epoca in range(200):\n    pred = modelo(X)            # 1. predecir\n    error = perdida(pred, y)    # 2. medir\n    opt.zero_grad()             # 3. limpiar gradientes\n    error.backward()            # 4. calcular los nuevos\n    opt.step()                  # 5. ajustar\n```\n\n- `nn.Linear(1, 1)` calcula `peso * x + sesgo`. Parte con números al azar.\n- La **pérdida** (*loss*) mide qué tan mal está: un solo número, que tiene que bajar.\n- El **optimizador** mueve los pesos. `Adam` suele andar bien sin mucho ajuste.\n- Una **época** es una vuelta completa a los datos.\n\n### Funciona\n\nCon datos que siguen `y = 3x + 1`, la pérdida pasa de 4,65 a casi 0, y al final el peso vale 3,00 y el sesgo, 1,00. Nadie se los dijo: los encontró.\n\n### Qué pérdida\n\n- Para un **número**: `nn.MSELoss`.\n- Para una **categoría**: `nn.CrossEntropyLoss`.\n- Para sí o no: `nn.BCEWithLogitsLoss`.\n\n> Imprime la pérdida cada tanto con `error.item()`. Si no baja en las primeras vueltas, algo está mal: no esperes al final.",
+          "lesson": "### Cinco líneas\n\nCasi todo entrenamiento en PyTorch es esto:\n\n```python\nmodelo = nn.Linear(1, 1)\nopt = torch.optim.SGD(modelo.parameters(), lr=0.5)\nperdida = nn.MSELoss()\n\nfor epoca in range(200):\n    pred = modelo(X)            # 1. predecir\n    error = perdida(pred, y)    # 2. medir\n    opt.zero_grad()             # 3. limpiar gradientes\n    error.backward()            # 4. calcular los nuevos\n    opt.step()                  # 5. ajustar\n```\n\n- `nn.Linear(1, 1)` calcula `peso * x + sesgo`. Parte con números al azar.\n- La **pérdida** (*loss*) mide qué tan mal está: un solo número, que tiene que bajar.\n- El **optimizador** mueve los pesos. `Adam` suele andar bien sin mucho ajuste.\n- Una **época** es una vuelta completa a los datos.\n\n### Funciona\n\nCon datos que siguen `y = 3x + 1`, la pérdida pasa de 4,65 a casi 0, y al final el peso vale 3,00 y el sesgo, 1,00. Nadie se los dijo: los encontró.\n\n### Qué pérdida\n\n- Para un **número**: `nn.MSELoss`, el promedio de los errores al cuadrado.\n- Para una **categoría**: `nn.CrossEntropyLoss`.\n- Para sí o no: `nn.BCEWithLogitsLoss`.\n\n> Imprime la pérdida cada tanto con `error.item()`. Si no baja en las primeras vueltas, algo está mal: no esperes al final.",
           "demo": {
             "kind": "code",
             "code": "for epoca in range(200):\n    pred = modelo(X)\n    error = perdida(pred, y)\n    opt.zero_grad()\n    error.backward()\n    opt.step()",
@@ -497,6 +708,95 @@
                 "2": "Calcula bien los gradientes.",
                 "4": "Ajusta, pero le dejaron los gradientes vacíos."
               }
+            },
+            {
+              "kind": "input",
+              "prompt": "Un bucle `for epoca in range(200):` entrena con los 150 ejemplos juntos, sin lotes, y adentro llama una vez a `opt.step()`. ¿Cuántas veces se ajustan los pesos?",
+              "explain": "Una vez por vuelta: 200 épocas, 200 pasos. Cuántos ejemplos haya no cambia la cuenta cuando entran todos de una vez.",
+              "answers": [
+                "200"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Se cae con `TypeError: 'method' object is not iterable`. ¿Qué línea hay que cambiar?",
+              "explain": "`modelo.parameters` sin paréntesis es el método, no los pesos: el optimizador recibe algo que no se puede recorrer. Los paréntesis lo llaman, y eso entrega los tensores que se van a mover.",
+              "code": [
+                "import torch",
+                "from torch import nn",
+                "modelo = nn.Linear(3, 1)",
+                "opt = torch.optim.SGD(modelo.parameters, lr=0.1)",
+                "perdida = nn.MSELoss()"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Un modelo con 3 entradas y 1 salida.",
+                "4": "La pérdida para predecir un número."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que crear el optimizador Adam para los pesos de `modelo`, y se cae con `TypeError: 'Linear' object is not iterable`. La línea del modelo no cambia. Arréglalo.",
+              "explain": "El optimizador no recibe el modelo, sino la lista de sus pesos: `modelo.parameters()` se la entrega.",
+              "code": [
+                "import torch",
+                "from torch import nn",
+                "modelo = nn.Linear(3, 1)",
+                "opt = torch.optim.Adam(modelo, lr=0.01)"
+              ],
+              "answer": 3,
+              "answers": [
+                "opt = torch.optim.Adam(modelo.parameters(), lr=0.01)",
+                "opt = torch.optim.Adam(modelo.parameters(), lr=1e-2)",
+                "opt = torch.optim.Adam(modelo.parameters(), lr=.01)",
+                "opt = torch.optim.Adam(params=modelo.parameters(), lr=0.01)",
+                "opt = torch.optim.Adam(params=modelo.parameters(), lr=1e-2)",
+                "opt = torch.optim.Adam(params=modelo.parameters(), lr=.01)",
+                "opt = torch.optim.Adam(list(modelo.parameters()), lr=0.01)",
+                "opt = torch.optim.Adam(list(modelo.parameters()), lr=1e-2)",
+                "opt = torch.optim.Adam(list(modelo.parameters()), lr=.01)",
+                "opt = torch.optim.Adam(modelo.parameters(), 0.01)"
+              ],
+              "lineFeedback": {
+                "2": "Una capa lineal de 3 entradas y 1 salida."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que aprender `y = 2x + 3`, un número por ejemplo. Corre sin errores, pero la pérdida vale `-0.0` desde la primera vuelta y los pesos no se mueven. El bucle no cambia. ¿Qué línea hay que cambiar?",
+              "explain": "`CrossEntropyLoss` es para elegir entre categorías. Con una sola salida no hay nada que elegir: la pérdida queda en 0, el gradiente también, y `step` no mueve nada. Predecir un número pide otra pérdida.",
+              "code": [
+                "import torch",
+                "from torch import nn",
+                "X = torch.linspace(0, 1, 20).unsqueeze(1)",
+                "y = 2 * X + 3",
+                "modelo = nn.Linear(1, 1)",
+                "perdida = nn.CrossEntropyLoss()",
+                "opt = torch.optim.SGD(modelo.parameters(), lr=0.5)",
+                "for epoca in range(100):",
+                "    error = perdida(modelo(X), y)",
+                "    opt.zero_grad()",
+                "    error.backward()",
+                "    opt.step()",
+                "print(error.item())"
+              ],
+              "answer": 5,
+              "lineFeedback": {
+                "4": "Una entrada y una salida: calza con los datos.",
+                "6": "El optimizador recibe los pesos del modelo."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué imprime `print(nn.MSELoss()(torch.tensor([1., 3.]), torch.tensor([2., 5.])))`?",
+              "explain": "Los errores son 1 y 2; al cuadrado, 1 y 4; su promedio, 2.5. Elevar al cuadrado castiga más los errores grandes.",
+              "answers": [
+                "tensor(2.5000)",
+                "2.5",
+                "2,5",
+                "tensor(2.5)",
+                "2.5000"
+              ]
             }
           ]
         },
@@ -709,6 +1009,51 @@
                   "un tensor quedó en la CPU"
                 ]
               ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir `torch.Size([40, 1])`: 40 ejemplos con una característica cada uno. Se cae con `mat1 and mat2 shapes cannot be multiplied (1x40 and 1x1)`. El modelo y el `print` no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "`unsqueeze(0)` pone el eje nuevo adelante: queda `[1, 40]`, un solo ejemplo con 40 características. La capa espera los ejemplos en el primer eje.",
+              "code": [
+                "import torch",
+                "from torch import nn",
+                "X = torch.linspace(0, 2, 40).unsqueeze(0)",
+                "y = 2 * X - 1",
+                "modelo = nn.Linear(1, 1)",
+                "print(modelo(X).shape)"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "3": "Calcula las respuestas; no entra al modelo.",
+                "4": "Una característica de entrada y una salida."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `torch.Size([30, 1])` y se cae con `mat1 and mat2 shapes cannot be multiplied (1x30 and 1x1)`. El modelo y el `print` no cambian, y siguen siendo 30 números entre 0 y 3. Arréglalo.",
+              "explain": "Sin el eje de las características, la capa toma los 30 números como un solo ejemplo. El eje nuevo va en la posición 1, detrás de los 30 ejemplos.",
+              "code": [
+                "import torch",
+                "from torch import nn",
+                "X = torch.linspace(0, 3, 30)",
+                "modelo = nn.Linear(1, 1)",
+                "print(modelo(X).shape)"
+              ],
+              "answer": 2,
+              "answers": [
+                "X = torch.linspace(0, 3, 30).unsqueeze(1)",
+                "X = torch.linspace(0, 3, 30).unsqueeze(-1)",
+                "X = torch.linspace(0, 3, 30).unsqueeze(dim=1)",
+                "X = torch.linspace(0, 3, 30).unsqueeze(dim=-1)",
+                "X = torch.linspace(0, 3, 30).reshape(-1, 1)",
+                "X = torch.linspace(0, 3, 30).reshape(30, 1)",
+                "X = torch.linspace(0, 3, 30).view(-1, 1)",
+                "X = torch.linspace(0, 3, 30).view(30, 1)",
+                "X = torch.linspace(0, 3, 30)[:, None]"
+              ],
+              "lineFeedback": {
+                "3": "Espera una característica por ejemplo."
+              }
             }
           ]
         }
@@ -955,6 +1300,91 @@
                   "dice por dónde pasa el dato"
                 ]
               ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir `torch.Size([2, 3])` y se cae con `AttributeError: cannot assign module before Module.__init__() call`. ¿Qué línea hay que cambiar?",
+              "explain": "Sin paréntesis, `super().__init__` solo nombra el método y no lo llama. `nn.Module` queda sin preparar, y al guardar la primera capa aparece el error.",
+              "code": [
+                "import torch",
+                "from torch import nn",
+                "class Red(nn.Module):",
+                "    def __init__(self):",
+                "        super().__init__",
+                "        self.capa = nn.Linear(4, 3)",
+                "    def forward(self, x):",
+                "        return self.capa(x)",
+                "print(Red()(torch.ones(2, 4)).shape)"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "5": "Aquí salta el error, pero guardar la capa así está bien.",
+                "7": "Pasa el dato por la capa."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Son 2 ejemplos y 3 clases. Las probabilidades de cada ejemplo tienen que sumar 1, y el `print` da `tensor([1.7205, 1.2795])`. Los logits y el `print` no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "`dim=0` reparte entre los ejemplos: así suma 1 cada **columna**, no cada fila. Cada ejemplo es una fila, con sus 3 clases en el otro eje.",
+              "code": [
+                "import torch",
+                "logits = torch.tensor([[1., 2., 0.5], [0.3, 0.1, 2.0]])",
+                "prob = logits.softmax(dim=0)",
+                "print(prob.sum(dim=1))"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Dos ejemplos, con tres puntajes cada uno."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Son 4 ejemplos y 3 clases. Tiene que imprimir la clase elegida para cada ejemplo, `tensor([1, 0, 2, 0])`, y da `tensor([3, 0, 2])`. Los puntajes y el `print` no cambian. Arréglalo.",
+              "explain": "`dim=0` busca en cada columna el ejemplo con el puntaje más alto: da 3 números, uno por clase. La clase de cada ejemplo sale de recorrer su fila.",
+              "code": [
+                "import torch",
+                "puntajes = torch.tensor([[0.1, 2.0, -1.0], [1.5, 0.2, 0.3], [0.0, 0.1, 3.0], [2.2, 0.0, 0.1]])",
+                "elegidas = puntajes.argmax(dim=0)",
+                "print(elegidas)"
+              ],
+              "answer": 2,
+              "answers": [
+                "elegidas = puntajes.argmax(dim=1)",
+                "elegidas = puntajes.argmax(1)",
+                "elegidas = puntajes.argmax(dim=-1)",
+                "elegidas = puntajes.argmax(-1)",
+                "elegidas = torch.argmax(puntajes, dim=1)",
+                "elegidas = torch.argmax(puntajes, 1)",
+                "elegidas = torch.argmax(puntajes, dim=-1)",
+                "elegidas = torch.argmax(puntajes, -1)"
+              ],
+              "lineFeedback": {
+                "1": "Una fila por ejemplo y una columna por clase."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la expresión que arma una red en orden: una capa lineal de 2 entradas a 8, un `ReLU` y una lineal de 8 a 1.",
+              "explain": "`nn.Sequential` pasa el dato por cada pieza en el orden escrito. Los 8 que entrega la primera son los que recibe la última.",
+              "answers": [
+                "nn.Sequential(nn.Linear(2, 8), nn.ReLU(), nn.Linear(8, 1))",
+                "nn.Sequential(nn.Linear(2, 8), nn.ReLU(), nn.Linear(8, 1),)",
+                "torch.nn.Sequential(torch.nn.Linear(2, 8), torch.nn.ReLU(), torch.nn.Linear(8, 1))",
+                "torch.nn.Sequential(torch.nn.Linear(2, 8), torch.nn.ReLU(), torch.nn.Linear(8, 1),)"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué da `nn.ReLU()(torch.tensor([-2., 0., 3.]))`?",
+              "explain": "El negativo pasa a 0 y el resto queda igual: el 0 sigue en 0 y el 3 pasa tal cual.",
+              "answers": [
+                "tensor([0., 0., 3.])",
+                "[0., 0., 3.]",
+                "[0, 0, 3]",
+                "[0.0, 0.0, 3.0]",
+                "0, 0, 3"
+              ]
             }
           ]
         },
@@ -1077,13 +1507,101 @@
                 "medir con los datos de validación",
                 "guardar si es el mejor hasta ahora"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Un `DataLoader` reparte 100 ejemplos con `batch_size=32`. ¿Cuántos ejemplos trae el último lote?",
+              "explain": "Tres lotes de 32 suman 96: al último le quedan 4.",
+              "answers": [
+                "4"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "`datos` es un `TensorDataset`. Escribe la línea que crea `cargador` para evaluar: lotes de 64, sin mezclar.",
+              "explain": "Para evaluar el orden no importa, y sin mezclar cada corrida recorre los datos igual. `shuffle` ya viene en `False`.",
+              "answers": [
+                "cargador = DataLoader(datos, batch_size=64)",
+                "cargador = DataLoader(datos, batch_size=64, shuffle=False)",
+                "cargador = DataLoader(datos, shuffle=False, batch_size=64)",
+                "cargador = DataLoader(dataset=datos, batch_size=64)",
+                "cargador = DataLoader(dataset=datos, batch_size=64, shuffle=False)",
+                "cargador = DataLoader(dataset=datos, shuffle=False, batch_size=64)",
+                "cargador = DataLoader(datos, 64)",
+                "cargador = DataLoader(datos, 64, shuffle=False)"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir 4 veces `torch.Size([25, 4]) torch.Size([25])`, y se cae con `ValueError: not enough values to unpack (expected 2, got 1)`. El `for` y el `print` no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "`TensorDataset(X)` arma ejemplos de un solo tensor: cada lote trae solo las `X`, y el `for` no tiene qué poner en `yb`. El conjunto tiene que llevar los dos tensores.",
+              "code": [
+                "import torch",
+                "from torch.utils.data import DataLoader, TensorDataset",
+                "X = torch.rand(100, 4)",
+                "y = torch.arange(100) % 3",
+                "cargador = DataLoader(TensorDataset(X), batch_size=25)",
+                "for xb, yb in cargador:",
+                "    print(xb.shape, yb.shape)"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "100 ejemplos de 4 características.",
+                "3": "Una clase por ejemplo: 0, 1 o 2."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir 3 veces `torch.Size([20, 5]) torch.Size([20])`, y se cae con `ValueError: too many values to unpack (expected 2)`. El `for` y el `print` no cambian. Arréglalo.",
+              "explain": "Un `DataLoader` sobre `X` solo reparte filas de `X`: cada lote es un tensor de `[20, 5]`, y el `for` tendría que repartir sus 20 filas en dos nombres. `TensorDataset(X, y)` junta cada fila con su respuesta.",
+              "code": [
+                "import torch",
+                "from torch.utils.data import DataLoader, TensorDataset",
+                "X = torch.rand(60, 5)",
+                "y = torch.arange(60) % 2",
+                "cargador = DataLoader(X, batch_size=20)",
+                "for xb, yb in cargador:",
+                "    print(xb.shape, yb.shape)"
+              ],
+              "answer": 4,
+              "answers": [
+                "cargador = DataLoader(TensorDataset(X, y), batch_size=20)",
+                "cargador = DataLoader(TensorDataset(X, y), batch_size=20, shuffle=True)",
+                "cargador = DataLoader(TensorDataset(X, y), batch_size=20, shuffle=False)",
+                "cargador = DataLoader(dataset=TensorDataset(X, y), batch_size=20)",
+                "cargador = DataLoader(dataset=TensorDataset(X, y), batch_size=20, shuffle=True)",
+                "cargador = DataLoader(dataset=TensorDataset(X, y), batch_size=20, shuffle=False)",
+                "cargador = DataLoader(TensorDataset(X, y), 20)"
+              ],
+              "lineFeedback": {
+                "2": "60 ejemplos de 5 características."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir la proporción de aciertos, `tensor(0.7500)`, y se cae con `NotImplementedError: mean(): could not infer output dtype`, que termina en `Got: Bool`. ¿Qué línea hay que cambiar?",
+              "explain": "`==` da un tensor de verdaderos y falsos, y `mean` no promedia eso. Pasado a decimales, cada acierto vale 1 y cada error 0, y el promedio es la proporción.",
+              "code": [
+                "import torch",
+                "logits = torch.tensor([[2., 0.], [0., 1.], [3., 1.], [0., 2.]])",
+                "y_pru = torch.tensor([0, 1, 1, 1])",
+                "clases = logits.argmax(dim=1)",
+                "aciertos = (clases == y_pru).mean()",
+                "print(aciertos)"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Las respuestas correctas.",
+                "3": "La clase con el puntaje más alto de cada fila."
+              }
             }
           ]
         },
         {
           "id": "guardar-y-reutilizar",
           "title": "Guardar y reutilizar",
-          "lesson": "### Guardar los pesos\n\n```python\ntorch.save(modelo.state_dict(), \"red.pt\")\n\nmodelo = Red()\nmodelo.load_state_dict(torch.load(\"red.pt\"))\nmodelo.eval()\n```\n\n`state_dict()` es un diccionario con los pesos. Para cargarlos necesitas la **clase** que los usa. `torch.load` acepta por omisión solo pesos, y no cualquier objeto: así un archivo ajeno no puede ejecutar código. No le pongas `weights_only=False` a algo que bajaste.\n\n### No partir de cero\n\nEntrenar una red de imágenes desde cero pide millones de fotos. Una ya entrenada sabe ver bordes, texturas y formas. Le cambias la última capa y entrenas con las tuyas: es la **transferencia de aprendizaje**.\n\n```python\nred = models.resnet18(weights=\"DEFAULT\")\nfor p in red.parameters():\n    p.requires_grad = False\nred.fc = nn.Linear(red.fc.in_features, 3)\n```\n\nLos pesos de antes quedan **congelados** y solo aprende la capa nueva. Con unos cientos de fotos puede bastar.\n\n### Capas para cada cosa\n\n- **Convoluciones** (`Conv2d`): imágenes. Buscan el mismo patrón en toda la foto.\n- **Atención** (`MultiheadAttention`): texto, y casi todo lo demás hoy. Es la base de los modelos de lenguaje.\n- **Lineales**: tablas, y el final de casi todas.\n\n> Antes de entrenar algo grande, mira si ya existe un modelo que lo haga. Casi siempre existe.",
+          "lesson": "### Guardar los pesos\n\n```python\ntorch.save(modelo.state_dict(), \"red.pt\")\n\nmodelo = Red()\nmodelo.load_state_dict(torch.load(\"red.pt\"))\nmodelo.eval()\n```\n\n`state_dict()` es un diccionario con los pesos. Para cargarlos necesitas la **clase** que los usa. `torch.load` acepta por omisión solo pesos, y no cualquier objeto: así un archivo ajeno no puede ejecutar código. No le pongas `weights_only=False` a algo que bajaste.\n\n### No partir de cero\n\nEntrenar una red de imágenes desde cero pide millones de fotos. Una ya entrenada sabe ver bordes, texturas y formas. Le cambias la última capa y entrenas con las tuyas: es la **transferencia de aprendizaje**.\n\n```python\nred = models.resnet18(weights=\"DEFAULT\")\nfor p in red.parameters():\n    p.requires_grad = False\nred.fc = nn.Linear(red.fc.in_features, 3)\n```\n\nLos pesos de antes quedan **congelados** y solo aprende la capa nueva. En un `nn.Sequential`, cada capa se toma por su posición (`red[0]` es la primera) y se reemplaza igual que `fc`. Con unos cientos de fotos puede bastar.\n\n### Capas para cada cosa\n\n- **Convoluciones** (`Conv2d`): imágenes. Buscan el mismo patrón en toda la foto.\n- **Atención** (`MultiheadAttention`): texto, y casi todo lo demás hoy. Es la base de los modelos de lenguaje.\n- **Lineales**: tablas, y el final de casi todas.\n\n> Antes de entrenar algo grande, mira si ya existe un modelo que lo haga. Casi siempre existe.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -1278,6 +1796,105 @@
                 "cambiar la última capa por una con tus clases",
                 "entrenar con tus fotos",
                 "evaluar con fotos que no vio"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Se quería congelar la red y cambiarle la última capa. El `print` cuenta los pesos que van a aprender: tiene que dar `15`, los de la capa nueva, y da `51`. La red y el `print` no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "`==` compara y descarta el resultado: no cambia nada, y todos los pesos siguen aprendiendo. Para congelar hace falta asignar, con un solo `=`.",
+              "code": [
+                "from torch import nn",
+                "red = nn.Sequential(nn.Linear(8, 4), nn.ReLU(), nn.Linear(4, 2))",
+                "for p in red.parameters():",
+                "    p.requires_grad == False",
+                "red[2] = nn.Linear(4, 3)",
+                "print(sum(p.numel() for p in red.parameters() if p.requires_grad))"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "Recorre todos los pesos de la red.",
+                "4": "La capa nueva, con 3 clases: sus 15 pesos son los que tienen que aprender."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`red` ya está entrenada y termina en 2 clases; se quiere que termine en 4. Tiene que imprimir `torch.Size([1, 4])` y se cae con `mat1 and mat2 shapes cannot be multiplied (1x6 and 2x4)`. La línea que crea `red` y el `print` no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "La capa nueva recibe lo que entrega la anterior: 6 números. `out_features` da lo que **salía** de la capa vieja, 2, y no calza.",
+              "code": [
+                "import torch",
+                "from torch import nn",
+                "red = nn.Sequential(nn.Linear(10, 6), nn.ReLU(), nn.Linear(6, 2))",
+                "red[2] = nn.Linear(red[2].out_features, 4)",
+                "print(red(torch.ones(1, 10)).shape)"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "2": "La red entrenada: 10 entradas, 6 en medio y 2 clases.",
+                "4": "Prueba la red con un ejemplo."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`red` ya está entrenada y termina en 2 clases; se quiere que termine en 3. Tiene que imprimir `torch.Size([1, 3])` y se cae con `mat1 and mat2 shapes cannot be multiplied (1x5 and 12x3)`. La línea que crea `red` y el `print` no cambian. Arréglalo.",
+              "explain": "Después del `ReLU` llegan 5 números: la capa nueva recibe 5 y entrega 3. `red[2].in_features` da ese 5 sin contarlo a mano.",
+              "code": [
+                "import torch",
+                "from torch import nn",
+                "red = nn.Sequential(nn.Linear(12, 5), nn.ReLU(), nn.Linear(5, 2))",
+                "red[2] = nn.Linear(12, 3)",
+                "print(red(torch.ones(1, 12)).shape)"
+              ],
+              "answer": 3,
+              "answers": [
+                "red[2] = nn.Linear(5, 3)",
+                "red[2] = nn.Linear(in_features=5, out_features=3)",
+                "red[2] = nn.Linear(5, out_features=3)",
+                "red[2] = nn.Linear(red[2].in_features, 3)",
+                "red[2] = nn.Linear(in_features=red[2].in_features, out_features=3)",
+                "red[2] = nn.Linear(red[2].in_features, out_features=3)",
+                "red[2] = nn.Linear(red[0].out_features, 3)",
+                "red[2] = nn.Linear(in_features=red[0].out_features, out_features=3)",
+                "red[2] = nn.Linear(red[0].out_features, out_features=3)",
+                "red[-1] = nn.Linear(5, 3)",
+                "red[-1] = nn.Linear(in_features=5, out_features=3)",
+                "red[-1] = nn.Linear(5, out_features=3)",
+                "red[-1] = nn.Linear(red[-1].in_features, 3)",
+                "red[-1] = nn.Linear(in_features=red[-1].in_features, out_features=3)",
+                "red[-1] = nn.Linear(red[-1].in_features, out_features=3)",
+                "red[-1] = nn.Linear(red[0].out_features, 3)",
+                "red[-1] = nn.Linear(in_features=red[0].out_features, out_features=3)",
+                "red[-1] = nn.Linear(red[0].out_features, out_features=3)"
+              ],
+              "lineFeedback": {
+                "2": "La red entrenada: 12 entradas, 5 en medio y 2 clases."
+              }
+            },
+            {
+              "kind": "bug",
+              "prompt": "`bajado.pt` viene de una página que no conoces. El programa carga bien los pesos, pero una línea deja que el archivo ejecute el código que traiga escondido. ¿Cuál?",
+              "explain": "Con `weights_only=False`, `torch.load` arma cualquier objeto de Python que venga en el archivo, y armarlo puede correr código. Sin ese argumento, desde PyTorch 2.6, acepta solo pesos.",
+              "code": [
+                "import torch",
+                "from torch import nn",
+                "modelo = nn.Linear(4, 3)",
+                "pesos = torch.load(\"bajado.pt\", weights_only=False)",
+                "modelo.load_state_dict(pesos)",
+                "modelo.eval()"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "4": "Pone los pesos en la red.",
+                "5": "Deja la red lista para usarla."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Congelas una red ya entrenada y le cambias la última capa por `nn.Linear(512, 3)`. ¿Cuántos números va a ajustar el optimizador, contando los sesgos?",
+              "explain": "Solo aprende la capa nueva: 512 × 3 pesos más 3 sesgos.",
+              "answers": [
+                "1539",
+                "1.539",
+                "1 539"
               ]
             }
           ]
@@ -1485,6 +2102,83 @@
                   "una red ya entrenada"
                 ]
               ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir un tensor con la clase elegida para este único dato, mandado como un lote de uno. Se cae con `IndexError: Dimension out of range (expected to be in range of [-1, 0], but got 1)`. El dato y el `print` no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "`dato` tiene forma `[4]`: sin el eje del lote, `red` entrega `[3]` y no hay eje 1 donde buscar. Como lote de uno, entra `[1, 4]` y sale `[1, 3]`.",
+              "code": [
+                "import torch",
+                "from torch import nn",
+                "red = nn.Sequential(nn.Linear(4, 8), nn.ReLU(), nn.Linear(8, 3))",
+                "dato = torch.tensor([5.1, 3.5, 1.4, 0.2])",
+                "logits = red(dato)",
+                "print(logits.argmax(dim=1))"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "4 características, 8 en medio y 3 clases.",
+                "3": "Un dato con sus 4 características."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `torch.Size([1, 3])`: las probabilidades de las 3 clases para un lote de una flor. Se cae con `IndexError: Dimension out of range (expected to be in range of [-1, 0], but got 1)`. La flor y el `print` no cambian. Arréglalo.",
+              "explain": "El eje del lote va adelante: entra `[1, 4]`, sale `[1, 3]`, y `dim=1` reparte entre las 3 clases.",
+              "code": [
+                "import torch",
+                "from torch import nn",
+                "red = nn.Sequential(nn.Linear(4, 8), nn.ReLU(), nn.Linear(8, 3))",
+                "flor = torch.tensor([6.3, 2.9, 5.6, 1.8])",
+                "prob = red(flor).softmax(dim=1)",
+                "print(prob.shape)"
+              ],
+              "answer": 4,
+              "answers": [
+                "prob = red(flor.unsqueeze(0)).softmax(dim=1)",
+                "prob = red(flor.unsqueeze(0)).softmax(1)",
+                "prob = red(flor.unsqueeze(0)).softmax(dim=-1)",
+                "prob = red(flor.unsqueeze(0)).softmax(-1)",
+                "prob = red(flor.unsqueeze(dim=0)).softmax(dim=1)",
+                "prob = red(flor.unsqueeze(dim=0)).softmax(1)",
+                "prob = red(flor.unsqueeze(dim=0)).softmax(dim=-1)",
+                "prob = red(flor.unsqueeze(dim=0)).softmax(-1)",
+                "prob = red(flor[None]).softmax(dim=1)",
+                "prob = red(flor[None]).softmax(1)",
+                "prob = red(flor[None]).softmax(dim=-1)",
+                "prob = red(flor[None]).softmax(-1)",
+                "prob = red(flor.reshape(1, -1)).softmax(dim=1)",
+                "prob = red(flor.reshape(1, -1)).softmax(1)",
+                "prob = red(flor.reshape(1, -1)).softmax(dim=-1)",
+                "prob = red(flor.reshape(1, -1)).softmax(-1)",
+                "prob = red(flor.reshape(1, 4)).softmax(dim=1)",
+                "prob = red(flor.reshape(1, 4)).softmax(1)",
+                "prob = red(flor.reshape(1, 4)).softmax(dim=-1)",
+                "prob = red(flor.reshape(1, 4)).softmax(-1)",
+                "prob = red(flor.view(1, -1)).softmax(dim=1)",
+                "prob = red(flor.view(1, -1)).softmax(1)",
+                "prob = red(flor.view(1, -1)).softmax(dim=-1)",
+                "prob = red(flor.view(1, -1)).softmax(-1)",
+                "prob = red(flor.view(1, 4)).softmax(dim=1)",
+                "prob = red(flor.view(1, 4)).softmax(1)",
+                "prob = red(flor.view(1, 4)).softmax(dim=-1)",
+                "prob = red(flor.view(1, 4)).softmax(-1)",
+                "prob = red(flor).unsqueeze(0).softmax(dim=1)",
+                "prob = red(flor).unsqueeze(0).softmax(1)",
+                "prob = red(flor).unsqueeze(0).softmax(dim=-1)",
+                "prob = red(flor).unsqueeze(0).softmax(-1)",
+                "prob = torch.softmax(red(flor.unsqueeze(0)), dim=1)",
+                "prob = torch.softmax(red(flor.unsqueeze(dim=0)), dim=1)",
+                "prob = torch.softmax(red(flor[None]), dim=1)",
+                "prob = torch.softmax(red(flor.reshape(1, -1)), dim=1)",
+                "prob = torch.softmax(red(flor.reshape(1, 4)), dim=1)",
+                "prob = torch.softmax(red(flor.view(1, -1)), dim=1)",
+                "prob = torch.softmax(red(flor.view(1, 4)), dim=1)",
+                "prob = torch.softmax(red(flor).unsqueeze(0), dim=1)"
+              ],
+              "lineFeedback": {
+                "2": "4 características, 8 en medio y 3 clases."
+              }
             }
           ]
         }
