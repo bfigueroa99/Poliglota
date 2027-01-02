@@ -2,7 +2,7 @@
 // puede apagar (sin red de verdad, no una simulada) y donde se puede publicar otra versión de la app. Responde como
 // nginx en producción: `no-cache` y la CSP en la página, guardar para siempre `/assets/`, 404 en `/api/`.
 
-import { cpSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -74,23 +74,40 @@ export class Publicacion {
 
   /**
    * Publica una versión nueva, como un despliegue: el programa principal cambia (`buscar` por `poner`) y con eso su
-   * nombre, y el archivo de la versión anterior desaparece del servidor. `sw.js` sale de la misma función que en el build.
+   * nombre, y el archivo de la versión anterior desaparece del servidor. Como en el build, cambia también el nombre de
+   * cada trozo cuyo contenido cambia, y con eso el de los que lo nombran (casi todos nombran al principal): `/assets/`
+   * se guarda para siempre, y un trozo nuevo con el nombre de uno viejo podría llegar viejo de la caché. `sw.js` sale
+   * de la misma función que en el build.
    */
   async publicarOtra(buscar: string, poner: string): Promise<void> {
     const assets = join(this.carpeta, 'assets');
     const pagina = readFileSync(join(this.carpeta, 'index.html'), 'utf8');
     const viejo = /assets\/(index-[\w-]+\.js)/.exec(pagina)![1];
-    const nuevo = `index-version${++this.version}.js`;
-    for (const nombre of readdirSync(assets, { recursive: true }) as string[]) {
-      if (!nombre.endsWith('.js') || nombre.includes('pyodide')) continue;
-      const archivo = join(assets, nombre);
-      const antes = readFileSync(archivo, 'utf8');
-      const despues = antes.replaceAll(viejo, nuevo).replaceAll(buscar, nombre === viejo ? poner : buscar);
-      if (nombre === viejo && !antes.includes(buscar)) throw new Error(`No está «${buscar}» en ${viejo}`);
-      if (despues !== antes) writeFileSync(archivo, despues);
+    const version = ++this.version;
+    const nombres = (readdirSync(assets, { recursive: true }) as string[]).filter((n) => n.endsWith('.js') && !n.includes('pyodide'));
+    const codigo = new Map(nombres.map((n) => [n, readFileSync(join(assets, n), 'utf8')]));
+    const principal = codigo.get(viejo)!;
+    if (!principal.includes(buscar)) throw new Error(`No está «${buscar}» en ${viejo}`);
+    codigo.set(viejo, principal.replaceAll(buscar, poner));
+    const nuevos = new Map([[viejo, `index-version${version}.js`]]);
+    const renombrar = (texto: string) => [...nuevos].reduce((t, [antes, despues]) => t.replaceAll(antes, despues), texto);
+    for (let cambio = true; cambio; ) {
+      cambio = false;
+      for (const [nombre, texto] of codigo) {
+        const despues = renombrar(texto);
+        if (despues === texto) continue;
+        codigo.set(nombre, despues);
+        if (!nuevos.has(nombre)) {
+          nuevos.set(nombre, nombre.replace(/\.js$/, `-v${version}.js`));
+          cambio = true;
+        }
+      }
     }
-    renameSync(join(assets, viejo), join(assets, nuevo));
-    writeFileSync(join(this.carpeta, 'index.html'), pagina.replaceAll(viejo, nuevo));
+    for (const [nombre, nuevo] of nuevos) {
+      writeFileSync(join(assets, nuevo), codigo.get(nombre)!);
+      rmSync(join(assets, nombre));
+    }
+    writeFileSync(join(this.carpeta, 'index.html'), renombrar(pagina));
     await writeWorker(this.carpeta);
   }
 

@@ -5788,3 +5788,28 @@ L-2 · visto 1 · un `fix` o `input` de SQL cuya línea no es la última acepta 
 - Skills: iteracion. De turno, cazar-bugs: cada respuesta probada como un contrato contra el PostgreSQL de verdad, con varias sesiones para la concurrencia, y la clase «persistencia» (importar y exportar) encontró el orden de claves.
 - Issues: Refs #539
 - PR: #554
+
+## Loop 362 · ISSUE · 2027-01-02
+- Qué: #544. El JavaScript inicial baja de 366 KB a 191 KB con gzip 6. El catálogo de puzzles usa la lista liviana de cada tipo (14 `list.ts` nuevos). Todas las pantallas menos el inicio se bajan aparte (`ui/lazyScreen.ts`: sin Suspense si el archivo ya llegó, precarga con el navegador libre, reintento sin recargar tras un fallo), y el foco sigue a la pantalla que llega (`ScreenFrame`/`ScreenFocus`) y al aviso de error. `pwa/initial.ts` hace fallar el build si lo que se baja al abrir pasa del tope de 200 KB con gzip 6 o si entran datos de un puzzle. `nginx.conf` usa `gzip_comp_level 6`. DISEÑO dice lo medido, el tope y el ritmo (unos 8 KB al mes). `sinconexion.e2e.ts` y su fixture `publicarOtra` se adaptaron a los trozos aparte.
+- Por qué: el parte daba ISSUE; #544 era el sugerido para esta corrida (par-2), entre un puzzle y el siguiente. par-1 tenía #539 (loop/361).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 406, frontend: tests: 8146`.
+  - Medida con el mapa de fuentes (`atrib.cjs`). Antes, en el inicial: unos 170 KB de datos de puzzles, 129 KB del motor Vim y todas las pantallas. JS inicial con gzip 9: 365,2 → 190,5 KB. Con gzip 6: 366,2 → 191,0 KB (el plugin: `JavaScript inicial: 191.0 KB con gzip (tope 200 KB)`).
+  - Chromium con la CPU 4× más lenta y red de 150 ms y 1,6 Mbit/s (mediana de 5): el inicio pasa de 3161 a 2054 ms; un nivel abierto por enlace, de 3556 a 3568 ms.
+  - El presupuesto, fallando a mano: con el `catalog.ts` viejo, «pesa 237.8 KB con gzip y el tope es 200 KB» más la lista de módulos; con `Dojo` estático, «294.5 KB». Las dos veces deshice el cambio.
+  - `lazyScreen.test.tsx`: 3 pruebas. Cada una falla al quitar lo que prueba: ScreenFocus fuera del Suspense, la promesa ya cumplida, el lazy nuevo tras el fallo, el foco del aviso.
+  - `sinconexion.e2e.ts` con el fixture viejo: 1 failed; con el nuevo: 8 passed.
+  - Puerta: `PUERTA VERDE · sello guardado` (306 s). Con la revisión y `origin/dev` integrado (#554): `verificar: VERDE (294 s)`, con el sello guardado. e2e completa con candado sobre `6c6921027`: `214 passed (6.3m)`. `totales.py`: 51 203 799 9167 153 13635 (el README ya lo decía).
+  - «Cargando…» a 320 px en los diseños Terminal y clásico; el foco queda en el H1 al llegar la pantalla.
+- Rinde: ruta
+- Revisión: subagente (`revisor-loop`, con la e2e completa y la medida repetida). Encontró:
+  - el fixture `publicarOtra` dejaba el nombre viejo a los trozos que cambiaban, así que la prueba sin red no probaba ninguna pantalla aparte de la versión 2: ahora los renombra, y la prueba abre `#perfil` sin red;
+  - `lazyScreen.ts` no tenía pruebas propias (test/utils precarga todo): ahora tiene `lazyScreen.test.tsx`, que no precarga;
+  - el comentario prometía reintentar tras un fallo, pero React.lazy guarda el rechazo: ahora un fallo crea un lazy nuevo, con su prueba;
+  - el margen alcanza para cerca de un mes: el ritmo queda en DISEÑO y el «Siguiente» de abajo, sin subir el tope;
+  - menores: nginx comprimía con nivel 1 (ahora 6, y el presupuesto mide igual); la prueba de DISEÑO era literal; el presupuesto recorre los imports además de los modulepreload; el foco del aviso de error quedaba en body.
+  Todo arreglado y vuelto a pasar por la puerta y la e2e.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: subagente par-2 (opus) · medium, no al primer intento (la revisión); revisión: subagente (opus) · high
+- Skills: iteracion. De turno, design-critique: miré el «Cargando…» de las pantallas aparte en los dos diseños (primera impresión, consistencia con el de los puzzles, rol de estado). Saltada: security-review (el cambio no toca cuentas, claves ni lo que escribe la persona).
+- Issues: Refs #544
+- PR: #555
+- Siguiente: bajar el índice de pistas (`virtual:poliglota-manifest`, unos 100 KB sin comprimir del inicial) aparte, o dejar en el inicio solo lo que muestra de cada pista, para que el JavaScript inicial deje de crecer unos 8 KB al mes y no haya que tocar el tope de 200 KB.

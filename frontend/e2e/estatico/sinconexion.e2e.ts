@@ -171,27 +171,34 @@ test.describe('con los puzzles ya abiertos en el camino', () => {
   });
 });
 
-test('una versión nueva llega aunque el worker de la vieja siga a cargo, y sin red queda la nueva', async ({ page, sitio }) => {
-  await abrirYGuardar(page, '#ranking');
-  await expect(page.getByRole('heading', { level: 1, name: 'Ranking' })).toBeVisible();
+// El texto que cambia está en el inicio: es la única pantalla del programa principal (las demás se bajan aparte, #544).
+const TEXTO = 'La tabla de la semana, con la XP de quienes tienen cuenta.';
+const TEXTO_2 = 'La tabla de la semana, con la XP de quienes tienen cuenta (versión 2).';
 
-  await sitio.publicarOtra('Quién ganó más XP.', 'Quién ganó más XP (versión 2).');
+test('una versión nueva llega aunque el worker de la vieja siga a cargo, y sin red queda la nueva', async ({ page, sitio }) => {
+  await abrirYGuardar(page);
+  await expect(page.getByText(TEXTO)).toBeVisible();
+
+  await sitio.publicarOtra(TEXTO, TEXTO_2);
   // Al recargar, el worker a cargo todavía es el de la versión 1, y la página ya es la 2.
   await page.reload();
-  await expect(page.getByText('Quién ganó más XP (versión 2).')).toBeVisible();
+  await expect(page.getByText(TEXTO_2)).toBeVisible();
   // La nueva se instala por detrás y toma el control. La página ya es de esa versión: no hay nada que avisar.
   await versionGuardada(page, 'index-version2');
   await expect(page.getByText(/Hay una versión nueva/)).toHaveCount(0);
 
   await cortar(page, sitio);
   await page.reload();
-  await expect(page.getByText('Quién ganó más XP (versión 2).')).toBeVisible();
+  await expect(page.getByText(TEXTO_2)).toBeVisible();
+  // Y sin red se abre una pantalla que se baja aparte, de la versión nueva: su trozo nombra al principal nuevo.
+  await page.goto('/#perfil');
+  await expect(page.getByRole('heading', { level: 2, name: 'Avance por pista' })).toBeVisible();
 });
 
 test('en una app que quedó abierta, la versión nueva se avisa, no corta nada y sus partes viejas siguen cargando', async ({ page, sitio }) => {
-  await abrirYGuardar(page, '#ranking');
+  await abrirYGuardar(page);
   await page.evaluate(() => localStorage.setItem('marca', 'sigue aquí'));
-  await sitio.publicarOtra('Quién ganó más XP.', 'Quién ganó más XP (versión 2).');
+  await sitio.publicarOtra(TEXTO, TEXTO_2);
   await page.evaluate(async () => void (await (await navigator.serviceWorker.ready).update()));
 
   await expect(page.getByText('Hay una versión nueva de Políglota.')).toBeVisible();
@@ -201,9 +208,12 @@ test('en una app que quedó abierta, la versión nueva se avisa, no corta nada y
   await page.goto(`/#puzzles`);
   await expect(page.getByRole('heading', { level: 1, name: 'Puzzles' })).toBeVisible();
   await page.goto(`/#ranking`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Ranking' })).toBeVisible();
+  // Al inicio sin recargar (solo cambia el `#`), para seguir en la versión 1 hasta tocar «Actualizar».
+  await page.goto('/#');
 
   await page.getByRole('button', { name: 'Actualizar' }).click();
-  await expect(page.getByText('Quién ganó más XP (versión 2).')).toBeVisible();
+  await expect(page.getByText(TEXTO_2)).toBeVisible();
   await expect(page.getByText(/Hay una versión nueva/)).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('marca'))).toBe('sigue aquí');
 });
