@@ -8,6 +8,7 @@ import axe from 'axe-core';
 import { StrictMode, type ReactElement } from 'react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { App } from '../App';
+import { preloadScreens } from '../ui/lazyScreen';
 import type { FriendsList } from '../api';
 import { emptyProgress, type Progress } from '../core/game';
 import { GameProvider } from '../state';
@@ -98,6 +99,10 @@ export function renderWithGame(ui: ReactElement) {
     </StrictMode>,
   );
 }
+
+// Las pantallas que la app baja aparte (ui/lazyScreen.ts) ya bajadas, como en el navegador después del primer dibujo:
+// así se dibujan sin pasar por su «Cargando…» y una prueba puede buscarlas en el acto.
+await preloadScreens();
 
 /** Abre la app completa en una ruta (`#pista-vim`, `#perfil`…). */
 export function renderApp(hash = '') {

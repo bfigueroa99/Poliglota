@@ -3,17 +3,7 @@ import { coinBalance } from './core/coins';
 import { currentStreak, dailyXp, dayOf, playerLevel } from './core/game';
 import { codeArchiveDays, dayText } from './core/daily';
 import { boostsLeft } from './core/quests';
-import { Assignment } from './screens/Assignment';
-import { Dojo } from './screens/Dojo';
-import { Guide } from './screens/Guide';
 import { Home } from './screens/Home';
-import { ChallengeResume, LevelPlayer } from './screens/LevelPlayer';
-import { Profile } from './screens/Profile';
-import { Ranking } from './screens/Ranking';
-import { Reference } from './screens/Reference';
-import { CertificateView, Certification, ExamSession, VerifyCertificate } from './screens/Certification';
-import { AheadSession, DailySession, PlacementSession, PracticeSession, ReviewSession } from './screens/Sessions';
-import { TrackMap } from './screens/TrackMap';
 import type { TrackSummary } from './core/types';
 import { isPuzzleKindId, PUZZLE_CATALOG } from './puzzles/catalog';
 import { WORKSHOP_LIST } from './workshops/list';
@@ -26,12 +16,38 @@ import { DeviceNotice } from './ui/DeviceNotice';
 import { FRIENDS_SECTION, focusMainContent, focusScreenTitle, focusSection, guideLevelSection } from './ui/focus';
 import { LessonSearch } from './ui/LessonSearch';
 import { Glyph } from './ui/Icons';
+import { lazyModule } from './ui/lazyScreen';
 import { LoadBoundary } from './ui/LoadBoundary';
 import { Mascot } from './ui/Mascot';
 
 // La sección Puzzles se baja al entrar: sus tipos (el simulador de Bash, el crucigrama, el laberinto, la carrera, el
 // invernadero) con sus estilos sumaban un 20 % al JavaScript inicial, y no todos los juegan. Con el índice y la
 // pantalla de un puzzle en el mismo pedazo, pasar de uno a otro no vuelve a cargar nada.
+// Las demás pantallas también se bajan aparte (#544): en el JavaScript inicial queda el inicio, la primera que se ve. Con
+// todas dentro, y con ellas el editor Vim, el inicial pesaba unos 320 KB comprimidos. Llegan apenas el navegador queda
+// libre (main.tsx), así que abrir una casi nunca pasa por su «Cargando…».
+const levelPlayer = lazyModule(() => import('./screens/LevelPlayer'));
+const LevelPlayer = levelPlayer.pick('LevelPlayer');
+const ChallengeResume = levelPlayer.pick('ChallengeResume');
+const sessions = lazyModule(() => import('./screens/Sessions'));
+const AheadSession = sessions.pick('AheadSession');
+const DailySession = sessions.pick('DailySession');
+const PlacementSession = sessions.pick('PlacementSession');
+const PracticeSession = sessions.pick('PracticeSession');
+const ReviewSession = sessions.pick('ReviewSession');
+const certification = lazyModule(() => import('./screens/Certification'));
+const CertificateView = certification.pick('CertificateView');
+const Certification = certification.pick('Certification');
+const ExamSession = certification.pick('ExamSession');
+const VerifyCertificate = certification.pick('VerifyCertificate');
+const TrackMap = lazyModule(() => import('./screens/TrackMap')).pick('TrackMap');
+const Guide = lazyModule(() => import('./screens/Guide')).pick('Guide');
+const Reference = lazyModule(() => import('./screens/Reference')).pick('Reference');
+const Profile = lazyModule(() => import('./screens/Profile')).pick('Profile');
+const Ranking = lazyModule(() => import('./screens/Ranking')).pick('Ranking');
+const Dojo = lazyModule(() => import('./screens/Dojo')).pick('Dojo');
+const Assignment = lazyModule(() => import('./screens/Assignment')).pick('Assignment');
+
 const Puzzles = lazy(() => loading(import('./screens/Puzzles')).then((m) => ({ default: m.Puzzles })));
 const PuzzlePlay = lazy(() => loading(import('./screens/PuzzlePlay')).then((m) => ({ default: m.PuzzlePlay })));
 // Los talleres también: su contenido, el editor y el corredor de pruebas llegan al entrar a la sección.
@@ -127,22 +143,14 @@ export function App() {
     document.title = tabTitle(screenTitle(route, tracks), design);
   }, [route, tracks, design]);
 
-  // Al cambiar de pantalla, el foco va a su encabezado (ui/focus.ts), salvo en el inicio; si la ruta pide una sección
-  // (`#perfil-estilo`, `#perfil-tienda`, la guía abierta en un nivel), al título de esa sección, con la sección arriba de
-  // la pantalla.
-  useEffect(() => {
-    if (route.name === 'home') return;
-    const section =
-      route.name === 'profile' ? (route.friendCode ? FRIENDS_SECTION : route.section) : route.name === 'guide' && route.levelId ? guideLevelSection(route.levelId) : undefined;
-    const id = window.requestAnimationFrame(() => (section ? focusSection(section) : focusScreenTitle()));
-    return () => window.cancelAnimationFrame(id);
-  }, [route]);
   return (
     <>
       {!playing && <TopBar active={route.name} here={hrefFor(route)} />}
       {!playing && <DeviceNotice device={device} />}
       {design === 'terminal' && <TerminalPrompt path={terminalPath(screenTitle(route, tracks))} command={playing ? './run' : 'ls -l'} />}
       <LoadBoundary route={hrefFor(route)}>
+      <Suspense fallback={<LoadingSection text="Cargando…" />}>
+      <ScreenFocus route={route} />
       {route.name === 'home' && <Home />}
       {route.name === 'track' && <TrackMap trackId={route.trackId} />}
       {route.name === 'level' && <LevelPlayer trackId={route.trackId} levelId={route.levelId} />}
@@ -179,10 +187,28 @@ export function App() {
       {route.name === 'certificate' && <CertificateView trackId={route.trackId} />}
       {route.name === 'verify' && <VerifyCertificate code={route.code} />}
       {route.name === 'assignment' && <Assignment assignment={route.assignment} />}
+      </Suspense>
       </LoadBoundary>
       {design === 'terminal' && !playing && <TerminalPrompt path={terminalPath(screenTitle(route, tracks))} />}
     </>
   );
+}
+
+/**
+ * Al cambiar de pantalla, el foco va a su encabezado (ui/focus.ts), salvo en el inicio; si la ruta pide una sección
+ * (`#perfil-estilo`, `#perfil-tienda`, la guía abierta en un nivel), al título de esa sección, con la sección arriba de
+ * la pantalla. Va dentro del Suspense de las pantallas: si la pantalla todavía no llegó, el efecto corre cuando llega,
+ * con su encabezado ya dibujado, y no sobre el «Cargando…».
+ */
+function ScreenFocus({ route }: { route: Route }) {
+  useEffect(() => {
+    if (route.name === 'home') return;
+    const section =
+      route.name === 'profile' ? (route.friendCode ? FRIENDS_SECTION : route.section) : route.name === 'guide' && route.levelId ? guideLevelSection(route.levelId) : undefined;
+    const id = window.requestAnimationFrame(() => (section ? focusSection(section) : focusScreenTitle()));
+    return () => window.cancelAnimationFrame(id);
+  }, [route]);
+  return null;
 }
 
 /**
@@ -197,7 +223,7 @@ function TerminalPrompt({ path, command }: { path: string; command?: string }) {
   );
 }
 
-/** Mientras llega una sección que se carga aparte (Puzzles, Talleres), la primera vez que se abre. */
+/** Mientras llega una pantalla o una sección que se carga aparte, la primera vez que se abre. */
 function LoadingSection({ text }: { text: string }) {
   return (
     <main className="page narrow">

@@ -1,52 +1,52 @@
-// El catálogo de los puzzles, sin sus componentes: qué tipos hay, en el orden de la sección, y los puzzles de cada
-// uno (id, título y dificultad, más los datos de su tipo). Lo usan las reglas del juego (core/game.ts, los logros) y
-// la lectura del progreso (core/storage.ts), que no cargan React. Las pantallas usan ./index.ts, que agrega el
-// componente de cada tipo.
+// El catálogo de los puzzles, sin sus componentes ni sus datos: qué tipos hay, en el orden de la sección, y los puzzles
+// de cada uno (id, título y dificultad), de la lista liviana de cada tipo (./<tipo>/list.ts). Los enunciados, los
+// tableros y las soluciones llegan con la sección (#544: con los datos completos, el JavaScript inicial crecía con cada
+// puzzle nuevo). Lo usan las reglas del juego (core/game.ts, los logros) y la lectura del progreso (core/storage.ts),
+// que no cargan React. Las pantallas usan ./index.ts, que agrega los datos y el componente de cada tipo.
 
-import { AUTOMATAS } from './automatas/puzzles';
+import { AUTOMATAS_LIST } from './automatas/list';
 import { KATA_LIST } from './banco/list';
-import { COMPUERTAS } from './compuertas/puzzles';
-import { FABRICA } from './fabrica/puzzles';
-import { GHOST_PUZZLES } from './fantasma/puzzles';
-import { INVERNADERO } from './invernadero/puzzles';
-import { LABERINTOS } from './laberinto/data';
-import { MAQUETAR } from './maquetar/puzzles';
+import { COMPUERTAS_LIST } from './compuertas/list';
+import { FABRICA_LIST } from './fabrica/list';
+import { GHOST_LIST } from './fantasma/list';
+import { INVERNADERO_LIST } from './invernadero/list';
+import { LABERINTO_LIST } from './laberinto/list';
+import { MAQUETAR_LIST } from './maquetar/list';
 import { CASE_LIST } from './misterio/list';
-import { PERMISOS } from './permisos/puzzles';
+import { PERMISOS_LIST } from './permisos/list';
+import { PLANIFICADOR_LIST } from './planificador/list';
 import { RAMAS_LIST } from './ramas/list';
-import { REGEX_PUZZLES } from './regex/puzzles';
-import { PLANIFICADOR } from './planificador/puzzles';
-import { REGISTROS } from './registros/puzzles';
-import { SELECTORES } from './selectores/puzzles';
-import { SUBREDES } from './subredes/puzzles';
+import { REGEX_LIST } from './regex/list';
+import { REGISTROS_LIST } from './registros/list';
+import { SELECTORES_LIST } from './selectores/list';
+import { SUBREDES_LIST } from './subredes/list';
 import { DAY_LIST } from './transmisiones/list';
-import { PUZZLES as TUBERIAS } from './tuberias/puzzles';
+import { TUBERIAS_LIST } from './tuberias/list';
 import type { PuzzleDef, PuzzleKindId } from './types';
 
 /** Los tipos, en el orden en que los muestra la sección. Son parte de la clave del progreso: no se renombran. */
 export const PUZZLE_KIND_IDS: readonly PuzzleKindId[] = ['laberinto', 'regex', 'tuberias', 'ramas', 'fantasma', 'invernadero', 'fabrica', 'banco', 'transmisiones', 'misterio', 'automatas', 'compuertas', 'maquetar', 'permisos', 'selectores', 'subredes', 'planificador', 'registros'];
 
-/** Los puzzles de cada tipo, de fácil a difícil. */
+/** Los puzzles de cada tipo, de fácil a difícil: solo lo que se lista (una prueba exige que calce con sus datos). */
 export const PUZZLE_CATALOG: Readonly<Record<PuzzleKindId, readonly PuzzleDef[]>> = {
-  laberinto: LABERINTOS,
-  regex: REGEX_PUZZLES,
-  tuberias: TUBERIAS,
+  laberinto: LABERINTO_LIST,
+  regex: REGEX_LIST,
+  tuberias: TUBERIAS_LIST,
   ramas: RAMAS_LIST,
-  fantasma: GHOST_PUZZLES,
-  invernadero: INVERNADERO,
-  fabrica: FABRICA,
-  // De las Ramas, el Banco, las Transmisiones y el Misterio SQL, solo lo que se lista (list.ts): su contenido es pesado y llega con la sección.
+  fantasma: GHOST_LIST,
+  invernadero: INVERNADERO_LIST,
+  fabrica: FABRICA_LIST,
   banco: KATA_LIST,
   transmisiones: DAY_LIST,
   misterio: CASE_LIST,
-  automatas: AUTOMATAS,
-  compuertas: COMPUERTAS,
-  maquetar: MAQUETAR,
-  permisos: PERMISOS,
-  selectores: SELECTORES,
-  subredes: SUBREDES,
-  planificador: PLANIFICADOR,
-  registros: REGISTROS,
+  automatas: AUTOMATAS_LIST,
+  compuertas: COMPUERTAS_LIST,
+  maquetar: MAQUETAR_LIST,
+  permisos: PERMISOS_LIST,
+  selectores: SELECTORES_LIST,
+  subredes: SUBREDES_LIST,
+  planificador: PLANIFICADOR_LIST,
+  registros: REGISTROS_LIST,
 };
 
 /**
