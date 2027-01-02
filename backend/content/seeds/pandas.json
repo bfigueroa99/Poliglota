@@ -2412,6 +2412,1565 @@
           ]
         }
       ]
+    },
+    {
+      "id": "remodelar",
+      "title": "Remodelar sin sorpresas",
+      "description": "Pasar de ancha a larga, cambiar una tabla sin tocar otra y operar columnas enteras.",
+      "levels": [
+        {
+          "id": "ancha-y-larga",
+          "title": "Ancha y larga",
+          "lesson": "### La misma tabla, dos formas\n\nEn una tabla **ancha**, cada mes es una columna. En una **larga**, cada medición es una fila:\n\n```python\nimport pandas as pd\n\nnotas = pd.DataFrame({\"alumno\": [\"Ana\", \"Luis\"],\n                      \"mar\": [6.1, 5.0], \"abr\": [6.5, 4.2]})\nlarga = notas.melt(id_vars=\"alumno\", var_name=\"mes\",\n                   value_name=\"nota\")\n```\n\n`melt` deja quietas las columnas de `id_vars` y baja las demás a dos: el nombre que tenían (`var_name`) y su valor (`value_name`). Sin esos nombres, se llaman `variable` y `value`. Si solo quieres bajar algunas, nómbralas en `value_vars`. De 2 alumnos con 2 meses salen 4 filas.\n\n### Y de vuelta\n\n```python\nlarga.pivot(index=\"alumno\", columns=\"mes\", values=\"nota\")\n```\n\n`pivot` solo reacomoda: `alumno` queda en el índice (`reset_index()` la vuelve columna) y cada par de alumno y mes tiene que aparecer una vez. Si uno se repite, no sabe cuál poner y da `ValueError`. `pivot_table` sí resume: junta los repetidos con `aggfunc`, que puede sumarlos (`\"sum\"`), contarlos (`\"count\"`) o quedarse con el mayor (`\"max\"`). Por omisión saca el promedio.\n\n### Cuál usar\n\nLa larga es la que esperan `groupby`, los gráficos y una tabla de una base de datos: una columna por variable. La ancha se lee mejor en un informe.\n\n> `pivot` deja las columnas nuevas en orden alfabético: `abr` antes que `mar`.",
+          "demo": {
+            "kind": "table",
+            "code": "larga = notas.melt(\n  id_vars=\"alumno\",\n  var_name=\"mes\",\n  value_name=\"nota\")\nlarga.pivot(\n  index=\"alumno\",\n  columns=\"mes\",\n  values=\"nota\")",
+            "table": {
+              "name": "notas",
+              "columns": [
+                "alumno",
+                "mar",
+                "abr"
+              ],
+              "rows": [
+                [
+                  "Ana",
+                  "6.1",
+                  "6.5"
+                ],
+                [
+                  "Luis",
+                  "5.0",
+                  "4.2"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "cols": [
+                  1,
+                  2
+                ],
+                "say": "Ancha: un mes por columna."
+              },
+              {
+                "line": 1,
+                "table": {
+                  "name": "larga",
+                  "columns": [
+                    "alumno",
+                    "mes",
+                    "nota"
+                  ],
+                  "rows": [
+                    [
+                      "Ana",
+                      "mar",
+                      "6.1"
+                    ],
+                    [
+                      "Luis",
+                      "mar",
+                      "5.0"
+                    ],
+                    [
+                      "Ana",
+                      "abr",
+                      "6.5"
+                    ],
+                    [
+                      "Luis",
+                      "abr",
+                      "4.2"
+                    ]
+                  ]
+                },
+                "cols": [
+                  1,
+                  2
+                ],
+                "say": "`melt` baja los meses: el nombre va a `mes` y el valor, a `nota`."
+              },
+              {
+                "rows": [
+                  0,
+                  2
+                ],
+                "say": "Ana ocupa dos filas, una por mes: 2 alumnos por 2 meses son 4 filas."
+              },
+              {
+                "line": 5,
+                "table": {
+                  "name": "ancha otra vez",
+                  "columns": [
+                    "alumno",
+                    "abr",
+                    "mar"
+                  ],
+                  "rows": [
+                    [
+                      "Ana",
+                      "6.5",
+                      "6.1"
+                    ],
+                    [
+                      "Luis",
+                      "4.2",
+                      "5.0"
+                    ]
+                  ]
+                },
+                "cols": [
+                  1,
+                  2
+                ],
+                "say": "`pivot` los sube de nuevo, con los meses en orden alfabético."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Tu planilla trae una columna por mes (`ene`, `feb`, `mar`…) y quieres sumar cada mes con `groupby`. ¿Qué haces primero?",
+              "explain": "`groupby` agrupa por los valores de una columna. Con los meses como nombres de columna, primero hay que bajarlos a una columna `mes`.",
+              "options": [
+                "Pasarla a larga con melt",
+                "Pasarla a ancha con pivot",
+                "Ordenarla por mes con sort_values",
+                "Sumar cada fila con sum(axis=1)"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ya es ancha: los meses son columnas, y `groupby` necesita el mes como valor de una columna.",
+                "2": "Ordenar no cambia la forma: los meses siguen siendo columnas.",
+                "3": "Eso suma los meses de cada fila: da un total por tienda, no por mes."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Después de `larga.pivot(index=\"alumno\", columns=\"mes\", values=\"nota\")`, ¿dónde quedó `alumno`?",
+              "explain": "`index` dice qué columna pasa a ser el índice de la tabla ancha. Con `reset_index()` vuelve a ser una columna.",
+              "options": [
+                "En el índice de la tabla",
+                "En una columna más, a la izquierda",
+                "En el nombre de cada columna",
+                "En ninguna parte: pivot la descarta"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Se ve a la izquierda, pero es el índice: `ancha[\"alumno\"]` da `KeyError`.",
+                "2": "Los nombres de las columnas salen de `mes`, la que va en `columns`.",
+                "3": "No la descarta: cada fila de la tabla ancha es un alumno."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Al pasar una tabla a larga con `melt`, ¿qué va en `id_vars`?",
+              "explain": "`id_vars` son las que dicen de quién es cada fila, como `alumno`: se repiten en cada fila nueva. Las demás se bajan.",
+              "options": [
+                "Las columnas que identifican cada fila",
+                "Las columnas con los valores que se bajan",
+                "El nombre de la columna nueva",
+                "La columna por la que se ordena"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Esas son las demás: `melt` las baja solas, o las que nombres en `value_vars`.",
+                "2": "Ese nombre va en `var_name` o en `value_name`.",
+                "3": "`melt` no ordena la tabla."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para pasar `ventas` a larga, con `tienda` fija y los meses en una columna `mes`.",
+              "explain": "`melt` deja fija `tienda` y baja las demás columnas.",
+              "code": "ventas.___(id_vars=\"tienda\", var_name=\"mes\")",
+              "answers": [
+                "melt"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que, al pasar `ventas` a larga, la columna de los valores se llame `monto` y no `value`.",
+              "explain": "`var_name` nombra la columna de los nombres; `value_name`, la de los valores.",
+              "code": "ventas.melt(id_vars=\"tienda\", var_name=\"mes\", ___=\"monto\")",
+              "answers": [
+                "value_name"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que quedar una fila por tienda y mes, con `tienda`, `mes` y `monto`. Sale sin `tienda`, con la palabra `tienda` en `mes` y los nombres de las tiendas en `monto`. Los datos y el `print` no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "Sin `id_vars`, `melt` baja **todas** las columnas, también `tienda`: sus valores van a parar a `monto`, mezclados con los números. Con `id_vars=\"tienda\"`, queda fija.",
+              "code": [
+                "import pandas as pd",
+                "ventas = pd.DataFrame({\"tienda\": [\"Centro\", \"Puerto\"], \"ene\": [120, 80], \"feb\": [95, 110]})",
+                "ventas[\"tienda\"] = ventas[\"tienda\"].str.strip()",
+                "larga = ventas.melt(var_name=\"mes\", value_name=\"monto\")",
+                "print(larga)"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Los datos están bien y no cambian.",
+                "2": "Quita los espacios de los nombres de las tiendas: no toca la forma de la tabla."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada método con lo que hace.",
+              "explain": "`pivot` y `pivot_table` suben valores a columnas; la diferencia está en los pares repetidos: uno da error y el otro los resume.",
+              "pairs": [
+                [
+                  "`melt`",
+                  "baja columnas a filas"
+                ],
+                [
+                  "`pivot`",
+                  "sube valores a columnas; con un par repetido, da error"
+                ],
+                [
+                  "`pivot_table`",
+                  "sube valores a columnas y resume los repetidos"
+                ],
+                [
+                  "`reset_index`",
+                  "devuelve el índice a una columna"
+                ]
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "`larga` tiene `tienda`, `mes` y `monto`, con un solo monto por tienda y mes. Escribe la expresión que la pasa a ancha: una fila por tienda y una columna por mes.",
+              "explain": "`index` da las filas, `columns` las columnas y `values` lo que va en cada casilla. Como no hay pares repetidos, `pivot` basta.",
+              "answers": [
+                "larga.pivot(index=\"tienda\", columns=\"mes\", values=\"monto\")",
+                "larga.pivot(index=\"tienda\", values=\"monto\", columns=\"mes\")",
+                "larga.pivot(columns=\"mes\", index=\"tienda\", values=\"monto\")",
+                "larga.pivot(columns=\"mes\", values=\"monto\", index=\"tienda\")",
+                "larga.pivot(values=\"monto\", index=\"tienda\", columns=\"mes\")",
+                "larga.pivot(values=\"monto\", columns=\"mes\", index=\"tienda\")",
+                "larga.pivot(index='tienda', columns='mes', values='monto')",
+                "larga.pivot(index='tienda', values='monto', columns='mes')",
+                "larga.pivot(columns='mes', index='tienda', values='monto')",
+                "larga.pivot(columns='mes', values='monto', index='tienda')",
+                "larga.pivot(values='monto', index='tienda', columns='mes')",
+                "larga.pivot(values='monto', columns='mes', index='tienda')",
+                "pd.pivot(larga, index=\"tienda\", columns=\"mes\", values=\"monto\")",
+                "pd.pivot(larga, index=\"tienda\", values=\"monto\", columns=\"mes\")",
+                "pd.pivot(larga, columns=\"mes\", index=\"tienda\", values=\"monto\")",
+                "pd.pivot(larga, columns=\"mes\", values=\"monto\", index=\"tienda\")",
+                "pd.pivot(larga, values=\"monto\", index=\"tienda\", columns=\"mes\")",
+                "pd.pivot(larga, values=\"monto\", columns=\"mes\", index=\"tienda\")",
+                "pd.pivot(larga, index='tienda', columns='mes', values='monto')",
+                "pd.pivot(larga, index='tienda', values='monto', columns='mes')",
+                "pd.pivot(larga, columns='mes', index='tienda', values='monto')",
+                "pd.pivot(larga, columns='mes', values='monto', index='tienda')",
+                "pd.pivot(larga, values='monto', index='tienda', columns='mes')",
+                "pd.pivot(larga, values='monto', columns='mes', index='tienda')",
+                "larga.pivot_table(index=\"tienda\", columns=\"mes\", values=\"monto\")",
+                "larga.pivot_table(index=\"tienda\", values=\"monto\", columns=\"mes\")",
+                "larga.pivot_table(columns=\"mes\", index=\"tienda\", values=\"monto\")",
+                "larga.pivot_table(columns=\"mes\", values=\"monto\", index=\"tienda\")",
+                "larga.pivot_table(values=\"monto\", index=\"tienda\", columns=\"mes\")",
+                "larga.pivot_table(values=\"monto\", columns=\"mes\", index=\"tienda\")",
+                "larga.pivot_table(index='tienda', columns='mes', values='monto')",
+                "larga.pivot_table(index='tienda', values='monto', columns='mes')",
+                "larga.pivot_table(columns='mes', index='tienda', values='monto')",
+                "larga.pivot_table(columns='mes', values='monto', index='tienda')",
+                "larga.pivot_table(values='monto', index='tienda', columns='mes')",
+                "larga.pivot_table(values='monto', columns='mes', index='tienda')",
+                "larga.set_index([\"tienda\", \"mes\"])[\"monto\"].unstack()",
+                "larga.set_index(['tienda', 'mes'])['monto'].unstack()",
+                "larga.groupby([\"tienda\", \"mes\"])[\"monto\"].sum().unstack()",
+                "larga.groupby(['tienda', 'mes'])['monto'].sum().unstack()",
+                "ancha = larga.pivot(index=\"tienda\", columns=\"mes\", values=\"monto\")",
+                "ancha = larga.pivot(index=\"tienda\", values=\"monto\", columns=\"mes\")",
+                "ancha = larga.pivot(columns=\"mes\", index=\"tienda\", values=\"monto\")",
+                "ancha = larga.pivot(columns=\"mes\", values=\"monto\", index=\"tienda\")",
+                "ancha = larga.pivot(values=\"monto\", index=\"tienda\", columns=\"mes\")",
+                "ancha = larga.pivot(values=\"monto\", columns=\"mes\", index=\"tienda\")",
+                "ancha = larga.pivot(index='tienda', columns='mes', values='monto')",
+                "ancha = larga.pivot(index='tienda', values='monto', columns='mes')",
+                "ancha = larga.pivot(columns='mes', index='tienda', values='monto')",
+                "ancha = larga.pivot(columns='mes', values='monto', index='tienda')",
+                "ancha = larga.pivot(values='monto', index='tienda', columns='mes')",
+                "ancha = larga.pivot(values='monto', columns='mes', index='tienda')",
+                "ancha = pd.pivot(larga, index=\"tienda\", columns=\"mes\", values=\"monto\")",
+                "ancha = pd.pivot(larga, index=\"tienda\", values=\"monto\", columns=\"mes\")",
+                "ancha = pd.pivot(larga, columns=\"mes\", index=\"tienda\", values=\"monto\")",
+                "ancha = pd.pivot(larga, columns=\"mes\", values=\"monto\", index=\"tienda\")",
+                "ancha = pd.pivot(larga, values=\"monto\", index=\"tienda\", columns=\"mes\")",
+                "ancha = pd.pivot(larga, values=\"monto\", columns=\"mes\", index=\"tienda\")",
+                "ancha = pd.pivot(larga, index='tienda', columns='mes', values='monto')",
+                "ancha = pd.pivot(larga, index='tienda', values='monto', columns='mes')",
+                "ancha = pd.pivot(larga, columns='mes', index='tienda', values='monto')",
+                "ancha = pd.pivot(larga, columns='mes', values='monto', index='tienda')",
+                "ancha = pd.pivot(larga, values='monto', index='tienda', columns='mes')",
+                "ancha = pd.pivot(larga, values='monto', columns='mes', index='tienda')",
+                "ancha = larga.pivot_table(index=\"tienda\", columns=\"mes\", values=\"monto\")",
+                "ancha = larga.pivot_table(index=\"tienda\", values=\"monto\", columns=\"mes\")",
+                "ancha = larga.pivot_table(columns=\"mes\", index=\"tienda\", values=\"monto\")",
+                "ancha = larga.pivot_table(columns=\"mes\", values=\"monto\", index=\"tienda\")",
+                "ancha = larga.pivot_table(values=\"monto\", index=\"tienda\", columns=\"mes\")",
+                "ancha = larga.pivot_table(values=\"monto\", columns=\"mes\", index=\"tienda\")",
+                "ancha = larga.pivot_table(index='tienda', columns='mes', values='monto')",
+                "ancha = larga.pivot_table(index='tienda', values='monto', columns='mes')",
+                "ancha = larga.pivot_table(columns='mes', index='tienda', values='monto')",
+                "ancha = larga.pivot_table(columns='mes', values='monto', index='tienda')",
+                "ancha = larga.pivot_table(values='monto', index='tienda', columns='mes')",
+                "ancha = larga.pivot_table(values='monto', columns='mes', index='tienda')",
+                "ancha = larga.set_index([\"tienda\", \"mes\"])[\"monto\"].unstack()",
+                "ancha = larga.set_index(['tienda', 'mes'])['monto'].unstack()",
+                "ancha = larga.groupby([\"tienda\", \"mes\"])[\"monto\"].sum().unstack()",
+                "ancha = larga.groupby(['tienda', 'mes'])['monto'].sum().unstack()"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "`ventas` tiene `tienda`, `ene`, `feb` y `mar`. Completa para bajar solo `ene` y `feb`, y dejar fuera `mar`.",
+              "explain": "Sin `value_vars`, `melt` baja todas las columnas que no están en `id_vars`.",
+              "code": "ventas.melt(id_vars=\"tienda\", ___=[\"ene\", \"feb\"])",
+              "answers": [
+                "value_vars"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "`notas` tiene 30 filas, una por alumno: la columna `alumno` y una por cada uno de los 4 trimestres. ¿Cuántas filas da `notas.melt(id_vars=\"alumno\")`?",
+              "explain": "Cada alumno queda con una fila por trimestre: 30 × 4 = 120.",
+              "answers": [
+                "120"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Centro vendió dos veces en enero, y la tabla ancha tiene que mostrar la suma. Se cae con `ValueError: Index contains duplicate entries, cannot reshape`. Los datos y el `print` no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "`pivot` solo reacomoda: con dos montos para Centro en enero, no sabe cuál poner. `pivot_table` con `aggfunc=\"sum\"` los suma.",
+              "code": [
+                "import pandas as pd",
+                "larga = pd.DataFrame({\"tienda\": [\"Centro\", \"Centro\", \"Puerto\"], \"mes\": [\"ENE\", \"ene\", \"ene\"], \"monto\": [120, 30, 80]})",
+                "larga[\"mes\"] = larga[\"mes\"].str.lower()",
+                "ancha = larga.pivot(index=\"tienda\", columns=\"mes\", values=\"monto\")",
+                "print(ancha)"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Los datos no cambian: las dos ventas de Centro son de verdad.",
+                "2": "Deja `ENE` y `ene` escritos igual, como el mismo mes."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `110`, lo que vendió Puerto en febrero en total, y se cae con `ValueError: Index contains duplicate entries, cannot reshape`. Arréglalo sin cambiar los datos ni el `print`.",
+              "explain": "Puerto tiene dos montos en febrero. `pivot_table` junta los repetidos, y `aggfunc=\"sum\"` dice que los sume: sin él, sacaría el promedio, `55.0`.",
+              "code": [
+                "import pandas as pd",
+                "larga = pd.DataFrame({\"tienda\": [\"Centro\", \"Puerto\", \"Puerto\"], \"mes\": [\"feb\", \"feb\", \"feb\"], \"monto\": [95, 60, 50]})",
+                "ancha = larga.pivot(index=\"tienda\", columns=\"mes\", values=\"monto\")",
+                "print(ancha.loc[\"Puerto\", \"feb\"])"
+              ],
+              "answer": 2,
+              "answers": [
+                "ancha = larga.pivot_table(index=\"tienda\", columns=\"mes\", values=\"monto\", aggfunc=\"sum\")",
+                "ancha = larga.pivot_table(index=\"tienda\", columns=\"mes\", aggfunc=\"sum\", values=\"monto\")",
+                "ancha = larga.pivot_table(index=\"tienda\", values=\"monto\", columns=\"mes\", aggfunc=\"sum\")",
+                "ancha = larga.pivot_table(index=\"tienda\", values=\"monto\", aggfunc=\"sum\", columns=\"mes\")",
+                "ancha = larga.pivot_table(index=\"tienda\", aggfunc=\"sum\", columns=\"mes\", values=\"monto\")",
+                "ancha = larga.pivot_table(index=\"tienda\", aggfunc=\"sum\", values=\"monto\", columns=\"mes\")",
+                "ancha = larga.pivot_table(columns=\"mes\", index=\"tienda\", values=\"monto\", aggfunc=\"sum\")",
+                "ancha = larga.pivot_table(columns=\"mes\", index=\"tienda\", aggfunc=\"sum\", values=\"monto\")",
+                "ancha = larga.pivot_table(columns=\"mes\", values=\"monto\", index=\"tienda\", aggfunc=\"sum\")",
+                "ancha = larga.pivot_table(columns=\"mes\", values=\"monto\", aggfunc=\"sum\", index=\"tienda\")",
+                "ancha = larga.pivot_table(columns=\"mes\", aggfunc=\"sum\", index=\"tienda\", values=\"monto\")",
+                "ancha = larga.pivot_table(columns=\"mes\", aggfunc=\"sum\", values=\"monto\", index=\"tienda\")",
+                "ancha = larga.pivot_table(values=\"monto\", index=\"tienda\", columns=\"mes\", aggfunc=\"sum\")",
+                "ancha = larga.pivot_table(values=\"monto\", index=\"tienda\", aggfunc=\"sum\", columns=\"mes\")",
+                "ancha = larga.pivot_table(values=\"monto\", columns=\"mes\", index=\"tienda\", aggfunc=\"sum\")",
+                "ancha = larga.pivot_table(values=\"monto\", columns=\"mes\", aggfunc=\"sum\", index=\"tienda\")",
+                "ancha = larga.pivot_table(values=\"monto\", aggfunc=\"sum\", index=\"tienda\", columns=\"mes\")",
+                "ancha = larga.pivot_table(values=\"monto\", aggfunc=\"sum\", columns=\"mes\", index=\"tienda\")",
+                "ancha = larga.pivot_table(aggfunc=\"sum\", index=\"tienda\", columns=\"mes\", values=\"monto\")",
+                "ancha = larga.pivot_table(aggfunc=\"sum\", index=\"tienda\", values=\"monto\", columns=\"mes\")",
+                "ancha = larga.pivot_table(aggfunc=\"sum\", columns=\"mes\", index=\"tienda\", values=\"monto\")",
+                "ancha = larga.pivot_table(aggfunc=\"sum\", columns=\"mes\", values=\"monto\", index=\"tienda\")",
+                "ancha = larga.pivot_table(aggfunc=\"sum\", values=\"monto\", index=\"tienda\", columns=\"mes\")",
+                "ancha = larga.pivot_table(aggfunc=\"sum\", values=\"monto\", columns=\"mes\", index=\"tienda\")",
+                "ancha = larga.pivot_table(index='tienda', columns='mes', values='monto', aggfunc='sum')",
+                "ancha = larga.pivot_table(index='tienda', columns='mes', aggfunc='sum', values='monto')",
+                "ancha = larga.pivot_table(index='tienda', values='monto', columns='mes', aggfunc='sum')",
+                "ancha = larga.pivot_table(index='tienda', values='monto', aggfunc='sum', columns='mes')",
+                "ancha = larga.pivot_table(index='tienda', aggfunc='sum', columns='mes', values='monto')",
+                "ancha = larga.pivot_table(index='tienda', aggfunc='sum', values='monto', columns='mes')",
+                "ancha = larga.pivot_table(columns='mes', index='tienda', values='monto', aggfunc='sum')",
+                "ancha = larga.pivot_table(columns='mes', index='tienda', aggfunc='sum', values='monto')",
+                "ancha = larga.pivot_table(columns='mes', values='monto', index='tienda', aggfunc='sum')",
+                "ancha = larga.pivot_table(columns='mes', values='monto', aggfunc='sum', index='tienda')",
+                "ancha = larga.pivot_table(columns='mes', aggfunc='sum', index='tienda', values='monto')",
+                "ancha = larga.pivot_table(columns='mes', aggfunc='sum', values='monto', index='tienda')",
+                "ancha = larga.pivot_table(values='monto', index='tienda', columns='mes', aggfunc='sum')",
+                "ancha = larga.pivot_table(values='monto', index='tienda', aggfunc='sum', columns='mes')",
+                "ancha = larga.pivot_table(values='monto', columns='mes', index='tienda', aggfunc='sum')",
+                "ancha = larga.pivot_table(values='monto', columns='mes', aggfunc='sum', index='tienda')",
+                "ancha = larga.pivot_table(values='monto', aggfunc='sum', index='tienda', columns='mes')",
+                "ancha = larga.pivot_table(values='monto', aggfunc='sum', columns='mes', index='tienda')",
+                "ancha = larga.pivot_table(aggfunc='sum', index='tienda', columns='mes', values='monto')",
+                "ancha = larga.pivot_table(aggfunc='sum', index='tienda', values='monto', columns='mes')",
+                "ancha = larga.pivot_table(aggfunc='sum', columns='mes', index='tienda', values='monto')",
+                "ancha = larga.pivot_table(aggfunc='sum', columns='mes', values='monto', index='tienda')",
+                "ancha = larga.pivot_table(aggfunc='sum', values='monto', index='tienda', columns='mes')",
+                "ancha = larga.pivot_table(aggfunc='sum', values='monto', columns='mes', index='tienda')",
+                "ancha = pd.pivot_table(larga, index=\"tienda\", columns=\"mes\", values=\"monto\", aggfunc=\"sum\")",
+                "ancha = pd.pivot_table(larga, index=\"tienda\", columns=\"mes\", aggfunc=\"sum\", values=\"monto\")",
+                "ancha = pd.pivot_table(larga, index=\"tienda\", values=\"monto\", columns=\"mes\", aggfunc=\"sum\")",
+                "ancha = pd.pivot_table(larga, index=\"tienda\", values=\"monto\", aggfunc=\"sum\", columns=\"mes\")",
+                "ancha = pd.pivot_table(larga, index=\"tienda\", aggfunc=\"sum\", columns=\"mes\", values=\"monto\")",
+                "ancha = pd.pivot_table(larga, index=\"tienda\", aggfunc=\"sum\", values=\"monto\", columns=\"mes\")",
+                "ancha = pd.pivot_table(larga, columns=\"mes\", index=\"tienda\", values=\"monto\", aggfunc=\"sum\")",
+                "ancha = pd.pivot_table(larga, columns=\"mes\", index=\"tienda\", aggfunc=\"sum\", values=\"monto\")",
+                "ancha = pd.pivot_table(larga, columns=\"mes\", values=\"monto\", index=\"tienda\", aggfunc=\"sum\")",
+                "ancha = pd.pivot_table(larga, columns=\"mes\", values=\"monto\", aggfunc=\"sum\", index=\"tienda\")",
+                "ancha = pd.pivot_table(larga, columns=\"mes\", aggfunc=\"sum\", index=\"tienda\", values=\"monto\")",
+                "ancha = pd.pivot_table(larga, columns=\"mes\", aggfunc=\"sum\", values=\"monto\", index=\"tienda\")",
+                "ancha = pd.pivot_table(larga, values=\"monto\", index=\"tienda\", columns=\"mes\", aggfunc=\"sum\")",
+                "ancha = pd.pivot_table(larga, values=\"monto\", index=\"tienda\", aggfunc=\"sum\", columns=\"mes\")",
+                "ancha = pd.pivot_table(larga, values=\"monto\", columns=\"mes\", index=\"tienda\", aggfunc=\"sum\")",
+                "ancha = pd.pivot_table(larga, values=\"monto\", columns=\"mes\", aggfunc=\"sum\", index=\"tienda\")",
+                "ancha = pd.pivot_table(larga, values=\"monto\", aggfunc=\"sum\", index=\"tienda\", columns=\"mes\")",
+                "ancha = pd.pivot_table(larga, values=\"monto\", aggfunc=\"sum\", columns=\"mes\", index=\"tienda\")",
+                "ancha = pd.pivot_table(larga, aggfunc=\"sum\", index=\"tienda\", columns=\"mes\", values=\"monto\")",
+                "ancha = pd.pivot_table(larga, aggfunc=\"sum\", index=\"tienda\", values=\"monto\", columns=\"mes\")",
+                "ancha = pd.pivot_table(larga, aggfunc=\"sum\", columns=\"mes\", index=\"tienda\", values=\"monto\")",
+                "ancha = pd.pivot_table(larga, aggfunc=\"sum\", columns=\"mes\", values=\"monto\", index=\"tienda\")",
+                "ancha = pd.pivot_table(larga, aggfunc=\"sum\", values=\"monto\", index=\"tienda\", columns=\"mes\")",
+                "ancha = pd.pivot_table(larga, aggfunc=\"sum\", values=\"monto\", columns=\"mes\", index=\"tienda\")",
+                "ancha = pd.pivot_table(larga, index='tienda', columns='mes', values='monto', aggfunc='sum')",
+                "ancha = pd.pivot_table(larga, index='tienda', columns='mes', aggfunc='sum', values='monto')",
+                "ancha = pd.pivot_table(larga, index='tienda', values='monto', columns='mes', aggfunc='sum')",
+                "ancha = pd.pivot_table(larga, index='tienda', values='monto', aggfunc='sum', columns='mes')",
+                "ancha = pd.pivot_table(larga, index='tienda', aggfunc='sum', columns='mes', values='monto')",
+                "ancha = pd.pivot_table(larga, index='tienda', aggfunc='sum', values='monto', columns='mes')",
+                "ancha = pd.pivot_table(larga, columns='mes', index='tienda', values='monto', aggfunc='sum')",
+                "ancha = pd.pivot_table(larga, columns='mes', index='tienda', aggfunc='sum', values='monto')",
+                "ancha = pd.pivot_table(larga, columns='mes', values='monto', index='tienda', aggfunc='sum')",
+                "ancha = pd.pivot_table(larga, columns='mes', values='monto', aggfunc='sum', index='tienda')",
+                "ancha = pd.pivot_table(larga, columns='mes', aggfunc='sum', index='tienda', values='monto')",
+                "ancha = pd.pivot_table(larga, columns='mes', aggfunc='sum', values='monto', index='tienda')",
+                "ancha = pd.pivot_table(larga, values='monto', index='tienda', columns='mes', aggfunc='sum')",
+                "ancha = pd.pivot_table(larga, values='monto', index='tienda', aggfunc='sum', columns='mes')",
+                "ancha = pd.pivot_table(larga, values='monto', columns='mes', index='tienda', aggfunc='sum')",
+                "ancha = pd.pivot_table(larga, values='monto', columns='mes', aggfunc='sum', index='tienda')",
+                "ancha = pd.pivot_table(larga, values='monto', aggfunc='sum', index='tienda', columns='mes')",
+                "ancha = pd.pivot_table(larga, values='monto', aggfunc='sum', columns='mes', index='tienda')",
+                "ancha = pd.pivot_table(larga, aggfunc='sum', index='tienda', columns='mes', values='monto')",
+                "ancha = pd.pivot_table(larga, aggfunc='sum', index='tienda', values='monto', columns='mes')",
+                "ancha = pd.pivot_table(larga, aggfunc='sum', columns='mes', index='tienda', values='monto')",
+                "ancha = pd.pivot_table(larga, aggfunc='sum', columns='mes', values='monto', index='tienda')",
+                "ancha = pd.pivot_table(larga, aggfunc='sum', values='monto', index='tienda', columns='mes')",
+                "ancha = pd.pivot_table(larga, aggfunc='sum', values='monto', columns='mes', index='tienda')",
+                "ancha = larga.pivot_table(index=\"tienda\", columns=\"mes\", values=\"monto\", aggfunc=sum)",
+                "ancha = larga.pivot_table(index=\"tienda\", columns=\"mes\", aggfunc=sum, values=\"monto\")",
+                "ancha = larga.pivot_table(index=\"tienda\", values=\"monto\", columns=\"mes\", aggfunc=sum)",
+                "ancha = larga.pivot_table(index=\"tienda\", values=\"monto\", aggfunc=sum, columns=\"mes\")",
+                "ancha = larga.pivot_table(index=\"tienda\", aggfunc=sum, columns=\"mes\", values=\"monto\")",
+                "ancha = larga.pivot_table(index=\"tienda\", aggfunc=sum, values=\"monto\", columns=\"mes\")",
+                "ancha = larga.pivot_table(columns=\"mes\", index=\"tienda\", values=\"monto\", aggfunc=sum)",
+                "ancha = larga.pivot_table(columns=\"mes\", index=\"tienda\", aggfunc=sum, values=\"monto\")",
+                "ancha = larga.pivot_table(columns=\"mes\", values=\"monto\", index=\"tienda\", aggfunc=sum)",
+                "ancha = larga.pivot_table(columns=\"mes\", values=\"monto\", aggfunc=sum, index=\"tienda\")",
+                "ancha = larga.pivot_table(columns=\"mes\", aggfunc=sum, index=\"tienda\", values=\"monto\")",
+                "ancha = larga.pivot_table(columns=\"mes\", aggfunc=sum, values=\"monto\", index=\"tienda\")",
+                "ancha = larga.pivot_table(values=\"monto\", index=\"tienda\", columns=\"mes\", aggfunc=sum)",
+                "ancha = larga.pivot_table(values=\"monto\", index=\"tienda\", aggfunc=sum, columns=\"mes\")",
+                "ancha = larga.pivot_table(values=\"monto\", columns=\"mes\", index=\"tienda\", aggfunc=sum)",
+                "ancha = larga.pivot_table(values=\"monto\", columns=\"mes\", aggfunc=sum, index=\"tienda\")",
+                "ancha = larga.pivot_table(values=\"monto\", aggfunc=sum, index=\"tienda\", columns=\"mes\")",
+                "ancha = larga.pivot_table(values=\"monto\", aggfunc=sum, columns=\"mes\", index=\"tienda\")",
+                "ancha = larga.pivot_table(aggfunc=sum, index=\"tienda\", columns=\"mes\", values=\"monto\")",
+                "ancha = larga.pivot_table(aggfunc=sum, index=\"tienda\", values=\"monto\", columns=\"mes\")",
+                "ancha = larga.pivot_table(aggfunc=sum, columns=\"mes\", index=\"tienda\", values=\"monto\")",
+                "ancha = larga.pivot_table(aggfunc=sum, columns=\"mes\", values=\"monto\", index=\"tienda\")",
+                "ancha = larga.pivot_table(aggfunc=sum, values=\"monto\", index=\"tienda\", columns=\"mes\")",
+                "ancha = larga.pivot_table(aggfunc=sum, values=\"monto\", columns=\"mes\", index=\"tienda\")",
+                "ancha = larga.pivot_table(index='tienda', columns='mes', values='monto', aggfunc=sum)",
+                "ancha = larga.pivot_table(index='tienda', columns='mes', aggfunc=sum, values='monto')",
+                "ancha = larga.pivot_table(index='tienda', values='monto', columns='mes', aggfunc=sum)",
+                "ancha = larga.pivot_table(index='tienda', values='monto', aggfunc=sum, columns='mes')",
+                "ancha = larga.pivot_table(index='tienda', aggfunc=sum, columns='mes', values='monto')",
+                "ancha = larga.pivot_table(index='tienda', aggfunc=sum, values='monto', columns='mes')",
+                "ancha = larga.pivot_table(columns='mes', index='tienda', values='monto', aggfunc=sum)",
+                "ancha = larga.pivot_table(columns='mes', index='tienda', aggfunc=sum, values='monto')",
+                "ancha = larga.pivot_table(columns='mes', values='monto', index='tienda', aggfunc=sum)",
+                "ancha = larga.pivot_table(columns='mes', values='monto', aggfunc=sum, index='tienda')",
+                "ancha = larga.pivot_table(columns='mes', aggfunc=sum, index='tienda', values='monto')",
+                "ancha = larga.pivot_table(columns='mes', aggfunc=sum, values='monto', index='tienda')",
+                "ancha = larga.pivot_table(values='monto', index='tienda', columns='mes', aggfunc=sum)",
+                "ancha = larga.pivot_table(values='monto', index='tienda', aggfunc=sum, columns='mes')",
+                "ancha = larga.pivot_table(values='monto', columns='mes', index='tienda', aggfunc=sum)",
+                "ancha = larga.pivot_table(values='monto', columns='mes', aggfunc=sum, index='tienda')",
+                "ancha = larga.pivot_table(values='monto', aggfunc=sum, index='tienda', columns='mes')",
+                "ancha = larga.pivot_table(values='monto', aggfunc=sum, columns='mes', index='tienda')",
+                "ancha = larga.pivot_table(aggfunc=sum, index='tienda', columns='mes', values='monto')",
+                "ancha = larga.pivot_table(aggfunc=sum, index='tienda', values='monto', columns='mes')",
+                "ancha = larga.pivot_table(aggfunc=sum, columns='mes', index='tienda', values='monto')",
+                "ancha = larga.pivot_table(aggfunc=sum, columns='mes', values='monto', index='tienda')",
+                "ancha = larga.pivot_table(aggfunc=sum, values='monto', index='tienda', columns='mes')",
+                "ancha = larga.pivot_table(aggfunc=sum, values='monto', columns='mes', index='tienda')",
+                "ancha = larga.groupby([\"tienda\", \"mes\"])[\"monto\"].sum().unstack()",
+                "ancha = larga.groupby(['tienda', 'mes'])['monto'].sum().unstack()",
+                "ancha = larga.groupby([\"tienda\", \"mes\"])[\"monto\"].sum().unstack(\"mes\")",
+                "ancha = larga.groupby(['tienda', 'mes'])['monto'].sum().unstack('mes')"
+              ],
+              "lineFeedback": {
+                "1": "Los datos no cambian: las dos ventas de Puerto son de verdad.",
+                "3": "Lee la casilla de Puerto en febrero."
+              }
+            }
+          ]
+        },
+        {
+          "id": "cambiar-sin-sorpresas",
+          "title": "Cambiar sin sorpresas",
+          "lesson": "### Copy-on-Write\n\nDesde **pandas 3.0**, toda tabla o columna que sale de otra se comporta como una copia: cambiarla no cambia la original. Se llama *Copy-on-Write*: comparte los datos hasta que alguien escribe.\n\n```python\nimport pandas as pd\n\nventas = pd.DataFrame({\"producto\": [\"Pan\", \"Queso\", \"Pan\"],\n                       \"precio\": [900, 4500, 900]})\nes_pan = ventas[\"producto\"] == \"Pan\"\npanes = ventas[es_pan]\npanes[\"precio\"] = 950   # ventas no cambia\n```\n\nCon una columna guardada en una variable pasa lo mismo: lo que le hagas se queda en ella hasta que la asignes de vuelta a su columna.\n\n### Dos corchetes seguidos no llegan\n\nElegir y asignar con dos corchetes seguidos es una **asignación encadenada**: el primero entrega un objeto nuevo, y el segundo escribe en ese. En pandas 3 no cambia la original, en ningún orden, y lo normal es que avise con `ChainedAssignmentError`, que no detiene el programa. Igual pasa con un método con `inplace=True` aplicado a una columna sola.\n\nPara cambiar la original, un solo paso sobre ella:\n\n```python\nventas.loc[es_pan, \"precio\"] = 950\nventas[\"precio\"] = ventas[\"precio\"] + 100\n```\n\nPara una tabla nueva con una columna más, `assign`: devuelve otra, que hay que guardar, y no toca la de partida.\n\n```python\ncon_iva = ventas.assign(iva=ventas[\"precio\"] * 0.19)\n```\n\nEn una cadena de métodos, `assign` acepta una función, `lambda t: …`, que recibe la tabla como llega a ese paso.\n\n> En pandas 2.x, algunas de estas formas sí cambiaban la original: por eso el código viejo confunde. Aquí todo es pandas 3.",
+          "demo": {
+            "kind": "table",
+            "code": "panes = ventas[es_pan]\npanes[\"precio\"] = 950\nventas.loc[es_pan,\n  \"precio\"] = 950",
+            "table": {
+              "name": "ventas",
+              "columns": [
+                "producto",
+                "precio"
+              ],
+              "rows": [
+                [
+                  "Pan",
+                  "900"
+                ],
+                [
+                  "Queso",
+                  "4500"
+                ],
+                [
+                  "Pan",
+                  "900"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "rows": [
+                  0,
+                  2
+                ],
+                "say": "`es_pan` marca las filas 0 y 2."
+              },
+              {
+                "line": 1,
+                "table": {
+                  "name": "panes",
+                  "columns": [
+                    "producto",
+                    "precio"
+                  ],
+                  "rows": [
+                    [
+                      "Pan",
+                      "900"
+                    ],
+                    [
+                      "Pan",
+                      "900"
+                    ]
+                  ]
+                },
+                "say": "`panes` sale de `ventas`: en pandas 3 se comporta como una copia."
+              },
+              {
+                "line": 2,
+                "table": {
+                  "name": "panes",
+                  "columns": [
+                    "producto",
+                    "precio"
+                  ],
+                  "rows": [
+                    [
+                      "Pan",
+                      "950"
+                    ],
+                    [
+                      "Pan",
+                      "950"
+                    ]
+                  ]
+                },
+                "cols": [
+                  1
+                ],
+                "say": "El precio cambia en `panes`."
+              },
+              {
+                "table": {
+                  "name": "ventas",
+                  "columns": [
+                    "producto",
+                    "precio"
+                  ],
+                  "rows": [
+                    [
+                      "Pan",
+                      "900"
+                    ],
+                    [
+                      "Queso",
+                      "4500"
+                    ],
+                    [
+                      "Pan",
+                      "900"
+                    ]
+                  ]
+                },
+                "rows": [
+                  0,
+                  2
+                ],
+                "cols": [
+                  1
+                ],
+                "say": "`ventas` sigue con el pan en 900."
+              },
+              {
+                "line": 3,
+                "table": {
+                  "name": "ventas",
+                  "columns": [
+                    "producto",
+                    "precio"
+                  ],
+                  "rows": [
+                    [
+                      "Pan",
+                      "950"
+                    ],
+                    [
+                      "Queso",
+                      "4500"
+                    ],
+                    [
+                      "Pan",
+                      "950"
+                    ]
+                  ]
+                },
+                "rows": [
+                  0,
+                  2
+                ],
+                "cols": [
+                  1
+                ],
+                "say": "Con `loc`, filas y columna en un paso, cambia `ventas`."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "En pandas 3: `caros = stock[stock[\"precio\"] > 1000]` y después `caros[\"precio\"] = 0`. ¿Qué tabla cambia?",
+              "explain": "`caros` sale de `stock` y se comporta como una copia: escribir en ella no toca `stock`, que queda con los precios de antes.",
+              "options": [
+                "Solo caros",
+                "Solo stock",
+                "Las dos",
+                "Ninguna: da un error"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es al revés: la asignación escribe en `caros`, y `stock` queda como estaba.",
+                "2": "En pandas 3, una tabla que sale de otra no comparte sus cambios con ella.",
+                "3": "Es una asignación normal sobre `caros`: corre sin error."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En pandas, ¿qué se llama asignación encadenada?",
+              "explain": "`t[filtro][\"b\"] = 1` escribe en lo que devolvió `t[filtro]`, no en `t`. En pandas 3 nunca llega a `t`.",
+              "options": [
+                "Escribir sobre lo que devolvió otro corchete",
+                "Asignar a varias columnas en una sola línea",
+                "Encadenar métodos, como dropna().sort_values()",
+                "Dar el mismo valor a dos variables a la vez"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`t[[\"a\", \"b\"]] = …` es un solo paso sobre la tabla: funciona.",
+                "2": "Una cadena de métodos devuelve tablas nuevas y no escribe en ninguna: eso está bien.",
+                "3": "`a = b = 0` es de Python y no tiene que ver con pandas."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En pandas 3, `ventas[\"precio\"].fillna(0, inplace=True)` deja los vacíos como estaban. ¿Por qué?",
+              "explain": "`ventas[\"precio\"]` es una columna que salió de la tabla y se comporta como una copia: el relleno se queda en ella, y nadie la guardó. En pandas 2.x esto sí rellenaba `ventas`, con un aviso.",
+              "options": [
+                "Rellenó una columna suelta, no la tabla",
+                "inplace=True solo sirve en columnas de enteros",
+                "fillna no acepta el 0 como valor de relleno",
+                "Con inplace hay que guardar lo que devuelve"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sirve en cualquier columna: el problema es dónde queda el relleno.",
+                "2": "0 es un relleno válido.",
+                "3": "Con `inplace=True`, `fillna` devuelve `None`: no hay nada que guardar."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para dejar `aprobado` en `False` donde la `nota` es menor que 4, en la misma tabla `alumnos`.",
+              "explain": "Filas y columna en un solo paso, sobre la tabla misma: así el cambio queda en `alumnos`.",
+              "code": "alumnos.___[alumnos[\"nota\"] < 4, \"aprobado\"] = False",
+              "answers": [
+                "loc"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `iva` se calcule sobre la tabla que llega a ese paso de la cadena, ya sin los vacíos.",
+              "explain": "Con una función, `assign` le pasa la tabla como quedó después de `dropna()`; `t` es ese nombre.",
+              "code": "limpia = ventas.dropna().assign(iva=___ t: t[\"precio\"] * 0.19)",
+              "answers": [
+                "lambda"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Lo vencido tiene que quedar con `stock` 0, así que debería imprimir `30`, e imprime `50`. Los datos y el `print` no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "`bodega.loc[bodega[\"vencido\"]]` ya entrega otra tabla, y `[\"stock\"] = 0` escribe en esa: son dos pasos. En un solo `loc`, con filas y columna, el cambio queda en `bodega`.",
+              "code": [
+                "import pandas as pd",
+                "bodega = pd.DataFrame({\"producto\": [\"leche\", \"Pan\", \"Yogur\"], \"vencido\": [True, False, True], \"stock\": [12, 30, 8]})",
+                "bodega[\"producto\"] = bodega[\"producto\"].str.capitalize()",
+                "bodega.loc[bodega[\"vencido\"]][\"stock\"] = 0",
+                "print(bodega[\"stock\"].sum())"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Los datos están bien y no cambian.",
+                "2": "Escribe todos los productos con mayúscula inicial: no toca el `stock`."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada línea con lo que le pasa a `t` en pandas 3.",
+              "explain": "Las dos que no cambian `t` se parecen: la encadenada intenta escribir, no llega y avisa; `assign` ni lo intenta, porque arma otra tabla.",
+              "pairs": [
+                [
+                  "`t.loc[t[\"a\"] > 0, \"b\"] = 1`",
+                  "cambia en algunas filas"
+                ],
+                [
+                  "`t[t[\"a\"] > 0][\"b\"] = 1`",
+                  "no cambia, y sale un aviso"
+                ],
+                [
+                  "`u = t.assign(b=1)`",
+                  "no cambia, y no sale aviso"
+                ],
+                [
+                  "`t[\"b\"] = t[\"b\"] * 2`",
+                  "cambia en todas las filas"
+                ]
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "`ventas` tiene las columnas `producto` y `precio`. Después de `ventas.assign(envio=500)`, sin guardar lo que devuelve, ¿cuántas columnas tiene `ventas`?",
+              "explain": "`assign` arma otra tabla, con tres columnas, y `ventas` queda como estaba. Para quedarte con la nueva, `ventas = ventas.assign(envio=500)`.",
+              "answers": [
+                "2",
+                "dos"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "En pandas 3: `s = t[\"precio\"]` y después `s.iloc[0] = 0`. Si `t[\"precio\"]` empezaba en `900`, ¿en qué número empieza ahora?",
+              "explain": "`s` salió de `t` y se comporta como una copia: el 0 queda en `s`. En pandas 2.x, `s` compartía los datos y `t` también cambiaba.",
+              "answers": [
+                "900"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "En pandas 3, `s = ventas[\"precio\"]` y después `s.iloc[0] = 1000` cambió solo `s`. Escribe la línea que pasa lo que tiene `s` a la columna `precio` de `ventas`.",
+              "explain": "Se asigna `s` de vuelta a su columna: ese es el paso que escribe en `ventas`.",
+              "answers": [
+                "ventas[\"precio\"] = s",
+                "ventas['precio'] = s",
+                "ventas = ventas.assign(precio=s)",
+                "ventas.loc[:, \"precio\"] = s",
+                "ventas.loc[:, 'precio'] = s"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir `0`, porque ya no quedan vacíos en `descuento`, y en pandas 3 imprime `1`. Los datos y el `print` no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "`pedidos[\"descuento\"]` es una columna suelta, y en pandas 3 se comporta como copia: `inplace=True` la rellena a ella y no a `pedidos`. En pandas 2.x sí llegaba a la tabla.",
+              "code": [
+                "import pandas as pd",
+                "pedidos = pd.DataFrame({\"pedido\": [3, 1, 2], \"descuento\": [500, None, 0]})",
+                "pedidos = pedidos.sort_values(\"pedido\")",
+                "pedidos[\"descuento\"].fillna(0, inplace=True)",
+                "print(pedidos[\"descuento\"].isna().sum())"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Los datos están bien: el vacío es el que hay que rellenar.",
+                "2": "Ordena los pedidos por número y guarda el resultado."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `60.0`, el promedio de `humedad`, en el vacío de la sala B, y en pandas 3 imprime `nan`. Arréglalo sin cambiar los datos ni el `print`.",
+              "explain": "Aquí `fillna` sí escribe, con `inplace=True`, pero en la columna suelta, que en pandas 3 es una copia: no es el caso de un resultado que nadie guardó. El relleno tiene que llegar a `lecturas`: se guarda sobre la columna, se le pide a la tabla entera con `{\"humedad\": …}` o se escribe con `loc` en las filas vacías.",
+              "code": [
+                "import pandas as pd",
+                "lecturas = pd.DataFrame({\"sala\": [\"A\", \"B\", \"C\"], \"humedad\": [55.0, None, 65.0]})",
+                "lecturas[\"humedad\"].fillna(lecturas[\"humedad\"].mean(), inplace=True)",
+                "print(lecturas.loc[1, \"humedad\"])"
+              ],
+              "answer": 2,
+              "answers": [
+                "lecturas[\"humedad\"] = lecturas[\"humedad\"].fillna(lecturas[\"humedad\"].mean())",
+                "lecturas['humedad'] = lecturas['humedad'].fillna(lecturas['humedad'].mean())",
+                "lecturas.fillna({\"humedad\": lecturas[\"humedad\"].mean()}, inplace=True)",
+                "lecturas.fillna({'humedad': lecturas['humedad'].mean()}, inplace=True)",
+                "lecturas = lecturas.fillna({\"humedad\": lecturas[\"humedad\"].mean()})",
+                "lecturas = lecturas.fillna({'humedad': lecturas['humedad'].mean()})",
+                "lecturas.loc[lecturas[\"humedad\"].isna(), \"humedad\"] = lecturas[\"humedad\"].mean()",
+                "lecturas.loc[lecturas['humedad'].isna(), 'humedad'] = lecturas['humedad'].mean()"
+              ],
+              "lineFeedback": {
+                "1": "Los datos están bien: el vacío es el que hay que rellenar.",
+                "3": "Lee la humedad de la sala B."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "La puerta de la nave se abre solo con todas las compuertas cerradas. En pandas 3, ¿qué va en el hueco?",
+              "explain": "En pandas 3, `abierta` salió de `compuertas` y se comporta como una copia: `abierta[:]` y `abierta.iloc[1]` la cambian a ella y no a la tabla (en pandas 2.x sí llegaban a `compuertas`). `assign` arma otra tabla que nadie guarda. Asignar la columna sobre `compuertas` escribe en la tabla.",
+              "hint": "En pandas 3, ¿`abierta` comparte sus cambios con `compuertas`?",
+              "scene": "esclusa",
+              "code": "import pandas as pd\n\ncompuertas = pd.DataFrame({\"compuerta\": [\"interior\", \"exterior\"], \"abierta\": [False, True]})\nabierta = compuertas[\"abierta\"]\n___\nesclusa.abrir_nave(compuertas)  # solo con todo cerrado",
+              "options": [
+                "compuertas[\"abierta\"] = False",
+                "abierta[:] = False",
+                "abierta.iloc[1] = False",
+                "compuertas.assign(abierta=False)"
+              ],
+              "answer": 0,
+              "outputs": [
+                "abierta = [False, False] → todo cerrado: se abre la nave",
+                "abierta cambió sola → la tabla sigue con [False, True]: la exterior queda abierta",
+                "abierta cambió sola → la tabla sigue con [False, True]: la exterior queda abierta",
+                "assign armó otra tabla, sin guardar → la exterior queda abierta"
+              ],
+              "feedback": {
+                "1": "`abierta` se comporta como copia: los `False` quedan en ella y `compuertas` no cambia.",
+                "2": "Cambia la segunda fila de `abierta`, no la de `compuertas`: en pandas 3 ya no comparten datos.",
+                "3": "`assign` devuelve una tabla nueva y no cambia `compuertas`; aquí nadie la guarda."
+              }
+            }
+          ]
+        },
+        {
+          "id": "vectorizar",
+          "title": "Vectorizar",
+          "lesson": "### Una cuenta para toda la columna\n\nUn `for` por las filas, o un `apply` con `axis=1` (sin él, `apply` recibe columnas, no filas), llama a Python una vez por fila. Una operación entre columnas enteras hace la cuenta de una vez, en código compilado:\n\n```python\nimport numpy as np\nimport pandas as pd\n\nenvios = pd.DataFrame({\"region\": [\"norte\", \"sur\", \"norte\"],\n                       \"kilos\": [3, 12, 7], \"tarifa\": [900, 450, 1200]})\nenvios[\"costo\"] = envios[\"kilos\"] * envios[\"tarifa\"]\n```\n\nCon un millón de filas, suele ser cientos o miles de veces más rápido; cuánto, depende de la máquina y de la cuenta.\n\n### Elegir y traducir\n\n```python\nenvios[\"tipo\"] = np.where(envios[\"kilos\"] >= 10,\n                          \"pesado\", \"liviano\")\nenvios[\"zona\"] = envios[\"region\"].map({\"norte\": \"N\", \"sur\": \"S\"})\n```\n\nLo que no está en el diccionario de `map` queda como `NaN`. Si prefieres que quede como estaba, usa `replace`.\n\n### Texto\n\n`.str` aplica un método de texto a toda la columna: `envios[\"region\"].str.title()` da `Norte`, `Sur`… `.str.split(\"-\")` parte cada texto en una lista, y `.str[0]` toma el primer trozo de cada una.\n\nUna columna con pocos textos distintos, repetidos miles de veces, ocupa mucho menos como `category`: guarda cada texto una vez y un número chico por fila. El tipo se cambia con `astype`, y el resultado se asigna sobre la misma columna para que quede en la tabla. `memory_usage(deep=True)` dice cuánto ocupa de verdad, contando cada texto.\n\n> `apply` sigue sirviendo cuando no hay una operación de columnas que haga lo mismo. Búscala primero.",
+          "demo": {
+            "kind": "table",
+            "code": "(envios[\"kilos\"]\n * envios[\"tarifa\"])\nnp.where(\n  envios[\"kilos\"] >= 10,\n  \"pesado\", \"liviano\")\nenvios[\"region\"].map(\n  {\"norte\": \"N\",\n   \"sur\": \"S\"})",
+            "table": {
+              "name": "envios",
+              "columns": [
+                "region",
+                "kilos",
+                "tarifa"
+              ],
+              "rows": [
+                [
+                  "norte",
+                  "3",
+                  "900"
+                ],
+                [
+                  "sur",
+                  "12",
+                  "450"
+                ],
+                [
+                  "norte",
+                  "7",
+                  "1200"
+                ]
+              ]
+            },
+            "steps": [
+              {
+                "cols": [
+                  1,
+                  2
+                ],
+                "say": "Tres envíos: los kilos y la tarifa de cada uno."
+              },
+              {
+                "line": 1,
+                "table": {
+                  "name": "envios",
+                  "columns": [
+                    "region",
+                    "kilos",
+                    "tarifa",
+                    "costo"
+                  ],
+                  "rows": [
+                    [
+                      "norte",
+                      "3",
+                      "900",
+                      "2700"
+                    ],
+                    [
+                      "sur",
+                      "12",
+                      "450",
+                      "5400"
+                    ],
+                    [
+                      "norte",
+                      "7",
+                      "1200",
+                      "8400"
+                    ]
+                  ]
+                },
+                "cols": [
+                  3
+                ],
+                "say": "Una multiplicación entre columnas da el costo de las tres filas de una vez."
+              },
+              {
+                "line": 3,
+                "table": {
+                  "name": "envios",
+                  "columns": [
+                    "region",
+                    "kilos",
+                    "costo",
+                    "tipo"
+                  ],
+                  "rows": [
+                    [
+                      "norte",
+                      "3",
+                      "2700",
+                      "liviano"
+                    ],
+                    [
+                      "sur",
+                      "12",
+                      "5400",
+                      "pesado"
+                    ],
+                    [
+                      "norte",
+                      "7",
+                      "8400",
+                      "liviano"
+                    ]
+                  ]
+                },
+                "rows": [
+                  1
+                ],
+                "cols": [
+                  3
+                ],
+                "say": "`np.where` pone `pesado` donde los kilos llegan a 10, y `liviano` en las demás."
+              },
+              {
+                "line": 6,
+                "table": {
+                  "name": "envios",
+                  "columns": [
+                    "region",
+                    "tipo",
+                    "zona"
+                  ],
+                  "rows": [
+                    [
+                      "norte",
+                      "liviano",
+                      "N"
+                    ],
+                    [
+                      "sur",
+                      "pesado",
+                      "S"
+                    ],
+                    [
+                      "norte",
+                      "liviano",
+                      "N"
+                    ]
+                  ]
+                },
+                "cols": [
+                  2
+                ],
+                "say": "`map` busca cada región en el diccionario."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "`pedidos.apply(lambda f: f[\"cantidad\"] * f[\"precio\"], axis=1)` da el total bien, pero con un millón de filas tarda segundos. ¿Qué haces?",
+              "explain": "`pedidos[\"cantidad\"] * pedidos[\"precio\"]` multiplica las columnas de una vez, sin volver a Python en cada fila.",
+              "options": [
+                "Multiplicar las dos columnas enteras",
+                "Cambiar apply por un for con iterrows",
+                "Pasar axis=0 en lugar de axis=1",
+                "Convertir las columnas a category"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`iterrows` también pasa por Python fila por fila, y suele ser más lento que `apply`.",
+                "2": "Con `axis=0`, la función recibe columnas, y `f[\"cantidad\"]` busca una fila con ese nombre: da `KeyError`.",
+                "3": "`category` ahorra memoria en texto repetido; no acelera una multiplicación."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Qué da `s.map({\"norte\": \"N\", \"sur\": \"S\"})` para un valor `\"este\"`?",
+              "explain": "`map` pone `NaN` donde el diccionario no tiene la clave. Así es fácil encontrar lo que faltó traducir: `isna()`.",
+              "options": [
+                "Un NaN",
+                "El mismo este",
+                "Un KeyError",
+                "Una cadena vacía"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso haría `replace`; `map` deja `NaN` lo que no encuentra.",
+                "2": "`map` no se detiene por una clave que falta.",
+                "3": "No hay un texto por omisión: queda vacío de verdad, como `NaN`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La columna `region` tiene un millón de filas y solo tres textos distintos. ¿Qué la hace ocupar menos memoria?",
+              "explain": "Como `category`, cada texto se guarda una vez y cada fila lleva solo un número chico que apunta a él.",
+              "options": [
+                "astype(\"category\")",
+                "astype(\"string\")",
+                "str.strip()",
+                "sort_values(\"region\")"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Sigue guardando un texto por fila.",
+                "2": "Quita espacios, pero cada fila sigue con su texto.",
+                "3": "Ordenar no achica nada."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la expresión que da `\"caro\"` en las filas de `productos` cuyo `precio` pasa de 5000, y `\"barato\"` en las demás, sin un `for`.",
+              "explain": "`np.where(condición, si_es, si_no)` elige fila por fila entre los dos valores, de una vez.",
+              "answers": [
+                "np.where(productos[\"precio\"] > 5000, \"caro\", \"barato\")",
+                "np.where(productos['precio'] > 5000, 'caro', 'barato')",
+                "np.where(productos.precio > 5000, \"caro\", \"barato\")",
+                "np.where(productos.precio > 5000, 'caro', 'barato')",
+                "np.where(productos[\"precio\"] <= 5000, \"barato\", \"caro\")",
+                "np.where(productos['precio'] <= 5000, 'barato', 'caro')"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la línea que deja como `category` la columna `ciudad` de `clientes`, en la misma tabla.",
+              "explain": "`astype` devuelve la columna con el tipo nuevo; asignarla sobre `clientes[\"ciudad\"]` la deja en la tabla.",
+              "answers": [
+                "clientes[\"ciudad\"] = clientes[\"ciudad\"].astype(\"category\")",
+                "clientes['ciudad'] = clientes['ciudad'].astype('category')",
+                "clientes[\"ciudad\"] = clientes.ciudad.astype(\"category\")",
+                "clientes['ciudad'] = clientes.ciudad.astype('category')",
+                "clientes = clientes.astype({\"ciudad\": \"category\"})",
+                "clientes = clientes.astype({'ciudad': 'category'})"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir `['N', 'este', 'S']`: lo que no está en `zonas` queda como estaba. Imprime `['N', nan, 'S']`. Los datos, el diccionario y el `print` no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "`map` pone `NaN` donde no encuentra la clave. `replace` cambia lo que está en el diccionario y deja lo demás como estaba.",
+              "code": [
+                "import pandas as pd",
+                "pedidos = pd.DataFrame({\"region\": [\"Norte\", \"este\", \"SUR\"]})",
+                "pedidos[\"region\"] = pedidos[\"region\"].str.lower()",
+                "zonas = {\"norte\": \"N\", \"sur\": \"S\"}",
+                "pedidos[\"zona\"] = pedidos[\"region\"].map(zonas)",
+                "print(pedidos[\"zona\"].tolist())"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Los datos están bien y no cambian.",
+                "2": "Deja las regiones en minúsculas, como las claves de `zonas`."
+              }
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada expresión con lo que hace.",
+              "explain": "`map` y `replace` traducen con el mismo diccionario; la diferencia es lo que no encuentran: `NaN` o el valor de antes.",
+              "pairs": [
+                [
+                  "`np.where(c, \"sí\", \"no\")`",
+                  "elige entre dos valores"
+                ],
+                [
+                  "`s.map(d)`",
+                  "traduce, y lo que falta queda NaN"
+                ],
+                [
+                  "`s.replace(d)`",
+                  "traduce, y lo que falta queda igual"
+                ],
+                [
+                  "`s.astype(\"category\")`",
+                  "guarda cada texto una sola vez"
+                ]
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que `memory_usage` cuente también lo que ocupa cada texto de `region`.",
+              "explain": "Sin `deep=True`, en una columna de texto pandas puede contar solo los punteros, no los textos, y la cuenta sale corta.",
+              "code": "envios[\"region\"].memory_usage(___=True)",
+              "answers": [
+                "deep"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para pasar a mayúsculas toda la columna `ciudad`, sin un `for`.",
+              "explain": "`.str` da los métodos de texto para la columna entera: `upper` se aplica a cada valor.",
+              "code": "clientes[\"ciudad\"].___.upper()",
+              "answers": [
+                "str"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para quedarte con lo que va antes de la `@` en cada `email`, sin un `for`.",
+              "explain": "`.str.split(\"@\")` parte cada correo en dos trozos, y `.str[0]` toma el primero de cada uno.",
+              "code": "clientes[\"email\"].str.___(\"@\").str[0]",
+              "answers": [
+                "split"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir `[5.6, 5.36]`, el 40 % del control más el 60 % del examen, y se cae con `KeyError: 'control'`. Los datos y el `print` no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "Sin `axis=1`, `apply` le pasa a la función cada **columna**, y `f[\"control\"]` busca una fila con ese nombre. Mejor aún, sin `apply`: el 40 % de una columna más el 60 % de la otra, en una sola cuenta.",
+              "code": [
+                "import pandas as pd",
+                "notas = pd.DataFrame({\"control\": [5.04, 6.21], \"examen\": [6.0, 4.8]})",
+                "notas = notas.round(1)",
+                "notas[\"final\"] = notas.apply(lambda f: 0.4 * f[\"control\"] + 0.6 * f[\"examen\"])",
+                "print(notas[\"final\"].round(2).tolist())"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Los datos están bien y no cambian.",
+                "2": "Redondea las notas a un decimal, como se anotan."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `[2700, 5400]` y se cae con `KeyError: 'unidades'`. Arréglalo con una operación entre columnas, sin `apply`, y sin tocar el `print`.",
+              "explain": "Las dos columnas se multiplican de una vez, fila con fila, y el resultado se guarda en `total`.",
+              "code": [
+                "import pandas as pd",
+                "compras = pd.DataFrame({\"unidades\": [3, 12], \"valor\": [900, 450]})",
+                "compras[\"total\"] = compras.apply(lambda f: f[\"unidades\"] * f[\"valor\"])",
+                "print(compras[\"total\"].tolist())"
+              ],
+              "answer": 2,
+              "answers": [
+                "compras[\"total\"] = compras[\"unidades\"] * compras[\"valor\"]",
+                "compras['total'] = compras['unidades'] * compras['valor']",
+                "compras[\"total\"] = compras[\"valor\"] * compras[\"unidades\"]",
+                "compras['total'] = compras['valor'] * compras['unidades']",
+                "compras[\"total\"] = compras[\"unidades\"].mul(compras[\"valor\"])",
+                "compras['total'] = compras['unidades'].mul(compras['valor'])",
+                "compras[\"total\"] = compras[\"valor\"].mul(compras[\"unidades\"])",
+                "compras['total'] = compras['valor'].mul(compras['unidades'])",
+                "compras[\"total\"] = compras.unidades * compras.valor",
+                "compras['total'] = compras.unidades * compras.valor",
+                "compras[\"total\"] = compras.valor * compras.unidades",
+                "compras['total'] = compras.valor * compras.unidades",
+                "compras[\"total\"] = compras.unidades.mul(compras.valor)",
+                "compras['total'] = compras.unidades.mul(compras.valor)",
+                "compras[\"total\"] = compras.valor.mul(compras.unidades)",
+                "compras['total'] = compras.valor.mul(compras.unidades)",
+                "compras = compras.assign(total=compras[\"unidades\"] * compras[\"valor\"])",
+                "compras = compras.assign(total=compras['unidades'] * compras['valor'])"
+              ],
+              "lineFeedback": {
+                "1": "Los datos están bien y no cambian.",
+                "3": "Muestra la columna `total` como lista."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-remodelar",
+          "title": "Jefe: Remodelar sin sorpresas",
+          "lesson": "### Repaso\n\n- `melt` baja columnas a filas; `pivot` las sube, y `pivot_table` resume los pares repetidos con `aggfunc`, que por omisión promedia.\n- En pandas 3, lo que sale de otra tabla se comporta como copia: la original se cambia con `loc`, filas y columna en un paso, y una tabla nueva se arma con `assign`.\n- Una operación de columnas en vez de un `for` o un `apply` por fila: `np.where` elige, `map` traduce y `category` ahorra memoria.\n\n```python\nimport numpy as np\nimport pandas as pd\n\nresumen = (\n    ventas.melt(id_vars=\"tienda\", var_name=\"mes\",\n                value_name=\"monto\")\n    .assign(alto=lambda t: np.where(t[\"monto\"] > 100,\n                                    \"sí\", \"no\"))\n    .pivot_table(index=\"tienda\", columns=\"alto\",\n                 values=\"monto\", aggfunc=\"count\",\n                 fill_value=0)\n)\n```\n\nCada paso devuelve una tabla nueva, y ninguno cambia `ventas`: el resultado cuenta, por tienda, cuántos meses pasó de 100 y cuántos no.\n\n> Antes de remodelar, haz la cuenta: filas por columnas bajadas tiene que ser el largo de la tabla larga.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "melt ↓  pivot ↑",
+                "x": 0,
+                "y": 0.0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "pivot_table(aggfunc=\"sum\")",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "t.loc[filtro, \"col\"] = valor",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "np.where · map · category",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "De ancha a larga y de vuelta."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "Los pares repetidos se resumen; sin `aggfunc`, se promedian."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "En pandas 3, la original se cambia en un solo paso."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "Columnas enteras, sin un `for` por fila."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Tienes una tabla larga de notas (`alumno`, `mes`, `nota`), con una nota por alumno y mes, y el informe pide una columna por mes. ¿Qué usas?",
+              "explain": "`pivot(index=\"alumno\", columns=\"mes\", values=\"nota\")` sube los meses a columnas.",
+              "options": [
+                "pivot",
+                "melt",
+                "concat",
+                "merge"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`melt` hace lo contrario: baja columnas a filas.",
+                "2": "`concat` apila tablas; no cambia su forma.",
+                "3": "`merge` cruza dos tablas por una clave."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "En pandas 3, ¿qué le hace a `t` la línea `t[\"nota\"][t[\"nota\"] < 1] = 1`?",
+              "explain": "Es una asignación encadenada: `t[\"nota\"]` entrega una columna que se comporta como copia, y el 1 se escribe en ella. Se arregla con `t.loc[t[\"nota\"] < 1, \"nota\"] = 1`.",
+              "options": [
+                "La deja igual, con un aviso",
+                "Sube a 1 las notas menores que 1",
+                "Se detiene con un error",
+                "Borra las notas menores"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Así funcionaba en pandas 2.x; en pandas 3, la columna que sale de `t` se comporta como copia.",
+                "2": "`ChainedAssignmentError` es un aviso: el programa sigue.",
+                "3": "Asignar nunca borra filas."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un `for` con `iterrows` calcula el IVA de 2 millones de filas y tarda mucho más que el resto del programa. ¿Qué lo acelera más?",
+              "explain": "`t[\"precio\"] * 0.19` hace la cuenta de todas las filas sin volver a Python en cada una.",
+              "options": [
+                "Operar la columna entera",
+                "Cambiar iterrows por itertuples",
+                "Pasar el precio a category",
+                "Ordenar antes por precio"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "`itertuples` es más rápido que `iterrows`, pero sigue yendo fila por fila en Python.",
+                "2": "`category` es para texto repetido y no acelera una multiplicación.",
+                "3": "El orden no cambia cuántas veces se vuelve a Python."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para pasar `clima` a larga: una fila por ciudad y mes, con la columna de los valores llamada `lluvia`.",
+              "explain": "`value_name` nombra la columna de los valores; sin él, se llama `value`.",
+              "code": "clima.melt(id_vars=\"ciudad\", var_name=\"mes\", value_name=___)",
+              "answers": [
+                "\"lluvia\"",
+                "'lluvia'"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para dejar el `estado` en `\"listo\"` solo en las filas donde la columna `pagado` es verdadera, en `pedidos` misma.",
+              "explain": "La columna de verdaderos y falsos elige las filas, y `\"estado\"` la columna, en un solo `loc`.",
+              "code": "pedidos.loc[___, \"estado\"] = \"listo\"",
+              "answers": [
+                "pedidos[\"pagado\"]",
+                "pedidos['pagado']",
+                "pedidos.pagado"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir `150`, lo que vendió Centro en enero en total, e imprime `75.0`. Los datos y el `print` no cambian. ¿Qué línea hay que cambiar?",
+              "explain": "Sin `aggfunc`, `pivot_table` saca el **promedio** de los repetidos: (120 + 30) / 2 = 75. Con `aggfunc=\"sum\"`, los suma.",
+              "code": [
+                "import pandas as pd",
+                "larga = pd.DataFrame({\"tienda\": [\"Centro\", \"Centro\", \"Puerto\", \"Puerto\"], \"mes\": [\"ene\", \"ene\", \"ene\", \"ene\"], \"monto\": [120, 30, 80, 0]})",
+                "larga = larga[larga[\"monto\"] > 0]",
+                "ancha = larga.pivot_table(index=\"tienda\", columns=\"mes\", values=\"monto\")",
+                "print(ancha.loc[\"Centro\", \"ene\"])"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Los datos están bien y no cambian.",
+                "2": "Saca las filas sin venta: Centro no tiene ninguna."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `20`, las personas que pasaron por la sala A el lunes en total, e imprime `10.0`. Arréglalo sin cambiar los datos ni el `print`.",
+              "explain": "La sala A tiene dos conteos el lunes, 12 y 8. `aggfunc=\"mean\"` los promedia; `\"sum\"` los suma.",
+              "code": [
+                "import pandas as pd",
+                "visitas = pd.DataFrame({\"sala\": [\"A\", \"A\", \"B\"], \"dia\": [\"lun\", \"lun\", \"lun\"], \"personas\": [12, 8, 5]})",
+                "cuadro = visitas.pivot_table(index=\"sala\", columns=\"dia\", values=\"personas\", aggfunc=\"mean\")",
+                "print(cuadro.loc[\"A\", \"lun\"])"
+              ],
+              "answer": 2,
+              "answers": [
+                "cuadro = visitas.pivot_table(index=\"sala\", columns=\"dia\", values=\"personas\", aggfunc=\"sum\")",
+                "cuadro = visitas.pivot_table(index=\"sala\", columns=\"dia\", aggfunc=\"sum\", values=\"personas\")",
+                "cuadro = visitas.pivot_table(index=\"sala\", values=\"personas\", columns=\"dia\", aggfunc=\"sum\")",
+                "cuadro = visitas.pivot_table(index=\"sala\", values=\"personas\", aggfunc=\"sum\", columns=\"dia\")",
+                "cuadro = visitas.pivot_table(index=\"sala\", aggfunc=\"sum\", columns=\"dia\", values=\"personas\")",
+                "cuadro = visitas.pivot_table(index=\"sala\", aggfunc=\"sum\", values=\"personas\", columns=\"dia\")",
+                "cuadro = visitas.pivot_table(columns=\"dia\", index=\"sala\", values=\"personas\", aggfunc=\"sum\")",
+                "cuadro = visitas.pivot_table(columns=\"dia\", index=\"sala\", aggfunc=\"sum\", values=\"personas\")",
+                "cuadro = visitas.pivot_table(columns=\"dia\", values=\"personas\", index=\"sala\", aggfunc=\"sum\")",
+                "cuadro = visitas.pivot_table(columns=\"dia\", values=\"personas\", aggfunc=\"sum\", index=\"sala\")",
+                "cuadro = visitas.pivot_table(columns=\"dia\", aggfunc=\"sum\", index=\"sala\", values=\"personas\")",
+                "cuadro = visitas.pivot_table(columns=\"dia\", aggfunc=\"sum\", values=\"personas\", index=\"sala\")",
+                "cuadro = visitas.pivot_table(values=\"personas\", index=\"sala\", columns=\"dia\", aggfunc=\"sum\")",
+                "cuadro = visitas.pivot_table(values=\"personas\", index=\"sala\", aggfunc=\"sum\", columns=\"dia\")",
+                "cuadro = visitas.pivot_table(values=\"personas\", columns=\"dia\", index=\"sala\", aggfunc=\"sum\")",
+                "cuadro = visitas.pivot_table(values=\"personas\", columns=\"dia\", aggfunc=\"sum\", index=\"sala\")",
+                "cuadro = visitas.pivot_table(values=\"personas\", aggfunc=\"sum\", index=\"sala\", columns=\"dia\")",
+                "cuadro = visitas.pivot_table(values=\"personas\", aggfunc=\"sum\", columns=\"dia\", index=\"sala\")",
+                "cuadro = visitas.pivot_table(aggfunc=\"sum\", index=\"sala\", columns=\"dia\", values=\"personas\")",
+                "cuadro = visitas.pivot_table(aggfunc=\"sum\", index=\"sala\", values=\"personas\", columns=\"dia\")",
+                "cuadro = visitas.pivot_table(aggfunc=\"sum\", columns=\"dia\", index=\"sala\", values=\"personas\")",
+                "cuadro = visitas.pivot_table(aggfunc=\"sum\", columns=\"dia\", values=\"personas\", index=\"sala\")",
+                "cuadro = visitas.pivot_table(aggfunc=\"sum\", values=\"personas\", index=\"sala\", columns=\"dia\")",
+                "cuadro = visitas.pivot_table(aggfunc=\"sum\", values=\"personas\", columns=\"dia\", index=\"sala\")",
+                "cuadro = visitas.pivot_table(index='sala', columns='dia', values='personas', aggfunc='sum')",
+                "cuadro = visitas.pivot_table(index='sala', columns='dia', aggfunc='sum', values='personas')",
+                "cuadro = visitas.pivot_table(index='sala', values='personas', columns='dia', aggfunc='sum')",
+                "cuadro = visitas.pivot_table(index='sala', values='personas', aggfunc='sum', columns='dia')",
+                "cuadro = visitas.pivot_table(index='sala', aggfunc='sum', columns='dia', values='personas')",
+                "cuadro = visitas.pivot_table(index='sala', aggfunc='sum', values='personas', columns='dia')",
+                "cuadro = visitas.pivot_table(columns='dia', index='sala', values='personas', aggfunc='sum')",
+                "cuadro = visitas.pivot_table(columns='dia', index='sala', aggfunc='sum', values='personas')",
+                "cuadro = visitas.pivot_table(columns='dia', values='personas', index='sala', aggfunc='sum')",
+                "cuadro = visitas.pivot_table(columns='dia', values='personas', aggfunc='sum', index='sala')",
+                "cuadro = visitas.pivot_table(columns='dia', aggfunc='sum', index='sala', values='personas')",
+                "cuadro = visitas.pivot_table(columns='dia', aggfunc='sum', values='personas', index='sala')",
+                "cuadro = visitas.pivot_table(values='personas', index='sala', columns='dia', aggfunc='sum')",
+                "cuadro = visitas.pivot_table(values='personas', index='sala', aggfunc='sum', columns='dia')",
+                "cuadro = visitas.pivot_table(values='personas', columns='dia', index='sala', aggfunc='sum')",
+                "cuadro = visitas.pivot_table(values='personas', columns='dia', aggfunc='sum', index='sala')",
+                "cuadro = visitas.pivot_table(values='personas', aggfunc='sum', index='sala', columns='dia')",
+                "cuadro = visitas.pivot_table(values='personas', aggfunc='sum', columns='dia', index='sala')",
+                "cuadro = visitas.pivot_table(aggfunc='sum', index='sala', columns='dia', values='personas')",
+                "cuadro = visitas.pivot_table(aggfunc='sum', index='sala', values='personas', columns='dia')",
+                "cuadro = visitas.pivot_table(aggfunc='sum', columns='dia', index='sala', values='personas')",
+                "cuadro = visitas.pivot_table(aggfunc='sum', columns='dia', values='personas', index='sala')",
+                "cuadro = visitas.pivot_table(aggfunc='sum', values='personas', index='sala', columns='dia')",
+                "cuadro = visitas.pivot_table(aggfunc='sum', values='personas', columns='dia', index='sala')",
+                "cuadro = visitas.pivot_table(index=\"sala\", columns=\"dia\", values=\"personas\", aggfunc=sum)",
+                "cuadro = visitas.pivot_table(index=\"sala\", columns=\"dia\", aggfunc=sum, values=\"personas\")",
+                "cuadro = visitas.pivot_table(index=\"sala\", values=\"personas\", columns=\"dia\", aggfunc=sum)",
+                "cuadro = visitas.pivot_table(index=\"sala\", values=\"personas\", aggfunc=sum, columns=\"dia\")",
+                "cuadro = visitas.pivot_table(index=\"sala\", aggfunc=sum, columns=\"dia\", values=\"personas\")",
+                "cuadro = visitas.pivot_table(index=\"sala\", aggfunc=sum, values=\"personas\", columns=\"dia\")",
+                "cuadro = visitas.pivot_table(columns=\"dia\", index=\"sala\", values=\"personas\", aggfunc=sum)",
+                "cuadro = visitas.pivot_table(columns=\"dia\", index=\"sala\", aggfunc=sum, values=\"personas\")",
+                "cuadro = visitas.pivot_table(columns=\"dia\", values=\"personas\", index=\"sala\", aggfunc=sum)",
+                "cuadro = visitas.pivot_table(columns=\"dia\", values=\"personas\", aggfunc=sum, index=\"sala\")",
+                "cuadro = visitas.pivot_table(columns=\"dia\", aggfunc=sum, index=\"sala\", values=\"personas\")",
+                "cuadro = visitas.pivot_table(columns=\"dia\", aggfunc=sum, values=\"personas\", index=\"sala\")",
+                "cuadro = visitas.pivot_table(values=\"personas\", index=\"sala\", columns=\"dia\", aggfunc=sum)",
+                "cuadro = visitas.pivot_table(values=\"personas\", index=\"sala\", aggfunc=sum, columns=\"dia\")",
+                "cuadro = visitas.pivot_table(values=\"personas\", columns=\"dia\", index=\"sala\", aggfunc=sum)",
+                "cuadro = visitas.pivot_table(values=\"personas\", columns=\"dia\", aggfunc=sum, index=\"sala\")",
+                "cuadro = visitas.pivot_table(values=\"personas\", aggfunc=sum, index=\"sala\", columns=\"dia\")",
+                "cuadro = visitas.pivot_table(values=\"personas\", aggfunc=sum, columns=\"dia\", index=\"sala\")",
+                "cuadro = visitas.pivot_table(aggfunc=sum, index=\"sala\", columns=\"dia\", values=\"personas\")",
+                "cuadro = visitas.pivot_table(aggfunc=sum, index=\"sala\", values=\"personas\", columns=\"dia\")",
+                "cuadro = visitas.pivot_table(aggfunc=sum, columns=\"dia\", index=\"sala\", values=\"personas\")",
+                "cuadro = visitas.pivot_table(aggfunc=sum, columns=\"dia\", values=\"personas\", index=\"sala\")",
+                "cuadro = visitas.pivot_table(aggfunc=sum, values=\"personas\", index=\"sala\", columns=\"dia\")",
+                "cuadro = visitas.pivot_table(aggfunc=sum, values=\"personas\", columns=\"dia\", index=\"sala\")",
+                "cuadro = visitas.pivot_table(index='sala', columns='dia', values='personas', aggfunc=sum)",
+                "cuadro = visitas.pivot_table(index='sala', columns='dia', aggfunc=sum, values='personas')",
+                "cuadro = visitas.pivot_table(index='sala', values='personas', columns='dia', aggfunc=sum)",
+                "cuadro = visitas.pivot_table(index='sala', values='personas', aggfunc=sum, columns='dia')",
+                "cuadro = visitas.pivot_table(index='sala', aggfunc=sum, columns='dia', values='personas')",
+                "cuadro = visitas.pivot_table(index='sala', aggfunc=sum, values='personas', columns='dia')",
+                "cuadro = visitas.pivot_table(columns='dia', index='sala', values='personas', aggfunc=sum)",
+                "cuadro = visitas.pivot_table(columns='dia', index='sala', aggfunc=sum, values='personas')",
+                "cuadro = visitas.pivot_table(columns='dia', values='personas', index='sala', aggfunc=sum)",
+                "cuadro = visitas.pivot_table(columns='dia', values='personas', aggfunc=sum, index='sala')",
+                "cuadro = visitas.pivot_table(columns='dia', aggfunc=sum, index='sala', values='personas')",
+                "cuadro = visitas.pivot_table(columns='dia', aggfunc=sum, values='personas', index='sala')",
+                "cuadro = visitas.pivot_table(values='personas', index='sala', columns='dia', aggfunc=sum)",
+                "cuadro = visitas.pivot_table(values='personas', index='sala', aggfunc=sum, columns='dia')",
+                "cuadro = visitas.pivot_table(values='personas', columns='dia', index='sala', aggfunc=sum)",
+                "cuadro = visitas.pivot_table(values='personas', columns='dia', aggfunc=sum, index='sala')",
+                "cuadro = visitas.pivot_table(values='personas', aggfunc=sum, index='sala', columns='dia')",
+                "cuadro = visitas.pivot_table(values='personas', aggfunc=sum, columns='dia', index='sala')",
+                "cuadro = visitas.pivot_table(aggfunc=sum, index='sala', columns='dia', values='personas')",
+                "cuadro = visitas.pivot_table(aggfunc=sum, index='sala', values='personas', columns='dia')",
+                "cuadro = visitas.pivot_table(aggfunc=sum, columns='dia', index='sala', values='personas')",
+                "cuadro = visitas.pivot_table(aggfunc=sum, columns='dia', values='personas', index='sala')",
+                "cuadro = visitas.pivot_table(aggfunc=sum, values='personas', index='sala', columns='dia')",
+                "cuadro = visitas.pivot_table(aggfunc=sum, values='personas', columns='dia', index='sala')",
+                "cuadro = visitas.groupby([\"sala\", \"dia\"])[\"personas\"].sum().unstack()",
+                "cuadro = visitas.groupby(['sala', 'dia'])['personas'].sum().unstack()"
+              ],
+              "lineFeedback": {
+                "1": "Los datos no cambian: los dos conteos de la sala A son de verdad.",
+                "3": "Lee la casilla de la sala A el lunes."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena: de la planilla ancha `ventas`, con una columna por mes, al total de cada mes.",
+              "explain": "Primero se lee, después se baja a larga para tener el mes en una columna, y recién ahí se agrupa por mes.",
+              "lines": [
+                "import pandas as pd",
+                "ventas = pd.read_csv(\"ventas.csv\")",
+                "larga = ventas.melt(id_vars=\"tienda\", var_name=\"mes\", value_name=\"monto\")",
+                "por_mes = larga.groupby(\"mes\")[\"monto\"].sum()",
+                "print(por_mes)"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada situación con lo que la resuelve.",
+              "explain": "`loc` y `assign` se confunden: `loc` escribe en la tabla que ya tienes; `assign` te da otra.",
+              "pairs": [
+                [
+                  "un mes por columna, y hay que agrupar por mes",
+                  "`melt`"
+                ],
+                [
+                  "cambiar solo algunas filas de la tabla que ya tienes",
+                  "`loc`"
+                ],
+                [
+                  "otra tabla igual, más una columna",
+                  "`assign`"
+                ],
+                [
+                  "uno de dos valores según una condición",
+                  "`np.where`"
+                ],
+                [
+                  "millones de filas con tres textos distintos",
+                  "`astype(\"category\")`"
+                ]
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "En pandas 3: `s = t[\"stock\"]` y después `s[:] = 0`. Si `t[\"stock\"].sum()` daba `40`, ¿cuánto da ahora?",
+              "explain": "`s` salió de `t` y se comporta como una copia: los ceros quedan en `s`. En pandas 2.x daba `0`, porque `s` compartía los datos con `t`.",
+              "answers": [
+                "40"
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }
