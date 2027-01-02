@@ -5207,3 +5207,29 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Skills: iteracion; de turno, accessibility (sirvió poco): de SC 3.3.3 salió que cada feedback diga qué falló y hacia dónde ir. Saltadas: make-interfaces-feel-better (no cambia ninguna pantalla) y typescript-patterns (sin TypeScript).
 - Issues: Refs #492
 - PR: #509
+
+## Loop 337 · ISSUE · 2027-01-02
+- Qué: tanda 4 de #493. En Matplotlib y scikit-learn, los niveles normales pasan de 7 a 12 ejercicios y los jefes de 8 a 10: 68 nuevos, de producir sobre todo (input, bug, fix y order), después de los que había y sin cambiar ningún id. Doce lecciones suman una línea con lo que piden los nuevos (`figsize` ancho y alto, `axs[fila, columna]`, el gráfico actual, `ax.text`, el orden de `set_ylim` y `set_xlim`, `set_xscale`, `twinx`, `boxplot` con una lista, el formato por la extensión, la verdad primero en las métricas, `StandardScaler`, `SimpleImputer`, los nombres de `make_pipeline`, `n_estimators`), y un explain viejo del jefe de «Contar la verdad» deja de dar la respuesta del fix nuevo. README: 8843 ejercicios y más de 13 000 explicaciones, con #509 integrado.
+- Por qué: el «Siguiente» del Loop 335. El parte daba ISSUE con 9 pedidos y #492 lo tenía la otra corrida (loop/336, par-2). Corrida en paralelo (par-1).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7412`.
+  - Matplotlib 3.11.2 (Agg, guardando a archivo), scikit-learn 1.10.0, pandas 3.1.2, NumPy 2.6.0 y seaborn 0.13.2 en un venv temporal: cada salida, error y respuesta aceptada corrida (`verify.py`: `FALLAS: 0`, sin avisos de deprecación). Entre ellas: `plt.title` después de `subplots(1, 2)` va al de la derecha; `color="colores"` da `ValueError`; `bins="25"` da `'25' is not a valid estimator`; `lunes + martes` dibuja una caja; `set_ylim(120, 0)` invierte el eje; `ax.plot` después de `twinx` sigue en el eje izquierdo; `coef` y `coef_` antes de `fit` dan `AttributeError`; desempacar en otro orden da `Number of labels=5 does not match number of samples=15`; `recall_score` al revés da `0.6666666666666666`; `confusion_matrix` al revés cuenta la falsa alarma; `handle_unknown` por omisión da `Found unknown categories`; `["pieza"]` da `Some column names are not columns of the dataframe`. Dos arreglos en otra línea que también servían quedaron descartados en la consigna (reasignar `d` en el `for`, ya comprobado; `fit(X_ent, X_pru)` no alcanza). Se sacaron `C` de `LogisticRegression` (obsoleto en 1.10) y `notch` por posición en `boxplot` (obsoleto en 3.10).
+  - `reglas.py`: ninguna respuesta ni lado derecho en la lección salvo líneas genéricas de un order y argumentos con nombre; ningún lineFeedback en la línea mala ni en todas las demás; cada fix después de un bug de su idea; ninguna correcta es la más larga; ningún explain da la respuesta de otro ejercicio del nivel.
+  - `npx vitest run src/content/ src/ui/Markdown.content.test.tsx budget search`: 270 pasan. Puerta: `verificar: VERDE (146 s)` y, tras la revisión y con `origin/dev` integrado (#509), `verificar: VERDE (226 s)`, `PUERTA VERDE · sello guardado`. Sin e2e: no cambia ninguna pantalla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), nada bloqueante: todo lo que corre da lo que dice. Encontró:
+  - temas repetidos en un nivel (límites en escalas, color en que-se-entienda, histograma en elegir-el-grafico);
+  - un ejercicio de escalas que la lección ya respondía, con un 2,5 % que era 2,56 %;
+  - dos explains que daban la respuesta de otro ejercicio;
+  - cuatro lineFeedback que apuntaban a la línea mala;
+  - equivalentes que faltaban (`random_state`/`stratify`, `ncols=2`, `plt.rc`, `plt.savefig`, `height=`, `Pipeline`);
+  - antropomorfismo y un bug repetido de clasificación frente a regresión;
+  - cuatro fix sin un bug de su idea antes;
+  - casi copias de la lección y un duplicado de `handle_unknown` en el jefe;
+  - `boxplot` con una lista enseñado recién en la lección siguiente;
+  - el README, que al integrar #509 quedaba en 8775 sin conflicto.
+  Todo arreglado.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, no al primer intento (la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, make-interfaces-feel-better, saltada con sus dos reservas. Saltadas: make-interfaces-feel-better (no cambia ninguna pantalla), typescript-patterns (sin TypeScript) y accessibility (sin pantalla).
+- Issues: Refs #493
+- PR: #510
+- Siguiente: ISSUE (#493): tanda 5, PyTorch, con cada fragmento corrido en torch y sin temas repetidos en un mismo nivel.
