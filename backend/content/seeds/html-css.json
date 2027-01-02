@@ -149,6 +149,70 @@
                 "1": "Un párrafo simple, bien cerrado.",
                 "3": "También está bien."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Justo debajo del `<h1>` va el subtítulo de una sección. ¿Qué etiqueta le toca?",
+              "explain": "Los títulos bajan de a un nivel: después de `<h1>` viene `<h2>`. Quien usa un lector de pantalla recorre la página por esos niveles, y un salto lo hace creer que se perdió una sección.",
+              "options": [
+                "h2",
+                "h3",
+                "h6",
+                "title"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Se salta el `<h2>`: los niveles bajan de a uno.",
+                "2": "`<h6>` es el último nivel, no el que sigue al `<h1>`.",
+                "3": "`<title>` es el nombre de la pestaña y va en `<head>`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la etiqueta que abre cada elemento de la lista.",
+              "explain": "Cada elemento de una lista, con viñetas (`<ul>`) o numerada (`<ol>`), va en un `<li>`.",
+              "code": "<ol>\n  ___Amasar</li>\n  <li>Hornear</li>\n</ol>",
+              "answers": [
+                "<li>"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el atributo que dice en qué codificación está escrita la página.",
+              "explain": "`charset=\"utf-8\"` le dice al navegador cómo leer los bytes del archivo. Sin eso, una `ñ` o una tilde pueden verse como símbolos raros.",
+              "code": "<meta ___=\"utf-8\" />",
+              "answers": [
+                "charset"
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena el `<head>`: ábrelo, pon la codificación, después el título de la pestaña, y ciérralo.",
+              "explain": "La codificación va primero para que el navegador lea bien todo lo que sigue, también las tildes del título.",
+              "lines": [
+                "<head>",
+                "  <meta charset=\"utf-8\" />",
+                "  <title>Panadería Sol</title>",
+                "</head>"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "Solo «hoy» tiene que verse en cursiva, pero la cursiva sigue también en el párrafo de abajo. Arregla la línea.",
+              "explain": "El `<em>` quedó abierto. El navegador cierra el párrafo, pero adivina que la cursiva seguía y la vuelve a abrir en el párrafo siguiente. Cerrarlo antes de `</p>` la deja solo en «hoy».",
+              "code": [
+                "<h1>Ofertas</h1>",
+                "<p>Solo <em>hoy</p>",
+                "<p>Marraqueta a $990</p>"
+              ],
+              "answer": 1,
+              "answers": [
+                "<p>Solo <em>hoy</em></p>"
+              ],
+              "lineFeedback": {
+                "0": "El título se abre y se cierra bien.",
+                "2": "Este párrafo está bien escrito: la cursiva le llega desde arriba."
+              }
             }
           ]
         },
@@ -359,6 +423,70 @@
                   "un correo nuevo"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el atributo que dice qué archivo muestra la imagen.",
+              "explain": "`src` (*source*) es la dirección del archivo. `alt` es el texto que lo reemplaza, y no sirve sin una imagen que reemplazar.",
+              "code": "<img ___=\"/pan.jpg\" alt=\"Pan amasado\" />",
+              "answers": [
+                "src"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que el enlace lleve a la página `/horario` de este mismo sitio, desde cualquier página.",
+              "explain": "Con `/` adelante, la ruta parte de la raíz del sitio y funciona desde cualquier página. Sin la barra, partiría de la carpeta de la página actual.",
+              "code": "<a href=\"___\">Horario</a>",
+              "answers": [
+                "/horario"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el `id` del título, para que `<a href=\"#envios\">` salte a él.",
+              "explain": "`#envios` busca el elemento con `id=\"envios\"`, sin el `#`: el signo es parte del enlace, no del `id`.",
+              "code": "<h2 id=\"___\">Envíos</h2>",
+              "answers": [
+                "envios"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué imagen no le reserva su lugar a la página, y la hace saltar cuando termina de cargar?",
+              "explain": "Sin `width` y `height`, el navegador no sabe cuánto mide la imagen hasta que llega, y entonces empuja hacia abajo el texto que ya estabas leyendo.",
+              "code": [
+                "<img src=\"/logo.svg\" alt=\"Panadería Sol\" width=\"120\" height=\"40\" />",
+                "<img src=\"/pan.jpg\" alt=\"Marraquetas recién horneadas\" />",
+                "<img src=\"/linea.svg\" alt=\"\" width=\"600\" height=\"4\" />"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "Trae su ancho y su alto: su lugar queda reservado.",
+                "2": "Su `alt` vacío está bien para un adorno, y trae sus medidas."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "El logo tiene que anunciarse como «Panadería Sol» en el lector de pantalla. Hoy no tiene texto alternativo, y algunos lectores leen el nombre del archivo. Arregla la línea.",
+              "explain": "`alt` es lo que el lector de pantalla dice en lugar de la imagen. En un logo, es el nombre que muestra: «Panadería Sol».",
+              "code": [
+                "<header>",
+                "  <img src=\"/logo-sol.png\" />",
+                "</header>"
+              ],
+              "answer": 1,
+              "answers": [
+                "<img src=\"/logo-sol.png\" alt=\"Panadería Sol\" />",
+                "<img src=\"/logo-sol.png\" alt=\"Panadería Sol\">",
+                "<img src='/logo-sol.png' alt='Panadería Sol' />",
+                "<img alt=\"Panadería Sol\" src=\"/logo-sol.png\" />",
+                "<img alt=\"Panadería Sol\" src=\"/logo-sol.png\">"
+              ],
+              "lineFeedback": {
+                "0": "`<header>` marca la cabecera: está bien.",
+                "2": "Solo cierra la cabecera."
+              }
             }
           ]
         },
@@ -548,6 +676,71 @@
                 "  <button>Ir</button>",
                 "</form>"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que el formulario no se pueda enviar con este campo vacío.",
+              "explain": "`required` no lleva valor: basta con que esté. Si el campo queda vacío, el navegador no envía y lo señala.",
+              "code": "<input id=\"correo\" name=\"correo\" type=\"email\" ___ />",
+              "answers": [
+                "required"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué valor de `type` pide una dirección con @ y, en el teléfono, abre el teclado de correo?",
+              "explain": "`type=\"email\"` rechaza lo que no parece un correo y muestra un teclado con la @ a mano.",
+              "code": "<input name=\"correo\" type=\"___\" />",
+              "answers": [
+                "email"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el método para que lo buscado quede en la dirección y se pueda compartir.",
+              "explain": "Con `get`, los datos van en la dirección (`/buscar?q=pan`): se pueden guardar y compartir. Sirve para lo que no cambia nada, como una búsqueda.",
+              "code": "<form action=\"/buscar\" method=\"___\">",
+              "answers": [
+                "get"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "El formulario crea un pedido. ¿Qué línea hace que los datos queden a la vista en la dirección de la página?",
+              "explain": "`method=\"get\"` pone los datos en la dirección, donde quedan en el historial y en cualquier enlace que se comparta. Un pedido cambia algo: va con `post`.",
+              "code": [
+                "<form action=\"/pedidos\" method=\"get\">",
+                "  <label for=\"pan\">Pan</label>",
+                "  <input id=\"pan\" name=\"pan\" />",
+                "  <button>Pedir</button>",
+                "</form>"
+              ],
+              "answer": 0,
+              "lineFeedback": {
+                "1": "La etiqueta apunta bien a su campo.",
+                "2": "El campo tiene su `name`: su dato viaja.",
+                "3": "El botón envía, como debe."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tocar el texto «Correo» tiene que enfocar el campo, que se queda con el `id` `correo`. Hoy no pasa nada. Arregla la línea.",
+              "explain": "`for` tiene que ser igual al `id` del campo. Con `for=\"email\"`, la etiqueta apunta a un elemento que no existe.",
+              "code": [
+                "<label for=\"email\">Correo</label>",
+                "<input id=\"correo\" name=\"correo\" type=\"email\" />",
+                "<button>Enviar</button>"
+              ],
+              "answer": 0,
+              "answers": [
+                "<label for=\"correo\">Correo</label>",
+                "<label for='correo'>Correo</label>",
+                "<label for=correo>Correo</label>"
+              ],
+              "lineFeedback": {
+                "1": "Este campo ya tiene el `id` que se pide.",
+                "2": "El botón envía; no tiene que ver con la etiqueta."
+              }
             }
           ]
         },
@@ -762,6 +955,32 @@
                   "el nombre de un campo"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la etiqueta que marca la zona de los enlaces para navegar por el sitio.",
+              "explain": "`<nav>` marca la navegación: un lector de pantalla la anuncia y deja saltar a ella o pasarla de largo.",
+              "code": "<___>\n  <a href=\"/\">Inicio</a>\n  <a href=\"/precios\">Precios</a>\n</nav>",
+              "answers": [
+                "nav"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "¿Qué enlace no se entiende para quien recorre la página solo por sus enlaces?",
+              "explain": "Un lector de pantalla puede leer solo la lista de enlaces, sin el texto de alrededor. «Haz clic aquí» no dice adónde lleva; «Horario» sí.",
+              "code": [
+                "<nav>",
+                "  <a href=\"/precios\">Precios</a>",
+                "  <a href=\"/horario\">Haz clic aquí</a>",
+                "</nav>"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Marca la zona de navegación: está bien.",
+                "1": "«Precios» dice adónde lleva.",
+                "3": "Solo cierra la navegación."
+              }
             }
           ]
         }
@@ -895,6 +1114,79 @@
               ],
               "lineFeedback": {
                 "0": "Le vale al `<b>`, pero la clase le ganaría."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Arriba está `p { color: gray }` y más abajo, `p { color: black }`. ¿De qué color quedan los párrafos?",
+              "explain": "Los dos selectores son iguales de específicos, así que gana el que aparece último: negro.",
+              "options": [
+                "Negro",
+                "Gris",
+                "Gris oscuro: se mezclan",
+                "Sin color: se anulan"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si empatan en especificidad, gana la última, no la primera.",
+                "2": "CSS no mezcla colores: gana una regla entera.",
+                "3": "No se anulan: una de las dos gana."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe el selector del elemento con `id=\"total\"`.",
+              "explain": "`#` elige por `id`, y `.` por clase. Un `id` no se repite en la página, así que `#total` elige un solo elemento.",
+              "code": "___ { font-weight: bold; }",
+              "answers": [
+                "#total"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el selector de un enlace con el mouse encima.",
+              "explain": "`:hover` es una pseudoclase: vale mientras el puntero está sobre el elemento. Va pegada, sin espacio.",
+              "code": "a___ { color: red; }",
+              "answers": [
+                ":hover"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "El título tiene que verse del color de la marca, pero no le llega. ¿Qué línea tiene el error?",
+              "explain": "El nombre de una variable lleva sus dos guiones también al usarla: `var(--marca)`. `var(marca)` no es válido, y el navegador descarta la declaración entera.",
+              "code": [
+                ":root {",
+                "  --marca: #e34f26;",
+                "}",
+                "h1 {",
+                "  color: var(marca);",
+                "}"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "0": "`:root` es el lugar de siempre para las variables.",
+                "1": "Así se declara una variable: con dos guiones.",
+                "3": "`h1` elige bien los títulos."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Los enlaces de `<ul class=\"menu\">` tienen que verse blancos, pero la regla pinta de blanco todos los enlaces de la página. Arregla la línea.",
+              "explain": "`.menu a` elige los enlaces que están dentro de algo con `class=\"menu\"`. Con `a` solo, la regla vale para todos.",
+              "code": [
+                ".menu { background: navy; }",
+                "a { color: white; }"
+              ],
+              "answer": 1,
+              "answers": [
+                ".menu a { color: white; }",
+                ".menu a { color: white }",
+                "ul.menu a { color: white; }",
+                "ul.menu a { color: white }"
+              ],
+              "lineFeedback": {
+                "0": "Pinta el fondo del menú: esa regla está bien."
               }
             },
             {
@@ -1119,6 +1411,77 @@
               "lineFeedback": {
                 "2": "El ancho está bien escrito: lo ignora el modo de la caja.",
                 "3": "El relleno funciona, y no anula el ancho."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿De qué depende el ancho de una caja con `width: 50%`?",
+              "explain": "Un porcentaje en `width` se mide contra el ancho de la caja que la contiene. Para la ventana están `vw` y `vh`.",
+              "options": [
+                "De la caja que la contiene",
+                "Del ancho de la ventana",
+                "Del tamaño que tendría sin esa regla",
+                "De la letra de la página"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es `vw`: `50vw` sería la mitad de la ventana.",
+                "2": "El porcentaje no mira el tamaño propio de la caja.",
+                "3": "Eso es `rem`."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Sin tocar `box-sizing`, con `width: 200px`, `padding: 10px` y `border: 5px solid`, ¿cuántos píxeles de ancho ocupa la caja, sin contar el margen?",
+              "explain": "Por omisión, `width` mide solo el contenido: 200 + 10 + 10 de relleno + 5 + 5 de borde = 230.",
+              "hint": "El relleno y el borde van a los dos lados.",
+              "answers": [
+                "230",
+                "230px",
+                "230 px"
+              ],
+              "placeholder": "En píxeles"
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para separar la tarjeta 2rem de sus vecinas, por fuera de su borde.",
+              "explain": "`margin` es el espacio de afuera, que la separa de las demás. `padding` queda por dentro del borde.",
+              "code": ".tarjeta { ___: 2rem; }",
+              "answers": [
+                "margin"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "La letra de la página mide 16px. ¿Cuántos `rem` son 32px?",
+              "explain": "Un `rem` es la letra de la página: 32 / 16 = 2. Si la persona agranda la letra, `2rem` crece con ella.",
+              "answers": [
+                "2",
+                "2rem",
+                "2 rem"
+              ],
+              "placeholder": "En rem"
+            },
+            {
+              "kind": "fix",
+              "prompt": "La tarjeta tiene que ocupar 300px en total, con su `width` de 300px y su relleno de 20px, pero ocupa 340px. Arregla la línea.",
+              "explain": "Con `content-box`, `width` mide solo el contenido y el relleno se suma afuera: 300 + 40. Con `border-box`, los 300px ya incluyen el relleno y el borde.",
+              "code": [
+                ".tarjeta {",
+                "  box-sizing: content-box;",
+                "  width: 300px;",
+                "  padding: 20px;",
+                "}"
+              ],
+              "answer": 1,
+              "answers": [
+                "box-sizing: border-box;",
+                "box-sizing: border-box"
+              ],
+              "lineFeedback": {
+                "0": "El selector elige bien la tarjeta.",
+                "2": "300px es justo el ancho que se pide.",
+                "3": "El relleno de 20px es parte de lo pedido."
               }
             }
           ]
@@ -1357,6 +1720,68 @@
                 "1": "Sin `flex` no habría fila que repartir.",
                 "3": "Los centra de arriba a abajo, y eso está bien."
               }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con `flex-direction: column`, ¿qué propiedad centra a los hijos de izquierda a derecha?",
+              "explain": "En una columna, el eje principal va de arriba a abajo: `justify-content` reparte en ese sentido y `align-items`, en el otro, de izquierda a derecha.",
+              "options": [
+                "align-items: center",
+                "justify-content: center",
+                "text-align: center",
+                "flex-wrap: center"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "En una columna, `justify-content` reparte de arriba a abajo.",
+                "2": "Centra el texto de adentro, no las cajas.",
+                "3": "`flex-wrap` no acepta `center`: dice si bajan de línea."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que los hijos de la fila bajen de línea cuando no caben.",
+              "explain": "Por omisión, flexbox aprieta a los hijos en una sola línea. `flex-wrap: wrap` los deja pasar a la siguiente.",
+              "code": ".etiquetas { display: flex; ___: wrap; }",
+              "answers": [
+                "flex-wrap"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para apilar a los hijos de arriba a abajo.",
+              "explain": "`flex-direction: column` los pone uno debajo del otro. Con eso, `justify-content` pasa a repartir de arriba a abajo.",
+              "code": ".menu { display: flex; flex-direction: ___; }",
+              "answers": [
+                "column"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: dos columnas, la primera fija de 240px y la otra con todo el resto.",
+              "explain": "`240px` queda fija y `1fr` toma todo el espacio que sobra. Es el diseño típico de un menú al lado del contenido.",
+              "code": "grid-template-columns: ___;",
+              "answers": [
+                "240px 1fr"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "La galería tiene que mostrar tres columnas iguales. ¿Qué línea lo impide?",
+              "explain": "`grid-template-columns` solo vale en una cuadrícula. Con `display: flex`, el navegador la ignora y pone las fotos en una fila.",
+              "code": [
+                ".fotos {",
+                "  display: flex;",
+                "  grid-template-columns: repeat(3, 1fr);",
+                "  gap: 1rem;",
+                "}"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "El selector elige bien la galería.",
+                "2": "Pide tres columnas iguales: eso es lo que se quiere.",
+                "3": "`gap` separa las fotos; no cambia cuántas columnas hay."
+              }
             }
           ]
         },
@@ -1568,6 +1993,32 @@
                   "justify-content",
                   "el reparto a lo largo"
                 ]
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "La letra tiene que crecer cuando la persona elige una letra más grande en la configuración de su navegador. ¿Qué línea no crece?",
+              "explain": "`px` es fijo: no sigue la letra que eligió la persona. `rem` sí. El zoom de la página agranda todo, pero cambiar solo el tamaño de la letra no mueve los `px`.",
+              "code": [
+                "body { font-family: Georgia, serif; }",
+                "h1 { font-size: 2rem; }",
+                "p { font-size: 14px; }",
+                ".nota { font-size: 0.875rem; }"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "0": "Elige la familia de letra, no su tamaño.",
+                "1": "`rem` sigue la letra que eligió la persona.",
+                "3": "`0.875rem` también crece con ella."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que cada tarjeta mida al menos 200px y quepan por fila todas las que se pueda, sin `@media`.",
+              "explain": "`minmax(200px, 1fr)` pide columnas de al menos 200px que se reparten lo que sobra, y `auto-fit` pone tantas como caben en el ancho.",
+              "code": ".tarjetas {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, ___);\n}",
+              "answers": [
+                "minmax(200px, 1fr)"
               ]
             }
           ]
