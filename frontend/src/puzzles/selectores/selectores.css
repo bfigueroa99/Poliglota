@@ -1,0 +1,153 @@
+/* Selectores: qué hacer, la bodega dibujada, el HTML con lo marcado y lo tomado, y el campo del selector. Solo usa
+   tokens, que declara cada tema (themes/<id>.css). */
+
+.sel {
+  display: grid;
+  /* minmax(0, 1fr): una línea larga se parte dentro de su caja en vez de ensanchar la página. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.sel h3 {
+  margin: 0 0 8px;
+  font: 600 var(--text-lg) var(--font-display);
+}
+
+.sel .md p {
+  margin: 0 0 8px;
+}
+
+/* La bodega dibujada: cada elemento es una caja con su nombre; lo marcado, punteado, y lo tomado, lleno. */
+.sel-drawing {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 8px;
+  border: 2px solid var(--border-strong);
+  background: var(--surface-2);
+}
+
+.sel-box {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+.sel-box.is-marked {
+  border-style: dashed;
+  border-color: var(--text);
+}
+
+.sel-box.is-taken {
+  border-style: solid;
+  border-color: var(--good-text);
+  box-shadow: inset 0 0 0 2px var(--good-text);
+}
+
+.sel-box.is-taken:not(.is-marked) {
+  border-color: var(--bad-text);
+  box-shadow: inset 0 0 0 2px var(--bad-text);
+}
+
+.sel-box-name {
+  font: 600 var(--text-sm) var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.sel-box-text {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.sel-box-kids {
+  display: grid;
+  gap: 4px;
+}
+
+/* El HTML: cada elemento en su línea, con sus hijos más adentro. Las líneas largas se parten: nada se desplaza de lado. */
+.sel-code-list {
+  margin: 0;
+  padding: 0 0 0 12px;
+  list-style: none;
+  font: var(--text-sm) var(--mono);
+}
+
+.sel-html > .sel-code-list {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--code-bg);
+}
+
+.sel-line {
+  margin: 2px 0;
+}
+
+.sel-line > code {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sel-state {
+  display: block;
+  margin: 0 0 2px;
+  font-family: var(--font);
+  font-weight: 600;
+}
+
+.sel-line.is-marked > .sel-state,
+.sel-line.is-ok > .sel-state {
+  color: var(--good-text);
+}
+
+.sel-line.is-missing > .sel-state,
+.sel-line.is-extra > .sel-state {
+  color: var(--bad-text);
+}
+
+/* Tamaños táctiles de 44 px (WCAG 2.5.5). */
+.sel-form label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.sel-input-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sel-input {
+  flex: 1 1 12em;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--text-base) var(--mono);
+}
+
+.sel .btn {
+  min-height: 44px;
+}
+
+.sel-form p.muted {
+  margin: 8px 0 0;
+}
+
+.sel-problem {
+  margin: 8px 0 0;
+  color: var(--bad-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

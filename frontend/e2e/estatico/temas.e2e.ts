@@ -3,7 +3,7 @@
 // que axe deja sin decidir medido aparte (paginas/contraste.ts) y nada que se desborde a lo ancho. Las pantallas son
 // las de siempre más las que trajo dev: el inicio con las pistas por área, una trampa de las lecciones (desde el
 // repaso), y el Invernadero, la Fábrica, el Banco de pruebas y las Transmisiones, cada uno en su índice y jugado (los
-// programas corren en el worker de verdad, sin servidor), y Maquetar a medias, con su bodega y su tabla.
+// programas corren en el worker de verdad, sin servidor), Maquetar a medias, con su bodega y su tabla, y Selectores con un selector que toma de más.
 
 import type { Page } from '@playwright/test';
 import type { Leaderboard } from '../../src/api';
@@ -12,6 +12,7 @@ import { KATAS } from '../../src/puzzles/banco/katas';
 import { FABRICA } from '../../src/puzzles/fabrica/puzzles';
 import { INVERNADERO } from '../../src/puzzles/invernadero/puzzles';
 import { MAQUETAR } from '../../src/puzzles/maquetar/puzzles';
+import { SELECTORES } from '../../src/puzzles/selectores/puzzles';
 import { DAY_LIST } from '../../src/puzzles/transmisiones/list';
 import { nivel } from '../fixtures/contenido';
 import { expect, test } from '../fixtures/prueba';
@@ -188,6 +189,20 @@ const RUTAS: { nombre: string; abrir: (page: Page) => Promise<void> }[] = [
       // Sin align-content, la segunda fila ya queda en sus marcas y la primera no.
       await expect(page.getByRole('alert')).toHaveText('3 de 6 cajas en su marca. A la caja A le falta: 40 px más abajo.');
       await expect(page.getByRole('table').getByRole('row').filter({ hasText: '✓ sí' })).toHaveCount(3);
+    },
+  },
+  {
+    nombre: 'Selectores con un selector que toma de más',
+    abrir: async (page) => {
+      // El dibujo marca lo tomado y lo que sobra; el HTML lo dice en palabras, con los colores de bien y de mal.
+      const notas = SELECTORES.find((p) => p.id === 'las-notas')!;
+      await andarCamino(page);
+      await new App(page).abrir(`#puzzle-selectores--${notas.id}`);
+      await expect(page.getByRole('heading', { level: 2, name: notas.title })).toBeVisible();
+      await page.getByRole('textbox', { name: 'Tu selector' }).fill('.nota');
+      await page.getByRole('button', { name: 'Probar' }).click();
+      await expect(page.getByRole('alert')).toContainText('Sobra: <div class="nota">');
+      await expect(page.getByRole('region', { name: 'El HTML' }).getByText('✓ marcado y tomado')).toHaveCount(1);
     },
   },
   {

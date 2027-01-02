@@ -125,6 +125,15 @@ export class Puzzles {
     await this.ramas(comandos);
   }
 
+  /** Selectores: el selector tecleado en su campo y, con Enter, «Probar». */
+  async selector(texto: string): Promise<void> {
+    const campo = this.page.getByRole('textbox', { name: 'Tu selector' });
+    await campo.focus();
+    await this.page.keyboard.type(texto);
+    await expect(campo).toHaveValue(texto);
+    await this.page.keyboard.press('Enter');
+  }
+
   /** Una Transmisión: las respuestas de cada parte escritas a mano, como las traería alguien de su computador. */
   async transmision(respuestas: readonly string[]): Promise<void> {
     for (const [i, r] of respuestas.entries()) {
