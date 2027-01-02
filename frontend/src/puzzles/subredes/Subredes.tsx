@@ -104,7 +104,7 @@ function Board({ puzzle, onSolved }: PuzzleProps<SubredesDef>) {
                 autoCapitalize="off"
                 autoCorrect="off"
                 spellCheck={false}
-                inputMode={kind === 'dest' ? 'text' : 'decimal'}
+                inputMode="text"
                 aria-describedby={bad ? `${id}-bad` : undefined}
                 onChange={(ev) => (setValues((v) => ({ ...v, [key]: ev.target.value })), setChanged(results !== null), setProblem(null))}
               />

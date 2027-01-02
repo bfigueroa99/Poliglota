@@ -71,10 +71,13 @@ function search(p: SubredesDef) {
   const keys = [...cands.keys()];
   const traps: string[] = [];
   const matters = new Set<string>();
+  // Las metas «no le llega nada» que fallan con alguna configuración bien escrita: una que nunca falla no prueba nada.
+  const broken = new Set<number>();
   let solutions = 0;
   const check = (values: Values, changed?: string) => {
     const e = evaluate(p, values);
     if (changed && !e.solved && e.problems.length === 0) matters.add(changed);
+    if (e.problems.length === 0) for (const [k, r] of e.results.entries()) if (r.goal.kind === 'silent' && !r.holds) broken.add(k);
     if (!e.solved) return;
     solutions++;
     const got = matrix(p, values);
@@ -86,7 +89,7 @@ function search(p: SubredesDef) {
       for (const va of cands.get(keys[a])!) for (const vb of cands.get(keys[b])!) check({ ...p.solution, [keys[a]]: va, [keys[b]]: vb });
   const rand = rng(518 + p.id.length);
   for (let n = 0; n < 4000; n++) check(Object.fromEntries(keys.map((k) => [k, cands.get(k)![Math.floor(rand() * cands.get(k)!.length)]])));
-  return { traps, solutions, matters };
+  return { traps, solutions, matters, broken };
 }
 
 describe('los puzzles de Subredes', () => {
@@ -133,6 +136,9 @@ describe('los puzzles de Subredes', () => {
         expect(found.traps).toEqual([]);
         expect(found.solutions).toBeGreaterThan(0);
         expect([...found.matters].sort()).toEqual(editableFields(p).map((f) => f.key).sort());
+        // Cada «no le llega nada» pone algo a prueba: alguna configuración alcanzable la rompe.
+        const silent = p.goals.flatMap((g, k) => (g.kind === 'silent' ? [k] : []));
+        expect(silent.filter((k) => !found.broken.has(k)).map((k) => `${p.goals[k].from}→${p.goals[k].to}`)).toEqual([]);
       });
     });
   }

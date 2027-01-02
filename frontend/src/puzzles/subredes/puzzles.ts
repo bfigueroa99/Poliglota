@@ -67,7 +67,7 @@ export const SUBREDES: SubredesDef[] = [
     solution: { 'A.eth0.mask': '/26' },
     hint: 'Una máscara demasiado corta deja fuera a `B`; una demasiado larga mete a `C`. ¿En qué bloque cae cada uno?',
     explain:
-      'Con `/26` el último número avanza en bloques de 64: `A` (`.5`) y `B` (`.60`) caen en el bloque `.0`, y `C` (`.70`) en el `.64`. Con `/25`, `A` creería que `C` está en su red y le mandaría paquetes directo; con `/27` (bloques de 32), `B` quedaría fuera.',
+      'Con `/26` el último número avanza en bloques de 64: `A` (`.5`) y `B` (`.60`) caen en el bloque `.0`, y `C` (`.70`) en el `.64`. Con `/25`, la red de `A` incluye a `C`, y `A` le mandaría paquetes directo; con `/27` (bloques de 32), `B` quedaría fuera.',
   },
   {
     id: 'cuatro-bloques',
@@ -113,13 +113,14 @@ export const SUBREDES: SubredesDef[] = [
     id: 'la-puerta-de-enlace',
     title: 'La puerta de enlace',
     difficulty: 1,
-    story: '`A` y `B` están en redes distintas, unidas por el router `R1`. A `A` le falta su puerta de enlace. `D` está en el switch de `B`, pero en una red que `R1` no conoce.',
+    story: '`A` y `B` están en redes distintas, unidas por el router `R1`. A `A` le faltan la máscara y la puerta de enlace. `E` comparte el switch de `A`, pero es de otra red.',
     links: [
       { id: 'S1', name: 'el switch S1' },
       { id: 'S2', name: 'el switch S2' },
     ],
     devices: [
-      pc('A', 'S1', '192.168.10.5', '/24', null),
+      pc('A', 'S1', '192.168.10.5', null, null),
+      pc('E', 'S1', '192.168.11.9', '/24'),
       {
         id: 'R1',
         kind: 'router',
@@ -130,16 +131,15 @@ export const SUBREDES: SubredesDef[] = [
         routes: [],
       },
       pc('B', 'S2', '192.168.20.7', '/24', '192.168.20.1'),
-      pc('D', 'S2', '192.168.30.8', '/24', '192.168.30.1'),
     ],
     goals: [
       { from: 'A', to: 'B', kind: 'talk' },
-      { from: 'A', to: 'D', kind: 'silent' },
+      { from: 'A', to: 'E', kind: 'silent' },
     ],
-    solution: { 'A.route0.via': '192.168.10.1' },
+    solution: { 'A.eth0.mask': '/24', 'A.route0.via': '192.168.10.1' },
     hint: 'La puerta de enlace es un router al que `A` llega directo: tiene que estar en la red de `A`.',
     explain:
-      '`B` no está en `192.168.10.0/24`, así que `A` le pasa el paquete a su puerta de enlace, la interfaz de `R1` en su red, y `R1` lo entrega en la otra. La dirección de `R1` en el switch de `B` no sirve: `A` no llega directo a ella. A `D` no le llega nada: `R1` no tiene ninguna ruta hacia `192.168.30.0/24`.',
+      '`B` no está en `192.168.10.0/24`, así que `A` le pasa el paquete a su puerta de enlace, la interfaz de `R1` en su red, y `R1` lo entrega en la otra. La dirección de `R1` en el switch de `B` no sirve: `A` no llega directo a ella. Con `/23` o más ancha, la red de `A` incluye a `E` (`192.168.11.9`) y `A` le mandaría paquetes directo por el switch.',
   },
   {
     id: 'dos-oficinas',
@@ -168,19 +168,18 @@ export const SUBREDES: SubredesDef[] = [
     goals: [
       { from: 'A', to: 'B', kind: 'talk' },
       { from: 'B', to: 'C', kind: 'silent' },
-      { from: 'A', to: 'C', kind: 'silent' },
     ],
     solution: { 'A.eth0.ip': '10.0.1.10', 'A.route0.via': '10.0.1.1', 'B.eth0.mask': '/24', 'B.route0.via': '10.0.2.1' },
     hint: 'Cada PC necesita una IP en la red de su lado de `R1`, y como puerta de enlace la interfaz de `R1` que está en esa red.',
     explain:
-      '`A` va en `10.0.1.0/24`, la red de `R1` en su switch, con `10.0.1.1` de puerta de enlace; `B`, con la máscara de su oficina y `10.0.2.1`. Con `/23` o más ancha, `B` creería que `C` (`10.0.3.9`) está en su red y le hablaría directo por el switch.',
+      '`A` va en `10.0.1.0/24`, la red de `R1` en su switch, con `10.0.1.1` de puerta de enlace; `B`, con la máscara de su oficina y `10.0.2.1`. Con `/23` o más ancha, la red de `B` incluye a `C` (`10.0.3.9`), y `B` le mandaría paquetes directo por el switch.',
   },
   {
     id: 'dos-routers-en-fila',
     title: 'Dos routers en fila',
     difficulty: 3,
     story:
-      'Entre la oficina de `A` y la de `B` hay dos routers unidos por un cable, con una red `/30` en medio. A `R2` le falta su dirección en ese cable, y ninguno de los dos sabe llegar a la red del otro. Detrás de `R2` está además el laboratorio de `L`.',
+      'Entre la oficina de `A` y la de `B` hay dos routers unidos por un cable, con una red `/30` en medio. A `R2` le falta su dirección en ese cable, y ninguno de los dos tiene una ruta hacia la red del otro. Detrás de `R2` está además el laboratorio de `L`.',
     links: [
       { id: 'S1', name: 'el switch S1' },
       { id: 'L1', name: 'el cable R1–R2' },
@@ -225,7 +224,7 @@ export const SUBREDES: SubredesDef[] = [
     title: 'Salida a internet',
     difficulty: 3,
     story:
-      '`R1` sale a internet por el router del proveedor, con una ruta por defecto. Detrás de `R2` están la oficina de `B` y el laboratorio de `L`, que no tiene puerta de enlace. El proveedor manda a `R1` todo lo de `10.0.0.0/16`.',
+      '`R1` sale a internet por el router del proveedor, con una ruta por defecto. Detrás de `R2` están la oficina de `B` y el laboratorio de `L`, que no tiene puerta de enlace. El proveedor manda a `R1` todo lo de `10.0.0.0/16`. En la realidad `10.0.0.0/8` es privada (RFC 1918): ningún proveedor la enruta por internet y `R1` haría NAT; el puzzle lo simplifica para mirar solo las rutas.',
     links: [
       { id: 'S1', name: 'el switch S1' },
       { id: 'L1', name: 'el cable R1–R2' },

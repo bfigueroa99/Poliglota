@@ -48,9 +48,11 @@ describe('un puzzle de Subredes', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Falta llenar: «Máscara en eth0 de A». Probar así no cuenta.');
     expect(goals()[0]).toContain('○ Sin probar');
 
-    // Con el teclado: Tab hasta el campo, la máscara demasiado corta y Enter.
+    // Con el teclado: desde Probar, Mayúsculas+Tab vuelve al campo; la máscara demasiado corta y Enter.
     const box = screen.getByRole('textbox', { name: 'Máscara en eth0 de A' });
-    box.focus();
+    expect(probar()).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(box).toHaveFocus();
     await user.keyboard('/25{Enter}');
     expect(screen.getByRole('alert')).toHaveTextContent('Se cumplen 1 de 2 metas: cada una dice arriba por qué falla.');
     expect(goals()).toEqual([

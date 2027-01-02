@@ -15,7 +15,7 @@ export const subredes: PuzzleKind<SubredesDef> = {
   howTo: [
     'Cada puzzle es una red: switches y cables, con PCs y routers conectados. Algunos campos vienen puestos y otros faltan. Llénalos hasta que se cumplan todas las **metas**.',
     '',
-    '- «`A` y `B` se hablan»: el paquete de `A` llega a `B` **y** la respuesta vuelve. «A `C` no le llega nada de `B`»: ningún paquete de `B` alcanza a `C`, aunque no vuelva.',
+    '- «`A` y `B` se hablan»: el paquete de `A` llega a `B` **y** la respuesta vuelve. «A `C` no le llega nada de `B`»: ningún paquete IP de `B` dirigido a `C` alcanza a `C`, aunque no vuelva. El modelo no tiene ARP ni broadcast.',
     '- Un equipo entrega directo lo que está en la red de una de sus interfaces: la que sale de su IP y su máscara. Tiene que estar en el mismo switch o cable, y cada uno mira **su** máscara: dos máscaras distintas pueden dejar la ida sin la vuelta.',
     '- Lo demás va por una **ruta**: gana la de prefijo más largo, y `0.0.0.0/0` (o `default`) es la ruta por defecto. La de un PC es su **puerta de enlace**. El siguiente salto tiene que estar en una red del que lo manda.',
     '- Solo los routers pasan paquetes de una red a otra; un PC no. La dirección de red y el broadcast no se le dan a un equipo, y una IP no se repite.',

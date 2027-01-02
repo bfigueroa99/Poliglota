@@ -266,13 +266,24 @@ export function buildNet(topo: Topology, values: Values): Net {
       const rawVia = get(r.via, kVia);
       const dest = readDest(rawDest);
       const via = readIp(rawVia);
+      const bare = dest.ok && !clean(rawDest).includes('/') && clean(rawDest).toLowerCase() !== 'default';
       if (r.dest.edit && clean(rawDest) === '') problems.push({ key: kDest, text: `Falta llenar «${labels.get(kDest)}».` });
       else if (!dest.ok && dest.hostBits)
         problems.push({ key: kDest, text: `\`${echo(rawDest)}\` no es el comienzo de su red: la red es \`${cidr(dest.hostBits.net, dest.hostBits.prefix)}\`.` });
       else if (!dest.ok) problems.push({ key: kDest, text: `\`${echo(rawDest)}\` no es una red: ${DEST_HELP}.` });
+      else if (bare) {
+        // Sin prefijo se leería como /32, una sola dirección: casi siempre falta la barra.
+        const zero = dest.net === 0;
+        problems.push({
+          key: kDest,
+          text: zero
+            ? `\`${echo(rawDest)}\` no lleva prefijo: para la ruta por defecto, escribe \`0.0.0.0/0\` o \`default\`.`
+            : `\`${echo(rawDest)}\` no lleva prefijo: se leería como \`/32\`, una sola dirección. Escribe la red con su barra.`,
+        });
+      }
       if (r.via.edit && clean(rawVia) === '') problems.push({ key: kVia, text: `Falta llenar «${labels.get(kVia)}».` });
       else if (via === null) problems.push({ key: kVia, text: `\`${echo(rawVia)}\` no es una IPv4: ${IP_HELP}.` });
-      if (dest.ok && via !== null) routes.push({ dev: d.id, net: dest.net, prefix: dest.prefix, via });
+      if (dest.ok && !bare && via !== null) routes.push({ dev: d.id, net: dest.net, prefix: dest.prefix, via });
     });
   }
   return { topo, ifaces: unique, routes, problems };
@@ -315,7 +326,7 @@ export function send(net: Net, from: string, to: number): Trip {
     const route = longestMatch(table, to);
     if (!route) {
       const gw = kindOf(net, cur) === 'pc' ? ' y no tiene puerta de enlace' : ' y ninguna de sus rutas la incluye';
-      return { ok: false, path, why: `${cur} no sabe llegar a \`${formatIPv4(to)}\`: no está en ${netsOf(mine)}${gw}.` };
+      return { ok: false, path, why: `${cur} no tiene una ruta hacia \`${formatIPv4(to)}\`: no está en ${netsOf(mine)}${gw}.` };
     }
     let out: Iface;
     let next: number;
@@ -329,6 +340,10 @@ export function send(net: Net, from: string, to: number): Trip {
       if (!on) return { ok: false, path, why: `${cur} manda el paquete a \`${formatIPv4(hopTo)}\`, ${what}, pero esa dirección no está en ${netsOf(mine)}.` };
       out = on;
       next = hopTo;
+    }
+    if (next === out.ip) {
+      const what = kindOf(net, cur) === 'pc' && route.prefix === 0 ? 'su puerta de enlace' : 'el siguiente salto de su ruta';
+      return { ok: false, path, why: `${cur} manda el paquete a \`${formatIPv4(next)}\`, ${what}, pero esa es su propia dirección: tiene que ser la de otro equipo.` };
     }
     if (src === null) src = out.ip;
     const peer = net.ifaces.find((i) => i.link === out.link && i.ip === next && i.dev !== cur);

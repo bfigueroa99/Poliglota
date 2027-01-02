@@ -100,7 +100,7 @@ const net = (t: Topology, values: Values = {}) => buildNet(t, values);
 describe('las reglas de la red', () => {
   it('misma red: dos equipos se hablan directo si la máscara de cada uno pone al otro en su red', () => {
     const n = net(topo(pc('A', 'S1', '10.0.1.130', '/25'), pc('B', 'S1', '10.0.1.5', '/25')));
-    expect(talk(n, 'A', 'B')).toEqual({ ok: false, why: 'De A a B: A no sabe llegar a `10.0.1.5`: no está en su red, `10.0.1.128/25` y no tiene puerta de enlace.' });
+    expect(talk(n, 'A', 'B')).toEqual({ ok: false, why: 'De A a B: A no tiene una ruta hacia `10.0.1.5`: no está en su red, `10.0.1.128/25` y no tiene puerta de enlace.' });
     const ok = net(topo(pc('A', 'S1', '10.0.1.130', '/24'), pc('B', 'S1', '10.0.1.5', '/24')));
     expect(talk(ok, 'A', 'B')).toEqual({ ok: true });
     // En la misma red, pero en otro switch: nadie contesta.
@@ -111,7 +111,7 @@ describe('las reglas de la red', () => {
   it('una máscara distinta deja el camino de ida y no el de vuelta', () => {
     const n = net(topo(pc('A', 'S1', '10.0.0.5', '/25'), pc('C', 'S1', '10.0.0.70', '/26')));
     expect(reaches(n, 'A', 'C')?.ok).toBe(true);
-    expect(talk(n, 'A', 'C')).toEqual({ ok: false, why: 'La ida llega, pero la respuesta no vuelve: C no sabe llegar a `10.0.0.5`: no está en su red, `10.0.0.64/26` y no tiene puerta de enlace.' });
+    expect(talk(n, 'A', 'C')).toEqual({ ok: false, why: 'La ida llega, pero la respuesta no vuelve: C no tiene una ruta hacia `10.0.0.5`: no está en su red, `10.0.0.64/26` y no tiene puerta de enlace.' });
   });
 
   it('direcciones reservadas: la de red y el broadcast no se le dan a un equipo', () => {
@@ -134,6 +134,12 @@ describe('las reglas de la red', () => {
     expect(net(t, { 'R1.route0.dest': '10.0.2.5/24' }).problems).toEqual([{ key: 'R1.route0.dest', text: '`10.0.2.5/24` no es el comienzo de su red: la red es `10.0.2.0/24`.' }]);
     expect(net(t, { 'R1.route0.dest': 'default' }).routes).toEqual([{ dev: 'R1', net: 0, prefix: 0, via: parseIPv4('10.0.1.2') }]);
     expect(net(t, { 'R1.route0.dest': '10.0.2.0/255.255.255.0' }).routes[0]).toMatchObject({ net: parseIPv4('10.0.2.0'), prefix: 24 });
+    // Sin barra sería un /32: se avisa en vez de usarla.
+    expect(net(t, { 'R1.route0.dest': '0.0.0.0' })).toMatchObject({
+      routes: [],
+      problems: [{ key: 'R1.route0.dest', text: '`0.0.0.0` no lleva prefijo: para la ruta por defecto, escribe `0.0.0.0/0` o `default`.' }],
+    });
+    expect(net(t, { 'R1.route0.dest': '10.0.2.0' }).problems[0].text).toBe('`10.0.2.0` no lleva prefijo: se leería como `/32`, una sola dirección. Escribe la red con su barra.');
   });
 
   // A en S1, R1 entre S1 y S2, R2 en S2 con una tercera red detrás, B en S3.
@@ -158,7 +164,7 @@ describe('las reglas de la red', () => {
     expect(talk(twoRouters([['0.0.0.0/0', '10.0.2.2']]), 'A', 'B')).toEqual({ ok: true });
     expect(talk(twoRouters([]), 'A', 'B')).toEqual({
       ok: false,
-      why: 'De A a B: R1 no sabe llegar a `10.0.3.7`: no está en sus redes, `10.0.1.0/24` y `10.0.2.0/24` y ninguna de sus rutas la incluye.',
+      why: 'De A a B: R1 no tiene una ruta hacia `10.0.3.7`: no está en sus redes, `10.0.1.0/24` y `10.0.2.0/24` y ninguna de sus rutas la incluye.',
     });
   });
 
@@ -170,6 +176,11 @@ describe('las reglas de la red', () => {
     });
     const off = net(topo(pc('A', 'S1', '10.0.1.10', '/24', '10.0.2.1'), pc('B', 'S1', '10.0.2.7', '/24')));
     expect(reaches(off, 'A', 'B')).toMatchObject({ ok: false, why: 'A manda el paquete a `10.0.2.1`, su puerta de enlace, pero esa dirección no está en su red, `10.0.1.0/24`.' });
+  });
+
+  it('una puerta de enlace que es la propia dirección del PC lo dice así', () => {
+    const n = net(topo(pc('A', 'S1', '10.0.1.10', '/24', '10.0.1.10'), pc('B', 'S1', '10.0.2.7', '/24')));
+    expect(reaches(n, 'A', 'B')).toMatchObject({ ok: false, why: 'A manda el paquete a `10.0.1.10`, su puerta de enlace, pero esa es su propia dirección: tiene que ser la de otro equipo.' });
   });
 
   it('un PC no reenvía: una puerta de enlace que es otro PC no saca el paquete', () => {
