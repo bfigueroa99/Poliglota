@@ -220,7 +220,7 @@
         {
           "id": "tipos",
           "title": "Tipos que cuidan los datos",
-          "lesson": "### Elegir bien\n\n```sql\ncreate table productos (\n  id     bigint generated always as identity primary key,\n  nombre text not null unique,\n  precio numeric(10, 2) not null check (precio >= 0),\n  creado timestamptz not null default now()\n);\n```\n\n- **`text`** para textos. No hace falta `varchar(255)`: no es más rápido.\n- **`numeric`** para la plata: es exacto. Con `float8`, `0.1 + 0.2` da `0.30000000000000004`.\n- **`timestamptz`** para un momento. Guarda el instante y lo muestra en la zona de quien pregunta. `timestamp`, a secas, no sabe de zonas.\n- **`identity`** numera sola. Reemplaza al antiguo `serial`, y con `always` rechaza un `id` puesto a mano.\n- **`boolean`**, **`date`** y **`uuid`** existen: no los guardes como texto.\n\n### Convertir\n\n`'7'::int` convierte el texto en entero. Es la forma corta de `cast('7' as int)`.\n\nOjo con la división: entre enteros, `7 / 2` da `3`. Con `7 / 2.0` da `3.5`.\n\n### Que la base diga que no\n\n`not null`, `unique`, `check` y `references` rechazan un dato malo venga de donde venga: tu app, un script o tú a las tres de la mañana.\n\n> El tipo es la primera validación. Una fecha guardada como texto acepta `'31/02'`.",
+          "lesson": "### Elegir bien\n\n```sql\ncreate table productos (\n  id     bigint generated always as identity primary key,\n  nombre text not null unique,\n  precio numeric(10, 2) not null check (precio >= 0),\n  creado timestamptz not null default now()\n);\n```\n\n- **`text`** para textos. No hace falta `varchar(255)`: no es más rápido.\n- **`numeric`** para la plata: es exacto. Con `float8`, `0.1 + 0.2` da `0.30000000000000004`.\n- **`timestamptz`** para un momento. Guarda el instante y lo muestra en la zona de quien pregunta. `timestamp`, a secas, no sabe de zonas.\n- **`identity`** numera sola. Reemplaza al antiguo `serial`, y con `always` rechaza un `id` puesto a mano.\n- **`boolean`**, **`date`** y **`uuid`** existen: no los guardes como texto.\n\n### Convertir\n\n`'7'::int` convierte el texto en entero. Es la forma corta de `cast('7' as int)`. A una `date` se le puede sumar un entero: cuenta días.\n\nOjo con la división: entre enteros, `7 / 2` da `3`. Con `7 / 2.0` da `3.5`.\n\n### Que la base diga que no\n\n`not null`, `unique`, `check` y `references` rechazan un dato malo venga de donde venga: tu app, un script o tú a las tres de la mañana.\n\n> El tipo es la primera validación. Una fecha guardada como texto acepta `'31/02'`.",
           "demo": {
             "kind": "table",
             "code": "insert into productos (nombre, precio)\nvalues ('Té', -1);",
@@ -474,7 +474,7 @@
         {
           "id": "returning-y-upsert",
           "title": "RETURNING y ON CONFLICT",
-          "lesson": "### Que el cambio te responda\n\n`insert`, `update` y `delete` pueden devolver las filas que tocaron:\n\n```sql\ninsert into productos (nombre, precio)\nvalues ('Pan', 900)\nreturning id;\n```\n\nAsí sabes el `id` nuevo sin otra consulta. Y `delete … returning *` te muestra qué borraste.\n\n### Insertar o actualizar\n\n¿Y si `'Pan'` ya existe? La columna es `unique`, así que el `insert` falla. `on conflict` dice qué hacer:\n\n```sql\ninsert into productos (nombre, precio)\nvalues ('Pan', 950)\non conflict (nombre)\ndo update set precio = excluded.precio\nreturning id, precio;\n```\n\n`excluded` es la fila que **intentabas** insertar. `do nothing` la salta, y entonces `returning` no devuelve nada.\n\nHacer un `select` y después decidir falla cuando llegan dos a la vez: los dos ven que no existe y los dos insertan. `on conflict` lo resuelve en un solo paso.\n\nNecesita una restricción `unique` o una clave primaria sobre esa columna.\n\n### Probar sin miedo\n\n`begin;` abre una transacción. Nada queda firme hasta `commit;`, y `rollback;` lo deshace.\n\n> Antes de un `delete` a mano: `begin`, bórralo con `returning *`, mira, y decide.",
+          "lesson": "### Que el cambio te responda\n\n`insert`, `update` y `delete` pueden devolver las filas que tocaron:\n\n```sql\ninsert into productos (nombre, precio)\nvalues ('Pan', 900)\nreturning id;\n```\n\nAsí sabes el `id` nuevo sin otra consulta. Y `delete … returning *` te muestra qué borraste.\n\n### Insertar o actualizar\n\n¿Y si `'Pan'` ya existe? La columna es `unique`, así que el `insert` falla. `on conflict` dice qué hacer:\n\n```sql\ninsert into productos (nombre, precio)\nvalues ('Pan', 950)\non conflict (nombre)\ndo update set precio = excluded.precio\nreturning id, precio;\n```\n\n`excluded` es la fila que **intentabas** insertar; la que ya estaba se nombra con el nombre de la tabla. `do nothing` la salta, y entonces `returning` no devuelve nada.\n\nHacer un `select` y después decidir falla cuando llegan dos a la vez: los dos ven que no existe y los dos insertan. `on conflict` lo resuelve en un solo paso.\n\nNecesita una restricción `unique` o una clave primaria sobre esa columna.\n\n### Probar sin miedo\n\n`begin;` abre una transacción. Nada queda firme hasta `commit;`, y `rollback;` lo deshace.\n\n> Antes de un `delete` a mano: `begin`, bórralo con `returning *`, mira, y decide.",
           "demo": {
             "kind": "table",
             "code": "insert into productos (nombre, precio)\nvalues ('Pan', 950)\non conflict (nombre)\ndo update set precio = excluded.precio;",
@@ -704,7 +704,8 @@
               "answers": [
                 "on conflict (direccion) do nothing;",
                 "on conflict (direccion) do nothing",
-                "on conflict do nothing;"
+                "on conflict do nothing;",
+                "on conflict do nothing"
               ],
               "lineFeedback": {
                 "1": "Es la dirección que se quiere guardar."
@@ -936,8 +937,8 @@
             },
             {
               "kind": "bug",
-              "prompt": "Los pagos llegan desde Santiago y desde Madrid, y después no se sabe de qué zona era la hora de cada uno. ¿Qué línea hay que cambiar?",
-              "explain": "`timestamp` a secas guarda la hora sin su zona. `timestamptz` guarda el instante y lo muestra en la zona de cada conexión.",
+              "prompt": "Los pagos llegan desde Santiago y desde Madrid, cada uno con la hora de su reloj, y quedan horas que no se pueden comparar ni ordenar: un mismo instante se guarda como 01:28 y como 05:28. ¿Qué línea hay que cambiar?",
+              "explain": "`timestamp` a secas guarda la hora del reloj, sin su zona. `timestamptz` guarda el instante, así que dos pagos del mismo momento quedan iguales, vengan de donde vengan.",
               "code": [
                 "create table pagos (",
                 "  id bigint generated always as identity primary key,",
@@ -1200,7 +1201,11 @@
                 "where datos->>'color' = 'rojo';",
                 "where datos->>'color' = 'rojo'",
                 "where datos @> '{\"color\": \"rojo\"}';",
-                "where datos->'color' = '\"rojo\"';"
+                "where datos->'color' = '\"rojo\"';",
+                "where (datos->>'color') = 'rojo';",
+                "where datos @> '{\"color\": \"rojo\"}'",
+                "where datos->'color' = '\"rojo\"'",
+                "where (datos->>'color') = 'rojo'"
               ],
               "lineFeedback": {
                 "0": "Las dos columnas existen."
@@ -1479,7 +1484,8 @@
               "answers": [
                 "50000",
                 "50 000",
-                "50.000"
+                "50.000",
+                "50,000"
               ]
             },
             {
@@ -1522,7 +1528,7 @@
         {
           "id": "roles-y-respaldos",
           "title": "Permisos y respaldos",
-          "lesson": "### Un rol para cada cosa\n\nEn PostgreSQL, usuarios y grupos son **roles**. Tu app no necesita ser `postgres`, que puede borrarlo todo:\n\n```sql\ncreate role app login password '…';\ngrant select, insert, update on pedidos to app;\n```\n\nLo que no se da, no se puede: un `delete` de `app` responde `permission denied for table pedidos`. `revoke` quita un permiso.\n\nSi un día alguien logra colar SQL en tu app, llegará solo hasta donde llegue ese rol.\n\n### Respaldar\n\n`pg_dump` saca una copia coherente de **una** base, aunque se siga usando:\n\n```bash\npg_dump -Fc -d tienda -f tienda.dump\ncreatedb tienda_prueba\npg_restore -d tienda_prueba tienda.dump\n```\n\n`-Fc` es el formato comprimido que lee `pg_restore`. Sin él sale SQL en texto, que se carga con `psql`.\n\nUn respaldo diario pierde hasta un día. Para volver a un minuto exacto se guarda además el **WAL**, el diario donde PostgreSQL anota cada cambio antes de aplicarlo.\n\n### Limpieza\n\nUn `update` no pisa la fila: escribe otra versión y deja la vieja. `autovacuum` recoge las que ya nadie mira. Déjalo encendido.\n\n> Un respaldo que nunca restauraste es una esperanza, no un respaldo.",
+          "lesson": "### Un rol para cada cosa\n\nEn PostgreSQL, usuarios y grupos son **roles**. Tu app no necesita ser `postgres`, que puede borrarlo todo:\n\n```sql\ncreate role app login password '…';\ngrant select, insert, update on pedidos to app;\n```\n\nLo que no se da, no se puede: un `delete` de `app` responde `permission denied for table pedidos`. `revoke` quita un permiso, y `all` los nombra todos a la vez.\n\nSi un día alguien logra colar SQL en tu app, llegará solo hasta donde llegue ese rol.\n\n### Respaldar\n\n`pg_dump` saca una copia coherente de **una** base, aunque se siga usando:\n\n```bash\npg_dump -Fc -d tienda -f tienda.dump\ncreatedb tienda_prueba\npg_restore -d tienda_prueba tienda.dump\n```\n\n`-Fc` es el formato comprimido que lee `pg_restore`. Sin él sale SQL en texto, que se carga con `psql` y su opción `-f`, la del archivo.\n\nUn respaldo diario pierde hasta un día. Para volver a un minuto exacto se guarda además el **WAL**, el diario donde PostgreSQL anota cada cambio antes de aplicarlo.\n\n### Limpieza\n\nUn `update` no pisa la fila: escribe otra versión y deja la vieja. `autovacuum` recoge las que ya nadie mira. Déjalo encendido.\n\n> Un respaldo que nunca restauraste es una esperanza, no un respaldo.",
           "demo": {
             "kind": "terminal",
             "steps": [
@@ -1697,12 +1703,12 @@
               "answer": 2,
               "lineFeedback": {
                 "0": "La app necesita un rol para entrar.",
-                "1": "El error habla de `clientes`, no de `pedidos`."
+                "1": "Leer y crear pedidos: es lo que la app hace con esa tabla."
               }
             },
             {
               "kind": "fix",
-              "prompt": "La app lee `clientes` y tiene que leer y actualizar `pedidos`, pero su `update` responde `permission denied for table pedidos`. Arregla la línea.",
+              "prompt": "La app solo lee `clientes` y tiene que leer y actualizar `pedidos`, pero su `update` responde `permission denied for table pedidos`. Arregla la línea.",
               "explain": "Sobre `pedidos` tenía solo `select`. Se agrega `update`, y nada más: borrar no le hace falta.",
               "code": [
                 "create role app login password 'x';",
@@ -1713,7 +1719,10 @@
               "answers": [
                 "grant select, update on pedidos to app;",
                 "grant update, select on pedidos to app;",
-                "grant select, update on table pedidos to app;"
+                "grant select, update on table pedidos to app;",
+                "grant select, update on pedidos to app",
+                "grant update, select on pedidos to app",
+                "grant select, update on table pedidos to app"
               ],
               "lineFeedback": {
                 "0": "El rol existe y puede entrar."

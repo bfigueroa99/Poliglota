@@ -199,7 +199,10 @@
               "answers": [
                 "process.exit(1);",
                 "process.exit(1)",
-                "throw new Error('Falta TOKEN');"
+                "throw new Error('Falta TOKEN');",
+                "throw new Error(\"Falta TOKEN\");",
+                "throw new Error('Falta TOKEN')",
+                "throw new Error(\"Falta TOKEN\")"
               ],
               "lineFeedback": {
                 "1": "El aviso va a la salida de errores: está bien."
@@ -468,7 +471,11 @@
                 "import { readdir } from 'node:fs/promises';",
                 "import { readdir } from \"node:fs/promises\";",
                 "import { readdir } from 'fs/promises';",
-                "import { readdir } from \"fs/promises\";"
+                "import { readdir } from \"fs/promises\";",
+                "import { readdir } from 'node:fs/promises'",
+                "import { readdir } from \"node:fs/promises\"",
+                "import { readdir } from 'fs/promises'",
+                "import { readdir } from \"fs/promises\""
               ],
               "lineFeedback": {
                 "2": "`readdir` da los nombres de lo que hay en la carpeta."
@@ -502,7 +509,9 @@
               "answer": 0,
               "answers": [
                 "import { fecha } from '../lib/formato.js';",
-                "import { fecha } from \"../lib/formato.js\";"
+                "import { fecha } from \"../lib/formato.js\";",
+                "import { fecha } from '../lib/formato.js'",
+                "import { fecha } from \"../lib/formato.js\""
               ],
               "lineFeedback": {
                 "2": "Usa lo importado como cualquier función."
@@ -682,7 +691,8 @@
               "code": "const espera = (ms, valor) =>\n  new Promise((r) => setTimeout(() => r(valor), ms));\n\nconst [a, b] = await Promise.all([\n  espera(30, 'lenta'),\n  espera(10, 'rápida'),\n]);\nconsole.log(a);",
               "answers": [
                 "lenta",
-                "'lenta'"
+                "'lenta'",
+                "\"lenta\""
               ]
             },
             {
@@ -690,16 +700,17 @@
               "prompt": "Tiene que sumar el largo de los dos textos, pero falla con `TypeError: object is not iterable`. ¿Qué línea tiene el error?",
               "explain": "Sin `await`, `Promise.all` da una promesa, y una promesa no se separa en `[a, b]`. Con `await` se separa la lista de resultados.",
               "code": [
+                "import { readFile } from 'node:fs/promises';",
                 "const [a, b] = Promise.all([",
                 "  readFile('a.txt', 'utf8'),",
                 "  readFile('b.txt', 'utf8'),",
                 "]);",
                 "console.log(a.length + b.length);"
               ],
-              "answer": 0,
+              "answer": 1,
               "lineFeedback": {
-                "1": "Con `'utf8'` la lectura da texto.",
-                "4": "Si `a` y `b` son textos, la suma funciona."
+                "2": "Con `'utf8'` la lectura da texto.",
+                "5": "Si `a` y `b` son textos, la suma funciona."
               }
             },
             {
@@ -707,6 +718,7 @@
               "prompt": "Tiene que imprimir `listo` recién cuando las dos copias terminaron, pero lo imprime antes. El `console.log` se queda donde está. Arregla la línea.",
               "explain": "Sin `await`, `Promise.all` empieza a esperar pero el código sigue de largo. Con `await`, la línea siguiente corre cuando las dos terminaron.",
               "code": [
+                "import { writeFile } from 'node:fs/promises';",
                 "const copias = [",
                 "  writeFile('a.bak', 'A'),",
                 "  writeFile('b.bak', 'B'),",
@@ -714,13 +726,13 @@
                 "Promise.all(copias);",
                 "console.log('listo');"
               ],
-              "answer": 4,
+              "answer": 5,
               "answers": [
                 "await Promise.all(copias);",
                 "await Promise.all(copias)"
               ],
               "lineFeedback": {
-                "1": "Empieza a escribir la primera copia: está bien."
+                "2": "Empieza a escribir la primera copia: está bien."
               }
             }
           ]
@@ -941,7 +953,13 @@
               "answer": 1,
               "answers": [
                 "const nombres = await readdir('fotos');",
-                "const nombres = await readdir(\"fotos\");"
+                "const nombres = await readdir(\"fotos\");",
+                "let nombres = await readdir('fotos');",
+                "let nombres = await readdir(\"fotos\");",
+                "const nombres = await readdir('fotos')",
+                "const nombres = await readdir(\"fotos\")",
+                "let nombres = await readdir('fotos')",
+                "let nombres = await readdir(\"fotos\")"
               ],
               "lineFeedback": {
                 "0": "`readdir` viene en ese módulo."
@@ -1221,7 +1239,8 @@
               "answers": [
                 "res.writeHead(401);",
                 "res.writeHead(401)",
-                "res.statusCode = 401;"
+                "res.statusCode = 401;",
+                "res.statusCode = 401"
               ],
               "lineFeedback": {
                 "1": "Detecta bien a quien no trae la cabecera.",
@@ -1468,7 +1487,9 @@
                 "if (url == null) {",
                 "if (url == undefined) {",
                 "if (typeof url === 'undefined') {",
-                "if (!url)"
+                "if (!url)",
+                "if (typeof url === \"undefined\") {",
+                "if (!process.env.DATABASE_URL) {"
               ],
               "lineFeedback": {
                 "2": "Lanzar un error aquí detiene el arranque."
@@ -1490,7 +1511,7 @@
         {
           "id": "probar",
           "title": "Pruebas con node:test",
-          "lesson": "### Viene incluido\n\nNode trae con qué probar, sin instalar nada:\n\n```javascript\nimport { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { conIva } from './precio.js';\n\ntest('suma el 19 % y redondea', () => {\n  assert.equal(conIva(995), 1184);\n});\n```\n\n`node --test` busca los archivos de prueba (como `precio.test.js`), los corre y dice cuáles fallan. Si alguno falla, sale con un código distinto de 0: así se entera el servidor de integración.\n\n### Comparar\n\n- `assert.equal(a, b)`: con `assert/strict`, usa `===`.\n- `assert.deepEqual(a, b)`: compara listas y objetos por dentro. Con `equal`, dos listas iguales son **distintas**, porque son dos objetos.\n- `assert.throws(() => f())`: comprueba que lance un error. Recibe una **función**; si escribes `f()` a secas, el error salta antes de que `assert` lo vea.\n\n### Pruebas con await\n\nLa función de una prueba puede ser `async`: si la promesa falla, la prueba falla.\n\n```javascript\ntest('rechaza un neto negativo', async () => {\n  await assert.rejects(() => cobrar(-5));\n});\n```\n\n> Una prueba que nunca viste fallar no demuestra nada. Rompe el código un momento y mira que se ponga roja.",
+          "lesson": "### Viene incluido\n\nNode trae con qué probar, sin instalar nada:\n\n```javascript\nimport { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { conIva } from './precio.js';\n\ntest('suma el 19 % y redondea', () => {\n  assert.equal(conIva(995), 1184);\n});\n```\n\n`node --test` busca los archivos de prueba (como `precio.test.js`), los corre y dice cuáles fallan. Si alguno falla, sale con un código distinto de 0: así se entera el servidor de integración. Si después de `--test` escribes nombres de archivos, corre solo esos.\n\n### Comparar\n\n- `assert.equal(a, b)`: con `assert/strict`, usa `===`.\n- `assert.deepEqual(a, b)`: compara listas y objetos por dentro. Con `equal`, dos listas iguales son **distintas**, porque son dos objetos.\n- `assert.throws(() => f())`: comprueba que lance un error. Recibe una **función**; si escribes `f()` a secas, el error salta antes de que `assert` lo vea.\n\n### Pruebas con await\n\nLa función de una prueba puede ser `async`: si la promesa falla, la prueba falla.\n\n```javascript\ntest('rechaza un neto negativo', async () => {\n  await assert.rejects(() => cobrar(-5));\n});\n```\n\n> Una prueba que nunca viste fallar no demuestra nada. Rompe el código un momento y mira que se ponga roja.",
           "demo": {
             "kind": "terminal",
             "steps": [
@@ -1647,10 +1668,13 @@
             {
               "kind": "input",
               "prompt": "Escribe el comando que corre solo las pruebas del archivo `precio.test.js`.",
-              "explain": "`node --test` solo busca todos los archivos de prueba. Con un nombre después, corre ese y nada más.",
+              "explain": "`node --test` a secas busca todos los archivos de prueba. Con un nombre después, corre ese y nada más. `node precio.test.js` también lo corre: un archivo de prueba es un programa.",
               "answers": [
                 "node --test precio.test.js",
-                "node --test ./precio.test.js"
+                "node --test ./precio.test.js",
+                "node --test -- precio.test.js",
+                "node precio.test.js",
+                "node ./precio.test.js"
               ],
               "placeholder": "Escribe el comando"
             },
