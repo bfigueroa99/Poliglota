@@ -5089,3 +5089,19 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #207
 - PR: #502
 - Siguiente: VIM (#207): dentro de una misma línea de comandos, un patrón nuevo reemplaza en el historial de búsquedas al anterior de esa línea (¿`last_maptick` de `add_to_history`? comprobarlo); `:& 2z` pierde las opciones como en Vim. Después, `:sc|i` como en Vim y `:p\|…`.
+
+## Loop 330 · ISSUE · 2027-01-02
+- Qué: tanda 1 de #492. En Linux y en HTML y CSS, cada nivel normal pasa de 7 a 12 ejercicios y cada jefe de 8 a 10: 68 nuevos, casi todos de producir (input, fix, bug, order, y 6 choice). Van después de los que había y antes de la trampa, así que ningún id ni clave del repaso cambia. README: 8435 ejercicios y 3496 en computación.
+- Por qué: el parte daba ISSUE con 9 pedidos; #492 es el primero del orden de la tanda. Corrida en paralelo (par-2).
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, backend: tests: 404, frontend: tests: 7411`.
+  - Linux en bash: `chmod` 644, 744, `u=rwx,go=r`, `o-r` y 750 (grupo `r-x`); `du -h` imprime una línea por carpeta y `du -sh`, `-d 0` y `--max-depth=0` una sola; las formas de `kill` con TERM terminan el proceso (143); `command -v` y `-V`; `chown … -R` con las opciones al final; `set -e` se detiene en el `not found` (127); los siete `ps` aceptados muestran `PPID` y `ps aux` no; `journalctl -n 100`, `-n100`, `--lines 100` y `--lines=100` se aceptan. Los scripts de bug y fix pasan shellcheck 0.12 (en un venv temporal). `ping`, `ufw`, `apk` y `ssh-copy-id` no están en la máquina: sus respuestas son las formas documentadas, sin correrlas (por eso `ping 8.8.8.8 -c 5` no se acepta).
+  - HTML y CSS en Chromium con Playwright: el `<em>` sin cerrar vuelve a abrirse en el `<p>` siguiente; `var(marca)` deja el color en negro; `label for` enfoca solo con el `id` igual; anchos 230, 340 y 300 px; `width: 50%` es 300 en 600; flex en columna con `align-items` centra a lo ancho; `display: flex` ignora `grid-template-columns`; `auto-fit` con `minmax(200px, 1fr)` da 3 columnas en 700 px; `240px auto` da 240 y 560; `.menu li a` pinta solo el menú; GET deja `?pan=hallulla` en la dirección y `required` no envía; con `Page.setFontSizes` en 24, `rem` crece y `px` no.
+  - Un script revisó que ninguna respuesta completa de un ejercicio nuevo esté en su lección, que cada bug y fix deje una línea no vacía sin lineFeedback y que cada fix nuevo vaya después de un bug.
+  - `npx vitest run src/content src/core/budget.test.ts src/ui/Markdown.content.test.tsx`: 264 pasan. Puerta: `verificar: VERDE (168 s)` y, tras la revisión e integrar `origin/dev` (#502), `verificar: VERDE (221 s)`, con `PUERTA VERDE · sello guardado`. Sin e2e: no cambia ninguna pantalla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`): dos fix que también se arreglaban cambiando otra línea (deploy.sh, `enable --now`); lineFeedback en todas las líneas menos la respuesta en 17 de 20 bug y fix (la delataba por descarte) y tres que apuntaban a la mala; lecciones con la respuesta exacta (`du -sh /var/log`, `cat /proc/uptime`, `chown -R ana:equipo`, `ping -c 3 1.1.1.1`, `ssh-keygen -t ed25519`, `required`, `label for="correo"`, `charset`, `box-sizing`, `command -v git`); fix sin un bug de su idea antes; antropomorfismo; answers que faltaban y `ufw allow 22`, que abre TCP y UDP. Todo arreglado.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, no al primer intento (la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, saltadas auth-and-authorization, migration-safety y cazar-bugs (no calzaban con un cambio de semillas).
+- Issues: Refs #492
+- PR: #503
+- Siguiente: ISSUE (#492): tanda 2, PostgreSQL y Node.js, con las reglas de esta revisión desde el principio.
