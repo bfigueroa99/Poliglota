@@ -685,13 +685,39 @@
                 "1": "El archivo se lee bien.",
                 "2": "Marca los que pasan de 5000."
               }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El teletransportador salta a la baliza de la primera fila, y Peuco tiene que llegar a la más cercana. ¿Qué va en el hueco?",
+              "explain": "`sort_values` devuelve una tabla **nueva**, ordenada; si no la guardas, `balizas` queda como estaba. Por omisión ordena de menor a mayor. `sort_index` ordena por el índice, que aquí ya iba 0, 1, 2.",
+              "hint": "Después de la línea del hueco, ¿en qué orden están las filas de `balizas`?",
+              "scene": "teletransporte",
+              "code": "import pandas as pd\n\nbalizas = pd.DataFrame({\"nombre\": [\"Duna\", \"Cobre\", \"Ámbar\"], \"km\": [35, 12, 80]})\n___\nteletransportar(balizas[\"nombre\"].iloc[0])  # la más cercana",
+              "options": [
+                "balizas = balizas.sort_values(\"km\")",
+                "balizas.sort_values(\"km\")",
+                "balizas = balizas.sort_values(\"km\", ascending=False)",
+                "balizas = balizas.sort_index()"
+              ],
+              "answer": 0,
+              "outputs": [
+                "la primera fila es Cobre → salto a la baliza de 12 km",
+                "balizas sigue igual: la primera es Duna → salto a la de 35 km",
+                "la primera es Ámbar → salto a la de 80 km, la más lejana",
+                "el índice ya iba en orden: la primera es Duna → salto a la de 35 km"
+              ],
+              "feedback": {
+                "1": "`sort_values` no cambia `balizas`: devuelve una tabla ordenada que nadie guarda.",
+                "2": "`ascending=False` ordena de mayor a menor: la primera es la más lejana.",
+                "3": "`sort_index` ordena por el índice, que ya estaba en orden: las filas quedan como estaban."
+              }
             }
           ]
         },
         {
           "id": "limpiar",
           "title": "Limpiar",
-          "lesson": "### Los datos llegan sucios\n\nLa mayor parte del tiempo se va en esto. Cuatro problemas de siempre:\n\n### 1. Faltan valores\n\n```python\nventas.isna().sum()                       # cuántos por columna\nventas.dropna(subset=[\"precio\"])          # saca esas filas\nventas[\"cantidad\"] = ventas[\"cantidad\"].fillna(0)   # las rellena\n```\n\nRellenar con 0 es **decidir** que no hubo venta. Si en realidad nadie la anotó, estás inventando un dato.\n\n### 2. Tipos equivocados\n\n```python\npd.to_numeric(ventas[\"precio\"], errors=\"coerce\")\npd.to_datetime(ventas[\"fecha\"])\n```\n\n`errors=\"coerce\"` deja como `NaN` lo que no pudo convertir, para que lo encuentres. Sin él, el primer texto que no es un número detiene todo con un `ValueError`. Con fechas como `01/02/2026`, di el orden: `format=\"%d/%m/%Y\"`.\n\n### 3. Lo mismo escrito distinto\n\n`\"Pan\"`, `\"pan \"` y `\"PAN\"` son tres productos para pandas:\n\n```python\nventas[\"producto\"] = ventas[\"producto\"].str.strip().str.lower()\n```\n\n### 4. Filas repetidas\n\n```python\nventas.duplicated().sum()\nventas = ventas.drop_duplicates()\n```\n\nMira unas pocas antes de borrar: dos ventas iguales el mismo día pueden ser dos ventas.\n\n> Nunca edites el archivo original. Limpia en código: queda escrito qué hiciste, y se puede repetir.",
+          "lesson": "### Los datos llegan sucios\n\nLa mayor parte del tiempo se va en esto. Cuatro problemas de siempre:\n\n### 1. Faltan valores\n\n```python\nventas.isna().sum()                       # cuántos por columna\nventas.dropna(subset=[\"precio\"])          # saca esas filas\nventas[\"cantidad\"] = ventas[\"cantidad\"].fillna(0)   # las rellena\n```\n\n`NaN` no es igual a nada, ni a sí mismo: `ventas[\"precio\"] == np.nan` da `False` en todas las filas. Para encontrarlos está `isna()`.\n\nRellenar con 0 es **decidir** que no hubo venta. Si en realidad nadie la anotó, estás inventando un dato.\n\n### 2. Tipos equivocados\n\n```python\npd.to_numeric(ventas[\"precio\"], errors=\"coerce\")\npd.to_datetime(ventas[\"fecha\"])\n```\n\n`errors=\"coerce\"` deja como `NaN` lo que no pudo convertir, para que lo encuentres. Sin él, el primer texto que no es un número detiene todo con un `ValueError`. Con fechas como `01/02/2026`, di el orden: `format=\"%d/%m/%Y\"`.\n\n### 3. Lo mismo escrito distinto\n\n`\"Pan\"`, `\"pan \"` y `\"PAN\"` son tres productos para pandas:\n\n```python\nventas[\"producto\"] = ventas[\"producto\"].str.strip().str.lower()\n```\n\n### 4. Filas repetidas\n\n```python\nventas.duplicated().sum()\nventas = ventas.drop_duplicates()\n```\n\nMira unas pocas antes de borrar: dos ventas iguales el mismo día pueden ser dos ventas.\n\n> Nunca edites el archivo original. Limpia en código: queda escrito qué hiciste, y se puede repetir.",
           "demo": {
             "kind": "table",
             "code": "ventas[\"producto\"].str.strip().str.lower()\npd.to_numeric(ventas[\"precio\"], errors=\"coerce\")\nventas.dropna(subset=[\"precio\"])",
@@ -993,6 +1019,32 @@
               ],
               "lineFeedback": {
                 "1": "El archivo se lee bien."
+              }
+            },
+            {
+              "kind": "trap",
+              "prompt": "El reactor revisa las zonas que tienen la temperatura vacía, y a la zona B le falta el dato. ¿Qué va en el hueco?",
+              "explain": "`NaN` no es igual a nada, ni a sí mismo: `== np.nan` da `False` en todas las filas, y `== None` también. Para encontrar los datos que faltan está `isna()`.",
+              "hint": "¿Qué da `np.nan == np.nan`?",
+              "scene": "reactor",
+              "code": "import numpy as np\nimport pandas as pd\n\nsensores = pd.DataFrame({\"zona\": [\"A\", \"B\", \"C\"], \"temp\": [21.0, np.nan, 23.0]})\nsin_dato = ___\nreactor.revisar(sensores.loc[sin_dato, \"zona\"].tolist())",
+              "options": [
+                "sensores[\"temp\"].isna()",
+                "sensores[\"temp\"] == np.nan",
+                "sensores[\"temp\"] == None",
+                "sensores[\"temp\"] == \"NaN\""
+              ],
+              "answer": 0,
+              "outputs": [
+                "sin_dato = [False, True, False] → revisa ['B']",
+                "sin_dato = [False, False, False] → revisa []: nadie mira la zona B",
+                "sin_dato = [False, False, False] → revisa []: nadie mira la zona B",
+                "sin_dato = [False, False, False] → revisa []: nadie mira la zona B"
+              ],
+              "feedback": {
+                "1": "`np.nan == np.nan` es `False`: la comparación no encuentra ninguna fila.",
+                "2": "En una columna de números, lo que falta es `NaN`, y `== None` da `False` en todas las filas.",
+                "3": "`\"NaN\"` es un texto y la columna tiene números: ninguna fila es igual a ese texto."
               }
             }
           ]
