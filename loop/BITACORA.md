@@ -5181,3 +5181,29 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #493
 - PR: #508
 - Siguiente: ISSUE (#493): tanda 4, Matplotlib y scikit-learn, con los imports y los datos en cada fragmento, y los datos que no se cambian fijados en la consigna de cada bug.
+
+## Loop 336 · ISSUE · 2027-01-02
+- Qué: tanda 4, la última, de #492. En Asistentes de IA y en Ingeniería de agentes, cada nivel normal pasa de 7 a 12 ejercicios y cada jefe de 8 a 10: 68 nuevos (input, bug, fix, order y choice), cada bug y fix con su lineFeedback y cada choice con su feedback. Van después de los que había, así que ningún id ni clave del repaso cambia (a dos viejos solo se les tocó lo que no es clave: `caseSensitive` en el input de `AGENTS.md` y el explain del bug de `while True`). Las lecciones suman `git switch -c` (y que `git branch` sola no cambia de rama) y las pruebas saltadas con `skip`. Sin afirmaciones nuevas sobre productos, precios ni versiones: lo que depende del producto se dice así. README: 8775 ejercicios, la suma con la tanda 3 de #493 (#508), que al integrar dejaba 8707 en los dos lados sin conflicto.
+- Por qué: el «Siguiente» del Loop 334. El parte daba ISSUE con 9 pedidos, y #493 lo tenía la otra corrida (par-1, Loop 335). Corrida en paralelo (par-2). Con esta tanda, las 8 pistas de #492 quedan en 12/10.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, frontend: tests: 7412, backend: tests: 404`.
+  - Python 3.13 con `python3 -I`: cada uno de los 6 fix nuevos falla con su código y pasa con las 26 respuestas aceptadas (el de la prueba de socio, además, falla sin el descuento); las f-strings con las mismas comillas adentro quedaron fuera (no valen antes de 3.12).
+  - git en un repo temporal: `git branch agente/limpieza` deja en `main`; `switch -c`, `switch -C`, `switch --create`, `--create=` y `checkout -b` cambian; `git diff`, `-p`, `--stat` y `--numstat` con `HEAD` antes o después muestran el cambio sin `git add`, y después de `git add` solo `git diff HEAD`; ningún `git diff` muestra un archivo sin seguir, y las consignas lo fijan.
+  - Un script revisó que el orden y las claves viejas no cambiaran, que la correcta no fuera la más larga, que cada bug y fix deje una línea no vacía sin lineFeedback, que cada fix vaya tras un bug de su idea y que ninguna respuesta ni frase de consigna esté tal cual en su lección (quedan `autocompletado` y `Falta`, vocabulario que la lección enseña a propósito); los scripts del revisor, otra vez sobre lo arreglado.
+  - `npx vitest run src/content src/ui/Markdown.content.test.tsx src/core/budget.test.ts`: 264 pasan. Puerta: `verificar: VERDE (147 s)` y, tras la revisión e integrar `origin/dev` (#508), `verificar: VERDE (156 s)`, con `PUERTA VERDE · sello guardado`. Sin e2e: no cambia ninguna pantalla.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`), sin nada bloqueante. Encontró:
+  - el README tenía que decir 8775 tras integrar;
+  - el fix de `intentos` también se arreglaba con `for intentos in range(6)`, y el explain del bug viejo de `while True` daba su respuesta;
+  - dos lineFeedback de verificar-y-medir apuntaban a la línea mala;
+  - medir salía cinco veces en verificar-y-medir, y su fix de `tasa` pasó a un choice de punta a punta;
+  - explains que respondían otro ejercicio (elegir, jefe-contexto, el-arnes);
+  - dos order con dos órdenes posibles;
+  - `dos` y `Falta` copiados de la lección;
+  - opciones correctas casi iguales a la lección, y un input que duplicaba otro;
+  - `caseSensitive` en las rutas de `AGENTS.md`, y formas de `git switch` que faltaban;
+  - absolutos que envejecen (aceptar ediciones, herramientas del producto, caché de prompts), distractores de relleno y antropomorfismo.
+  Todo arreglado.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: la sesión (opus) · medium, no al primer intento (la revisión); revisión: subagente (opus) · high
+- Skills: iteracion; de turno, accessibility (sirvió poco): de SC 3.3.3 salió que cada feedback diga qué falló y hacia dónde ir. Saltadas: make-interfaces-feel-better (no cambia ninguna pantalla) y typescript-patterns (sin TypeScript).
+- Issues: Refs #492
+- PR: #509
