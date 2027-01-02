@@ -7235,7 +7235,10 @@ export class Vim {
     const head = (again ? /^\s*(&?)([cegiInpr#l]*)/ : /^(&?)([cegiInpr#l]*)/).exec(options) ?? ['', '', ''];
     const opt = /^\s*(\d*)\s*(?:"[^]*)?$/.exec(options.slice(head[0].length));
     const fl = (head[1] ? (this.lastSub?.flags ?? '') : '') + head[2];
-    if (!opt || opt[1] === '0') {
+    // Cada `e` da vuelta el aviso, como `sub_parse_flags` de Vim: con `ee` vuelve a avisar.
+    const quiet = (fl.match(/e/g)?.length ?? 0) % 2 === 1;
+    // Con `e`, una cuenta 0 no es E939: el rango queda vacío y no cambia nada, pero lo demás se guarda (`do_sub`).
+    if (!opt || (opt[1] !== '' && Number(opt[1]) === 0 && !quiet)) {
       // `do_sub` ya guardó el reemplazo y las opciones que leyó hasta el error: `:&&` y `:~` los usan con el patrón de
       // antes (el de un `:g`, si no hubo otro). La última búsqueda y el `~` del reemplazo no cambian.
       const kept = this.lastSub?.pattern ?? this.substitutePattern ?? '';
@@ -7274,6 +7277,13 @@ export class Vim {
       this.join(count, true);
       return;
     }
+    // Como `search_regcomp` de Vim, el patrón queda en el historial y como última búsqueda antes de compilarlo: uno que
+    // no compila también (`n` lo vuelve a usar y falla).
+    if (!again) {
+      this.lastSearch = { ...this.lastSearch, pattern: pat, forward: this.lastSearch?.forward ?? true };
+      // Un patrón escrito en `:s` también queda en el historial de búsquedas, sin un signo suyo.
+      if (pattern !== '') this.remember('\0' + pattern);
+    }
     // Entre `i` e `I` manda la última, como en `do_sub` (`:siI` no ignora mayúsculas).
     const compiled = compilePattern(pat, true, fl.replace(/[^iI]/g, '').endsWith('i'));
     if (!compiled) {
@@ -7294,11 +7304,8 @@ export class Vim {
       this.fail();
       return;
     }
-    if (!again) {
-      this.lastSearch = { ...this.lastSearch, pattern: pat, forward: this.lastSearch?.forward ?? true };
-      // Un patrón escrito en `:s` también queda en el historial de búsquedas, sin un signo suyo.
-      if (pattern !== '') this.remember('\0' + pattern);
-    }
+    // Una cuenta 0 con `e`: no hay líneas que mirar.
+    if (to < from) return;
     const parts = compileReplacement(this.lastReplacement);
     // Dos `g` se anulan: `:s/a/b/g` y después `:&&g` cambia solo la primera de cada línea.
     const global = (fl.match(/g/g)?.length ?? 0) % 2 === 1;
@@ -7314,7 +7321,7 @@ export class Vim {
         if (this.inGlobal) this.globalBeginline = true;
         // Contar también mueve `'[` y `']`, sin ser un cambio.
         this.span = [[from, 0], [to, 0]];
-      } else if (!fl.includes('e')) this.fail();
+      } else if (!quiet) this.fail();
       return;
     }
     // Dos `c` se anulan. Dentro de un `:g` no pregunta: cambia todo.
@@ -7325,7 +7332,7 @@ export class Vim {
         this.fail();
         return;
       }
-      if (this.askSubstitute(compiled.regex, parts, global, from, to) || fl.includes('e')) return;
+      if (this.askSubstitute(compiled.regex, parts, global, from, to) || quiet) return;
       this.message = `Patrón no encontrado: ${pat}`;
       this.fail();
       return;
@@ -7377,7 +7384,7 @@ export class Vim {
     }
     if (total === 0) {
       // Dentro de un `:g`, una línea sin el patrón no corta lo que sigue al `|` (`global_busy` de Vim).
-      if (fl.includes('e') || this.inGlobal) return;
+      if (quiet || this.inGlobal) return;
       this.message = `Patrón no encontrado: ${pat}`;
       this.fail();
       return;

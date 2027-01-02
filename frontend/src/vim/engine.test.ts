@@ -5259,6 +5259,43 @@ describe('línea de comandos', () => {
     expect(run('ab', ':s/b/X/ g<CR>').message).toMatch(/pegadas/);
   });
 
+  it(':s con `e` y una cuenta 0 no es error, `ee` vuelve a avisar, y un patrón que no compila queda como búsqueda (#207)', () => {
+    // Lo esperado sale de `loop.py vim`. Como `do_sub` de Vim, cada `e` da vuelta el aviso (`ee` avisa otra vez), y con
+    // él una cuenta 0 no es E939: el rango queda vacío, no cambia nada y lo que sigue al `|` corre, pero el patrón, la
+    // última búsqueda y el `~` sí se guardan. Como `search_regcomp`, un patrón que no compila ya quedó en el historial y
+    // como última búsqueda: `n` lo vuelve a usar y falla.
+    const cases: [string, string, string, Pos][] = [
+      ['ab\nab\nab', ':2s/b/X/e 0<CR>', 'ab\nab\nab', [0, 0]],
+      ['ab\nab\nab', ':s/b/X/e 0|s/a/Y/<CR>', 'Yb\nab\nab', [0, 0]],
+      ['ab\nab\nab', ':2s/b/X/e 0<CR>n', 'ab\nab\nab', [0, 1]],
+      ['ab\nab\nab', ':s/b/X/e 0<CR>:2&&<CR>', 'ab\naX\nab', [1, 0]],
+      ['ab\nab\nab', ':s/b/Q/<CR>u:s/a/Z~/e 0<CR>:3s/a/~/<CR>', 'ab\nab\nZQb', [2, 0]],
+      ['ab\nab\nab', ':s/b/X/e<CR>u:&& 0|s/a/Y/<CR>', 'Yb\nab\nab', [0, 0]],
+      ['ab\nab\nab', ':2s/b/X/ne 0|s/a/Y/<CR>', 'Yb\nab\nab', [0, 0]],
+      ['ab\nab\nab', ':2s/b/X/ce 0|s/a/Y/<CR>', 'Yb\nab\nab', [0, 0]],
+      ['ab\nab\nab', ':s/b/X/ee 0|s/a/Y/<CR>', 'ab\nab\nab', [0, 0]],
+      ['ab\nab\nab', ':s/b/X/eee 0|s/a/Y/<CR>', 'Yb\nab\nab', [0, 0]],
+      ['ab\nab\nab', ':s/b/X/ 0|s/a/Y/<CR>', 'ab\nab\nab', [0, 0]],
+      ['ab\nab', ':s/b/X/ 00|s/a/Y/<CR>', 'ab\nab', [0, 0]],
+      ['ab\nab', ':s/b/X/e 00|s/a/Y/<CR>', 'Yb\nab', [0, 0]],
+      ['ab\nab', ':s/z/X/ee|s/a/Y/<CR>', 'ab\nab', [0, 0]],
+      ['ab\nab', ':s/z/X/eee|s/a/Y/<CR>', 'Yb\nab', [0, 0]],
+      ['ab\nab', ':s/z/X/e<CR>:&&e|s/a/Y/<CR>', 'ab\nab', [0, 0]],
+      ['ab\nab', ':s/z/X/e<CR>:&&|s/a/Y/<CR>', 'Yb\nab', [0, 0]],
+      ['ab\nab', ':s/z/X/nee|s/a/Y/<CR>', 'ab\nab', [0, 0]],
+      ['ab\nab', ':s/z/X/cee|s/a/Y/<CR>', 'ab\nab', [0, 0]],
+      // Un patrón que no compila: `n` lo usa y falla, y está en el historial antes que `b`.
+      ['ab\nab', '/b<CR>gg:s/\\(/X/<CR>n', 'ab\nab', [0, 0]],
+      ['ab\nab', ':s/\\(/X/<CR>/b<CR>/<Up><Up><CR>', 'ab\nab', [0, 1]],
+      ['ab\nab', '/b<CR>gg:s/\\(/X/e<CR>n', 'ab\nab', [0, 0]],
+      ['ab\nab', ':s/\\(/X/e|s/a/Y/<CR>', 'ab\nab', [0, 0]],
+    ];
+    for (const [text, keys, want, cursor] of cases) {
+      const v = run(text, keys);
+      expect([keys, v.text, v.cursor, v.mode]).toEqual([keys, want, cursor, 'normal']);
+    }
+  });
+
   it('@ con un registro que nunca se puso falla y corta lo que sigue; @: repite la línea que corresponde (#207)', () => {
     // Lo esperado sale de `loop.py vim`. `do_execreg` de Vim falla sin mensaje con un registro sin poner (no con uno
     // vacío por `qaq`, ni con `"_`). La línea de `:` que escribió el jugador pasa a ser la de `@:` cuando otra línea de
