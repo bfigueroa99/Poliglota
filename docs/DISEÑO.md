@@ -623,9 +623,9 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     emulada, el kit dibuja en un canvas 2D a 12 cuadros por segundo. El titular es un `span` propio, para que React no
     escriba encima de lo que el kit está descifrando. Con movimiento reducido el kit deja una imagen quieta. La CSP no
     cambia (el campo corre en el hilo de la página, sin workers de `blob:`).
-- **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): dieciséis juegos que usan
+- **Puzzles** (`#puzzles`, `src/puzzles/`, `screens/Puzzles.tsx` y `screens/PuzzlePlay.tsx`): diecisiete juegos que usan
   lo aprendido en las pistas de otra forma, de ocho a doce puzzles cada uno: el Laberinto Vim, el Crucigrama de regex, las Tuberías de Bash, las Ramas de Git, la Carrera contra el fantasma,
-  el Invernadero, la Fábrica, el Banco de pruebas, las Transmisiones, el Misterio SQL, Autómatas, Compuertas, Maquetar, Permisos, Selectores y Subredes. Se abren
+  el Invernadero, la Fábrica, el Banco de pruebas, las Transmisiones, el Misterio SQL, Autómatas, Compuertas, Maquetar, Permisos, Selectores, Subredes y Planificador. Se abren
   avanzando por las pistas (abajo, «Dentro del camino»).
   - *Un contrato para todos* (`puzzles/types.ts`): cada tipo trae sus puzzles (id, título, dificultad de 1 a 3) y un
     componente que juega uno y avisa con `onSolved({ stars, detail })`. La sección los muestra todos igual: el
@@ -673,6 +673,19 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     dirección), recorre enteros los puzzles de uno o dos campos y prueba 4000 configuraciones al azar: todo lo que
     cumple las metas tiene que dejar igual quién le llega a quién. Lo escrito se lee con expresiones ancladas, hasta 40
     caracteres, y se muestra como texto de React.
+  - *Planificador, un motor que calza con otro en Python* (`puzzles/planificador/`, #520): `model.ts` simula cada
+    política por ms, en uno o dos núcleos, con reglas dichas en el «Cómo se juega» (empates por llegada y después por la
+    lista; en round robin, el que agota su quantum vuelve detrás del que llega en ese ms; con dos núcleos, el 1 toma
+    primero), y corre los planes escritos a mano. `casos_planificador.py` es una referencia escrita aparte, con otra
+    forma: saca con semilla cientos de simulaciones y planes al azar, también rotos, y `model.test.ts` exige los mismos
+    tramos, esperas, cambios de contexto y problemas; las esperas de los ejemplos de la pista van en su propia prueba. La
+    espera es el retorno menos la duración, y el cambio de contexto se cuenta pero no cuesta tiempo: es un modelo, no
+    Linux. La búsqueda por fuerza bruta (`puzzles.test.ts`, y la misma en Python) recorre todo lo que se puede escribir:
+    cada política con cada quantum de 1 a 20, cada orden y reparto, y cada forma de partir los procesos en tramos de
+    1 ms o más. Con eso, cada puzzle resuelve solo con lo que enseña (SJF, round robin con quantum 2 o 3, prioridad
+    expropiativa, SRTF…), cada meta falla con alguna respuesta y hace falta (sin ella resuelven más), y donde la meta es
+    la espera promedio de un plan, el tope es la mejor posible. Un plan que no se puede correr no cuenta como prueba
+    fallida, y lo que escribe el jugador se lee con expresiones ancladas, hasta 60 caracteres, y se muestra como texto.
   - *Dentro del camino* (`puzzles/gates.ts`, `core/unlocks.ts`; pedido de Benjamin, 2026-12-30): cada puzzle y cada
     taller se abre al terminar un nivel que enseña lo que pide. Antes estaban todos abiertos y vivían aparte: nadie los
     encontraba desde una pista. La llave es una lista de niveles `pista/nivel` y basta **uno**: lo que se practica en

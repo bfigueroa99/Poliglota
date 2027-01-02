@@ -213,6 +213,16 @@ export const PUZZLE_GATES: Readonly<Record<PuzzleKindId, Readonly<Record<string,
     'dos-routers-en-fila': ['redes/enrutamiento'],
     'salida-a-internet': ['redes/jefe-internet'],
   },
+  planificador: {
+    'el-convoy': ['sistemas-operativos/planificar-la-cpu'],
+    'elige-la-politica': ['sistemas-operativos/planificar-la-cpu'],
+    'por-turnos': ['sistemas-operativos/planificar-la-cpu'],
+    'la-alarma': ['sistemas-operativos/planificar-la-cpu'],
+    'el-que-menos-falta': ['sistemas-operativos/jefe-concurrencia'],
+    'nadie-se-queda-atras': ['sistemas-operativos/jefe-concurrencia'],
+    'dos-nucleos': ['sistemas-operativos/jefe-concurrencia'],
+    'a-tiempo': ['sistemas-operativos/jefe-concurrencia'],
+  },
 };
 
 /**
