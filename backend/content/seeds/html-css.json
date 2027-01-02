@@ -2020,6 +2020,1178 @@
           ]
         }
       ]
+    },
+    {
+      "id": "accesible-y-adaptable",
+      "title": "Accesible y adaptable",
+      "description": "Páginas que se acomodan a cualquier pantalla y que se usan con el teclado y con un lector de pantalla.",
+      "levels": [
+        {
+          "id": "adaptable",
+          "title": "Adaptable",
+          "lesson": "### Primero el teléfono\n\nLas reglas sueltas son las del teléfono. Lo que cambia cuando hay más lugar va dentro de un `@media`:\n\n```jsx\n.tarjetas { display: grid; gap: 1rem; }\n@media (min-width: 48rem) {\n  .tarjetas { grid-template-columns: 1fr 1fr 1fr; }\n}\n```\n\n`min-width: 48rem` se cumple cuando la ventana mide 48 rem o más: 768 px con la letra del navegador en 16 px. Hay otras condiciones: `max-width` (hasta ese ancho), `orientation: landscape` (la ventana es más ancha que alta) y `prefers-color-scheme: dark` (la persona eligió el tema oscuro).\n\n### Medidas que se estiran\n\n- `img { max-width: 100%; height: auto; }`: la imagen se achica hasta el ancho de su caja, nunca lo pasa y conserva su forma.\n- `clamp(mínimo, ideal, máximo)` usa el ideal sin bajar del mínimo ni pasar del máximo. `font-size: clamp(1.25rem, 5vw, 2.5rem)` crece con la ventana entre 20 y 40 px.\n\n### El zoom también angosta\n\nCon el zoom al 200 %, una ventana de 1280 px mide 640 px para CSS: quien agranda todo recibe el diseño del teléfono.\n\n> Prueba tu página a 320 px de ancho. Es lo que pide WCAG 2.2, la guía de accesibilidad de la web.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "tel",
+                "label": "ventana de 390 px",
+                "x": 0,
+                "y": 0,
+                "w": 1.8
+              },
+              {
+                "id": "anc",
+                "label": "ventana de 1024 px",
+                "x": 2.2,
+                "y": 0,
+                "w": 1.8
+              },
+              {
+                "id": "base",
+                "label": "reglas sueltas: una columna",
+                "x": 0,
+                "y": 1.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "mq",
+                "label": "@media (min-width: 48rem): tres columnas",
+                "x": 0,
+                "y": 2.6,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              },
+              {
+                "id": "img",
+                "label": "max-width: 100%: la foto cabe en su caja",
+                "x": 0,
+                "y": 3.9,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "tel",
+                  "base"
+                ],
+                "say": "En el teléfono valen las reglas sueltas: las tarjetas van en una columna."
+              },
+              {
+                "show": [
+                  "mq"
+                ],
+                "on": [
+                  "anc"
+                ],
+                "good": [
+                  "mq"
+                ],
+                "say": "La ventana de 1024 px pasa de 48 rem (768 px): entra el `@media` y suma tres columnas."
+              },
+              {
+                "on": [
+                  "tel"
+                ],
+                "dim": [
+                  "mq"
+                ],
+                "say": "En 390 px la condición no se cumple y esas reglas no se aplican."
+              },
+              {
+                "show": [
+                  "img"
+                ],
+                "good": [
+                  "img"
+                ],
+                "say": "Con `max-width: 100%`, una foto de 1200 px se achica hasta el ancho de su caja."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Si diseñas primero para el teléfono, ¿dónde van las reglas del teléfono?",
+              "explain": "Las reglas sueltas valen en todas las pantallas, así que son la base: la del teléfono. Lo que cambia en una pantalla ancha va dentro de un `@media (min-width: …)`.",
+              "options": [
+                "Fuera de todo @media",
+                "Dentro de un @media (max-width: 600px)",
+                "Dentro de un @media (min-width: 600px)",
+                "En una hoja de estilos aparte para cada modelo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Así se escribe cuando se parte de la pantalla ancha y se corrige hacia abajo: es el camino contrario.",
+                "2": "Esas reglas valen desde 600 px hacia arriba: son las de las pantallas anchas.",
+                "3": "Hay miles de modelos: se diseña por ancho, no por aparato."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿En qué anchos de ventana se aplican las reglas de `@media (min-width: 600px)`?",
+              "explain": "`min-width` es el ancho mínimo: la condición se cumple en 600 px y en todo lo que pase de ahí.",
+              "options": [
+                "Desde 600 px hacia arriba",
+                "Hasta 600 px",
+                "Solo con exactamente 600 px",
+                "En pantallas de 600 píxeles físicos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso sería `max-width: 600px`.",
+                "2": "`min-width` marca un piso, no un valor exacto.",
+                "3": "Los px de CSS no son los puntos físicos de la pantalla: un teléfono tiene muchos más."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una imagen de 200 px de ancho, con `max-width: 100%`, está dentro de una caja de 300 px. ¿Cuánto mide de ancho?",
+              "explain": "`max-width` solo pone un techo: la imagen mide lo suyo, 200 px, y se achicaría solo si la caja fuera más angosta. `width: 100%` sí la estiraría a 300.",
+              "options": [
+                "200 px",
+                "300 px",
+                "100 px",
+                "150 px"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso haría `width: 100%`. `max-width` no agranda.",
+                "2": "El 100 % es de la caja, no de la imagen, y es un techo.",
+                "3": "No se reparte nada: la imagen cabe entera."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La letra del navegador mide 16 px. ¿Cuánto mide `font-size: clamp(1rem, 5vw, 2rem)` en una ventana de 400 px?",
+              "explain": "5vw es el 5 % de 400: 20 px. Está entre el mínimo (16 px) y el máximo (32 px), así que queda el ideal.",
+              "options": [
+                "20px",
+                "16px",
+                "32px",
+                "5px"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "16 px es el mínimo, y el ideal no baja de él.",
+                "2": "32 px es el máximo, y 20 no llega.",
+                "3": "`5vw` no son 5 px: es el 5 % del ancho de la ventana."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que el menú se ponga en fila solo en ventanas de 40rem de ancho o más.",
+              "explain": "`(min-width: 40rem)` se cumple desde 40 rem hacia arriba. En las ventanas más angostas el menú sigue con sus reglas sueltas.",
+              "hint": "La condición va entre paréntesis: el nombre del ancho mínimo, dos puntos y la medida.",
+              "code": "@media ___ {\n  .menu { display: flex; }\n}",
+              "answers": [
+                "(min-width: 40rem)",
+                "(width >= 40rem)",
+                "screen and (min-width: 40rem)"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada condición de `@media` con cuándo se cumple.",
+              "explain": "`min-width` es un piso y `max-width`, un techo. `orientation` compara el ancho con el alto, y `prefers-color-scheme` mira lo que la persona eligió en su sistema.",
+              "pairs": [
+                [
+                  "`min-width: 40rem`",
+                  "desde esa medida hacia arriba"
+                ],
+                [
+                  "`max-width: 40rem`",
+                  "hasta esa medida"
+                ],
+                [
+                  "`orientation: landscape`",
+                  "cuando la ventana es más ancha que alta"
+                ],
+                [
+                  "`prefers-color-scheme: dark`",
+                  "si la persona eligió el tema oscuro"
+                ]
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "En un teléfono de 390 px, la foto se sale de la pantalla y aparece una barra para moverse a lo ancho. ¿Qué línea lo causa?",
+              "explain": "Un ancho fijo de 800 px no cabe en 390. Con `width: 100%` y `max-width: 800px`, o con `max-width: 100%`, la foto se achica hasta su caja.",
+              "code": [
+                ".foto {",
+                "  display: block;",
+                "  width: 800px;",
+                "  height: auto;",
+                "  border-radius: 8px;",
+                "}"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`block` solo hace que la foto empiece su propia línea.",
+                "3": "`height: auto` sigue al ancho: no lo agranda."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "La foto tiene `width=\"1200\" height=\"800\"` en el HTML y `max-width: 100%` en CSS. En el teléfono se achica a lo ancho, pero queda estirada a lo alto. ¿Qué declaración falta?",
+              "explain": "El atributo `height` fija 800 px de alto aunque el ancho baje. Con `height: auto`, el alto se calcula desde el ancho y la foto conserva su forma.",
+              "options": [
+                "height: auto",
+                "width: auto",
+                "max-height: 100%",
+                "display: inline"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El ancho ya lo controla `max-width`; el problema es el alto, que no lo sigue.",
+                "2": "Sin un alto fijo en la caja, ese porcentaje no limita nada.",
+                "3": "Cambia cómo se acomoda la foto con el texto, no su alto."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "La letra del navegador mide 16 px. ¿Cuántos px mide `font-size: clamp(1rem, 5vw, 2rem)` en una ventana de 1000 px?",
+              "explain": "5vw es el 5 % de 1000: 50 px. Pasa del máximo, `2rem` (32 px), así que queda el máximo.",
+              "hint": "Calcula el ideal y compáralo con los dos topes.",
+              "answers": [
+                "32",
+                "32px",
+                "32 px"
+              ],
+              "placeholder": "En px"
+            },
+            {
+              "kind": "input",
+              "prompt": "Una persona pone el zoom de su navegador al 250 % en una ventana de 1000 px. ¿Cuántos px de ancho mide la ventana para CSS?",
+              "explain": "El zoom agranda cada px de CSS: 1000 / 2,5 = 400. WCAG 2.2 pide que la página se lea sin desplazarse a lo ancho en 320 px de CSS, que es una ventana de 1280 px con el zoom al 400 %.",
+              "answers": [
+                "400",
+                "400px",
+                "400 px"
+              ],
+              "placeholder": "En px"
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena: primero la regla del teléfono y después el `@media` que pone dos columnas desde 40rem.",
+              "explain": "La regla suelta es la base para todas las pantallas; el `@media` viene después y solo agrega lo de las anchas.",
+              "lines": [
+                ".galeria { display: grid; gap: 1rem; }",
+                "@media (min-width: 40rem) {",
+                "  .galeria { grid-template-columns: 1fr 1fr; }",
+                "}"
+              ]
+            },
+            {
+              "kind": "fix",
+              "prompt": "La imagen tiene que llenar el ancho de su caja sin pasar de 900 px, pero en un teléfono se sale por la derecha. Arregla la línea sin tocar `max-width`.",
+              "explain": "`width: 100%` la hace tan ancha como su caja, y `max-width: 900px` la frena en 900. Con `width: auto` mediría lo suyo, 1200 px, topado en 900: seguiría sin caber en el teléfono.",
+              "hint": "El ancho tiene que ser relativo a la caja, no una medida fija.",
+              "code": [
+                ".portada img {",
+                "  width: 900px;",
+                "  max-width: 900px;",
+                "  height: auto;",
+                "}"
+              ],
+              "answer": 1,
+              "answers": [
+                "width: 100%;",
+                "width: 100%"
+              ],
+              "lineFeedback": {
+                "2": "El techo de 900 px es justo lo pedido."
+              }
+            }
+          ]
+        },
+        {
+          "id": "teclado-y-foco",
+          "title": "El teclado y el foco",
+          "lesson": "### Tab recorre la página\n\nSin ratón, [[Tab]] lleva el **foco** al siguiente enlace, botón o campo, y [[Shift]]+[[Tab]] lo devuelve. El recorrido sigue el **orden del HTML**, aunque CSS muestre las cosas en otro lugar.\n\n- `tabindex=\"0\"` suma al recorrido algo que no estaba, en su lugar del HTML.\n- `tabindex=\"-1\"` lo deja fuera, aunque un script puede enfocarlo con `focus()`.\n- Un número mayor que 0 se adelanta a todo lo demás y desordena el recorrido.\n\n### Un botón de verdad\n\n```jsx\n<div class=\"boton\" onclick=\"guardar()\">Guardar</div>\n```\n\nSe ve como un botón, pero [[Tab]] no llega a él. Un `<button>` ya trae el foco y el teclado.\n\n### Que se vea dónde está el foco\n\n```jsx\na:focus-visible { outline: 3px solid #1a5fb4; }\n```\n\n`:focus-visible` se aplica cuando el foco llega con el teclado, y no con cada clic en un botón. Quitar el contorno sin poner otro deja a quien usa el teclado sin saber dónde está.\n\n### Saltar al contenido\n\nUn enlace al principio del `<body>`, `<a href=\"#principal\">Saltar al contenido</a>`, lleva al `<main id=\"principal\">` sin recorrer todo el menú con [[Tab]].",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "skip",
+                "label": "Saltar al contenido",
+                "x": 0,
+                "y": 0,
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "Inicio",
+                "x": 0,
+                "y": 1.3
+              },
+              {
+                "id": "n2",
+                "label": "Tienda",
+                "x": 1.5,
+                "y": 1.3
+              },
+              {
+                "id": "n3",
+                "label": "Ayuda",
+                "x": 3,
+                "y": 1.3
+              },
+              {
+                "id": "div",
+                "label": "div Guardar",
+                "x": 0,
+                "y": 2.8,
+                "w": 1.8
+              },
+              {
+                "id": "btn",
+                "label": "button Guardar",
+                "x": 2.2,
+                "y": 2.8,
+                "w": 1.8
+              },
+              {
+                "id": "main",
+                "label": "main id=\"principal\"",
+                "x": 0,
+                "y": 4.3,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "edges": [
+              {
+                "from": "skip",
+                "to": "main",
+                "id": "salto",
+                "dashed": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "skip"
+                ],
+                "say": "El primer [[Tab]] llega a «Saltar al contenido», que va primero en el HTML."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "Sin usarlo, el siguiente [[Tab]] sigue por el menú: «Inicio»."
+              },
+              {
+                "on": [
+                  "btn"
+                ],
+                "dim": [
+                  "div"
+                ],
+                "say": "El `<div>` con `onclick` no está en el recorrido: el foco pasa directo al `<button>`."
+              },
+              {
+                "on": [
+                  "btn"
+                ],
+                "good": [
+                  "btn"
+                ],
+                "say": "`:focus-visible` le dibuja un contorno: se ve dónde está el foco."
+              },
+              {
+                "on": [
+                  "skip",
+                  "salto"
+                ],
+                "good": [
+                  "main"
+                ],
+                "say": "Con [[Enter]] en «Saltar al contenido», el foco salta al `<main>` sin pasar por el menú."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Qué tecla lleva el foco al siguiente enlace, botón o campo de la página?",
+              "explain": "[[Tab]] avanza por lo que se puede enfocar, y [[Shift]]+[[Tab]] retrocede.",
+              "options": [
+                "Tab",
+                "Enter",
+                "Espacio",
+                "Esc"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Enter activa lo que ya tiene el foco, como un enlace o un botón.",
+                "2": "Espacio aprieta un botón enfocado o baja la página, pero no mueve el foco.",
+                "3": "Esc suele cerrar un diálogo; no recorre la página."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Sin `tabindex`, ¿en qué orden recorre Tab los botones de una página?",
+              "explain": "El recorrido sigue el orden del HTML. Si CSS los muestra en otro lugar, el foco salta de un lado a otro y confunde.",
+              "options": [
+                "El del HTML",
+                "El que se ve en la pantalla",
+                "De izquierda a derecha según el CSS",
+                "El alfabético de su texto"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "CSS puede mover lo que se ve, pero el foco sigue al HTML.",
+                "2": "`order`, `row-reverse` o `grid` cambian la posición, no el recorrido.",
+                "3": "El texto de un botón no cambia su turno."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un `<div onclick=\"abrir()\">Menú</div>` se ve como un botón. ¿Qué le pasa a quien usa solo el teclado?",
+              "explain": "Un `<div>` no entra en el recorrido del foco, así que no hay cómo llegar a él ni apretarlo. Un `<button>` trae todo eso sin escribir nada más.",
+              "options": [
+                "Tab nunca llega a él",
+                "Llega con Tab, pero Enter no hace nada",
+                "Funciona igual que un botón",
+                "El navegador lo convierte en botón"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Ni siquiera llega: un `<div>` no se enfoca sin `tabindex`.",
+                "2": "`onclick` responde al ratón y al toque, no al teclado.",
+                "3": "El navegador no cambia la etiqueta: hace lo que dice el HTML."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué etiqueta de HTML se usa para algo que se aprieta y hace una acción en la misma página, como abrir un menú?",
+              "explain": "`<button>` entra solo en el recorrido de [[Tab]], se aprieta con [[Enter]] o [[Espacio]] y el lector de pantalla lo anuncia como botón.",
+              "answers": [
+                "button",
+                "<button>"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa la pseudoclase que dibuja el contorno cuando el foco llega con el teclado, y no con cada clic.",
+              "explain": "`:focus-visible` se aplica al llegar con [[Tab]]. `:focus` se aplica también con un clic, y por eso muchos lo apagan y dejan al teclado sin indicador.",
+              "code": ".boton:___ { outline: 2px solid #c01c28; }",
+              "answers": [
+                "focus-visible"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada valor de `tabindex` con lo que hace.",
+              "explain": "`0` suma al recorrido en el orden del HTML y `-1` lo deja fuera, aunque `focus()` desde un script todavía lo alcanza. Un número positivo se adelanta a todo: casi nunca es lo que se quiere.",
+              "pairs": [
+                [
+                  "`tabindex=\"0\"`",
+                  "entra al recorrido en su lugar"
+                ],
+                [
+                  "`tabindex=\"-1\"`",
+                  "Tab lo salta, pero `focus()` lo alcanza"
+                ],
+                [
+                  "`tabindex=\"3\"`",
+                  "se adelanta a todo lo demás"
+                ]
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Con el teclado, nadie sabe en qué botón está el foco. ¿Qué línea lo causa?",
+              "explain": "`outline: none` borra el contorno que el navegador dibuja al enfocar, y no hay otro en su lugar. Si se quiere otro contorno, va en `:focus-visible`: se cambia, no se borra.",
+              "code": [
+                ".boton {",
+                "  background: #1a5fb4;",
+                "  color: white;",
+                "  outline: none;",
+                "  border: 0;",
+                "}"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "El fondo no tapa el foco.",
+                "4": "El borde es otra línea: el foco se dibuja con el contorno, por fuera."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Para qué sirve un enlace «Saltar al contenido» al principio de la página?",
+              "explain": "Quien usa el teclado recorre todo lo que está antes del texto principal en cada página. El enlace lo lleva al `<main>` de un salto.",
+              "options": [
+                "Para no recorrer todo el menú con Tab",
+                "Para que los buscadores encuentren el texto principal",
+                "Para volver arriba desde el pie de la página",
+                "Para esconder el menú en los teléfonos"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Es para las personas que usan el teclado, no para los buscadores.",
+                "2": "Va al principio y salta hacia el contenido, no hacia arriba.",
+                "3": "No esconde nada: solo salta."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa el enlace para que salte al contenido principal.",
+              "explain": "`#contenido` salta al elemento con `id=\"contenido\"`: el `<main>`, después del menú.",
+              "code": "<a href=\"___\">Saltar al contenido</a>\n<nav>…</nav>\n<main id=\"contenido\">…</main>",
+              "answers": [
+                "#contenido"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Con `flex-direction: row-reverse`, «Siguiente» se ve a la izquierda de «Anterior», pero en el HTML va después. ¿A cuál llega primero Tab?",
+              "explain": "El foco sigue al HTML: primero «Anterior», aunque esté a la derecha. Por eso conviene que el orden visual y el del HTML coincidan.",
+              "options": [
+                "A «Anterior»",
+                "A «Siguiente»",
+                "A los dos a la vez",
+                "A ninguno"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Está primero en la pantalla, pero no en el HTML.",
+                "2": "El foco está en un solo elemento a la vez.",
+                "3": "Los dos son botones y entran en el recorrido."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "¿Con qué teclas se aprieta un `<button>` que tiene el foco?",
+              "explain": "Un `<button>` responde a [[Enter]] y a [[Espacio]]. Un enlace responde solo a [[Enter]].",
+              "options": [
+                "Enter y Espacio",
+                "Solo con Enter",
+                "Solo con Espacio",
+                "Con Tab y Enter"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso vale para un enlace. Un botón también responde a Espacio.",
+                "2": "Enter también lo aprieta.",
+                "3": "Tab mueve el foco a lo siguiente."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "El enlace enfocado con el teclado tiene que mostrar un contorno sólido de 4px del color del texto, pero no muestra ninguno. Arregla la línea.",
+              "explain": "`outline: 0` apaga el contorno. `outline: 4px solid` lo dibuja, y sin color toma el del texto.",
+              "hint": "Un contorno lleva su ancho y su estilo.",
+              "code": [
+                ".menu a {",
+                "  color: #1a5fb4;",
+                "  text-decoration: none;",
+                "}",
+                ".menu a:focus-visible {",
+                "  outline: 0;",
+                "}"
+              ],
+              "answer": 5,
+              "answers": [
+                "outline: 4px solid;",
+                "outline: 4px solid",
+                "outline: solid 4px;",
+                "outline: solid 4px",
+                "outline: 4px solid currentColor;",
+                "outline: 4px solid currentColor",
+                "outline: 4px solid currentcolor;",
+                "outline: 4px solid currentcolor",
+                "outline: solid 4px currentColor;",
+                "outline: solid 4px currentColor",
+                "outline: solid 4px currentcolor;",
+                "outline: solid 4px currentcolor",
+                "outline: 4px solid #1a5fb4;",
+                "outline: 4px solid #1a5fb4",
+                "outline: solid 4px #1a5fb4;",
+                "outline: solid 4px #1a5fb4"
+              ],
+              "lineFeedback": {
+                "1": "El color del texto está bien: el contorno lo usa.",
+                "4": "`:focus-visible` es justo el momento de dibujarlo."
+              }
+            }
+          ]
+        },
+        {
+          "id": "lector-de-pantalla",
+          "title": "Para el lector de pantalla",
+          "lesson": "### Lo que se oye\n\nUn lector de pantalla dice el **nombre** y el **rol** de cada cosa: «Buscar, botón». Los saca del HTML.\n\n- **Regiones**: `<header>` (la cabecera), `<nav>` (los enlaces del sitio), `<main>` (lo propio de la página, uno solo) y `<footer>` (el pie). Se salta de una a otra.\n- `alt` dice lo que la imagen **aporta ahí**. En un enlace al inicio, «Inicio», no «logo azul».\n- Un `<label>` que envuelve su campo también lo nombra, sin `for`.\n\n### La primera regla de ARIA\n\nSi una etiqueta de HTML ya hace lo que necesitas, úsala en vez de ARIA. `role=\"button\"` cambia lo que se anuncia, pero no da foco ni teclado. ARIA sirve para nombrar lo que no tiene texto:\n\n```jsx\n<button aria-label=\"Cerrar\">✕</button>\n<h2 id=\"t-envios\">Envíos</h2>\n<section aria-labelledby=\"t-envios\">…</section>\n```\n\n`aria-label` pone el nombre con un texto; `aria-labelledby` lo toma de un elemento que ya se ve. Si están los dos, gana `aria-labelledby`.\n\n### Contraste\n\nWCAG 2.2, en su nivel AA, pide **4,5:1** entre el texto y su fondo. Al texto grande (24 px, o 18,66 px en negrita) y a lo que dibuja un control, como el borde de un campo, les basta **3:1**.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "b1",
+                "label": "button ✕",
+                "x": 0,
+                "y": 0,
+                "w": 1.8
+              },
+              {
+                "id": "o1",
+                "label": "«✕, botón»",
+                "x": 2.2,
+                "y": 0,
+                "shape": "tag",
+                "w": 1.8
+              },
+              {
+                "id": "b2",
+                "label": "aria-label=\"Cerrar\"",
+                "x": 0,
+                "y": 1.3,
+                "w": 1.8
+              },
+              {
+                "id": "o2",
+                "label": "«Cerrar, botón»",
+                "x": 2.2,
+                "y": 1.3,
+                "shape": "tag",
+                "w": 1.8,
+                "hidden": true
+              },
+              {
+                "id": "s",
+                "label": "section + h2 «Envíos»",
+                "x": 0,
+                "y": 2.6,
+                "w": 1.8
+              },
+              {
+                "id": "o3",
+                "label": "«Envíos, región»",
+                "x": 2.2,
+                "y": 2.6,
+                "shape": "tag",
+                "w": 1.8,
+                "hidden": true
+              },
+              {
+                "id": "c",
+                "label": "texto normal: 4,5:1 · grande: 3:1",
+                "x": 0,
+                "y": 4,
+                "shape": "note",
+                "w": 4,
+                "hidden": true
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "b1"
+                ],
+                "bad": [
+                  "o1"
+                ],
+                "send": [
+                  {
+                    "from": "b1",
+                    "to": "o1",
+                    "label": "nombre"
+                  }
+                ],
+                "say": "Un botón con solo `✕` se anuncia con ese símbolo, que no dice qué hace."
+              },
+              {
+                "show": [
+                  "o2"
+                ],
+                "on": [
+                  "b2"
+                ],
+                "good": [
+                  "o2"
+                ],
+                "say": "Con `aria-label=\"Cerrar\"`, el nombre pasa a ser «Cerrar»."
+              },
+              {
+                "show": [
+                  "o3"
+                ],
+                "on": [
+                  "s"
+                ],
+                "good": [
+                  "o3"
+                ],
+                "say": "`aria-labelledby=\"t-envios\"` toma el nombre del título que ya se ve: «Envíos»."
+              },
+              {
+                "show": [
+                  "c"
+                ],
+                "on": [
+                  "c"
+                ],
+                "say": "Y para quien ve poco, el contraste: 4,5:1 para el texto normal y 3:1 para el grande."
+              }
+            ]
+          },
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "¿Cuántos `<main>` visibles lleva una página?",
+              "explain": "`<main>` es el contenido propio de la página, y hay uno solo: así el lector de pantalla puede saltar directo a él.",
+              "options": [
+                "Uno",
+                "Uno por cada sección",
+                "Uno por cada artículo",
+                "Dos: uno arriba y otro abajo"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Las secciones van dentro del único `<main>`, como `<section>`.",
+                "2": "Los artículos van con `<article>`, dentro de `<main>`.",
+                "3": "Arriba va `<header>` y abajo, `<footer>`."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Necesitas un botón que abra el menú. Según la primera regla de ARIA, ¿qué escribes?",
+              "explain": "La primera regla dice que, si hay una etiqueta de HTML que ya hace lo que necesitas, se usa esa. `<button>` trae el rol, el foco y el teclado.",
+              "options": [
+                "<button type=\"button\">",
+                "<div role=\"button\">",
+                "<div aria-label=\"botón\">",
+                "<span tabindex=\"0\">"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "El rol solo cambia lo que se anuncia: sigue sin foco y sin teclado.",
+                "2": "Le pone un nombre, pero sigue siendo un `<div>` que no se aprieta.",
+                "3": "Recibe el foco, pero ni Enter ni Espacio lo aprietan, y no se anuncia como botón."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "El botón solo muestra un ícono. Completa el atributo que le da el nombre «Borrar» para el lector de pantalla.",
+              "explain": "`aria-label` pone el nombre con un texto, para lo que no tiene texto a la vista. Si el nombre ya se viera en otro elemento, sería `aria-labelledby`.",
+              "code": "<button ___=\"Borrar\">🗑</button>",
+              "answers": [
+                "aria-label"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un texto gris de 16 px sobre blanco tiene un contraste de 3,9:1. ¿Cumple con WCAG 2.2, nivel AA?",
+              "explain": "El texto normal pide 4,5:1 y 3,9 no llega. Un gris más oscuro lo arregla: el negro sobre blanco es 21:1.",
+              "options": [
+                "No: pide 4,5:1",
+                "Sí: el mínimo es 3:1",
+                "Sí: el gris siempre cumple",
+                "No: el mínimo es 7:1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "3:1 es para el texto grande, desde 24 px. Este mide 16.",
+                "2": "Depende de cuán claro sea: el gris claro sobre blanco casi nunca cumple.",
+                "3": "7:1 es el nivel AAA, más exigente que AA."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que el campo se anuncie como «Correo», sin usar `for` ni `id`.",
+              "explain": "Un `<label>` que envuelve al campo lo nombra con su texto. Con `for` e `id` se puede poner aparte.",
+              "code": "<___>Correo <input type=\"email\" name=\"correo\"></label>",
+              "answers": [
+                "label"
+              ]
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada región con lo que lleva.",
+              "explain": "Las cuatro son regiones a las que el lector de pantalla salta. `<main>` es la única que es propia de cada página; las otras suelen repetirse en todo el sitio.",
+              "pairs": [
+                [
+                  "`<header>`",
+                  "la cabecera, con el logo y el título"
+                ],
+                [
+                  "`<nav>`",
+                  "los enlaces para moverse por el sitio"
+                ],
+                [
+                  "`<main>`",
+                  "lo propio de esta página"
+                ],
+                [
+                  "`<footer>`",
+                  "el pie: contacto y derechos"
+                ]
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "El logo lleva a la página de inicio, pero el lector de pantalla lo anuncia como «logo azul con una ola, enlace». ¿Qué línea hay que cambiar, sin usar ARIA, para que diga adónde lleva?",
+              "explain": "Dentro de un enlace, el `alt` de la imagen es el nombre del enlace: tiene que decir adónde va, «Inicio», no cómo se ve.",
+              "code": [
+                "<header>",
+                "  <a href=\"/\">",
+                "    <img src=\"/logo.svg\" alt=\"logo azul con una ola\">",
+                "  </a>",
+                "  <nav aria-label=\"Principal\">…</nav>",
+                "</header>"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "`href=\"/\"` lleva al inicio, que es justo lo que hay que anunciar.",
+                "4": "Ese nombre es del menú, no del enlace del logo."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Una imagen muestra un gráfico en que las ventas subieron 20 % en marzo. ¿Qué `alt` le sirve a quien no la ve?",
+              "explain": "`alt` cuenta lo que la imagen aporta: el dato. Un nombre de archivo o «gráfico» no dicen nada, y un `alt` vacío la esconde como si fuera un adorno.",
+              "options": [
+                "Ventas: subieron 20 % en marzo",
+                "Gráfico de barras de colores",
+                "grafico-ventas.png",
+                "Ninguno: alt vacío, como un adorno"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Describe cómo se ve, no lo que muestra.",
+                "2": "El nombre del archivo no le dice nada a nadie.",
+                "3": "Vacío es para los adornos. Esta imagen trae un dato."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que la sección tome su nombre del título que ya se ve.",
+              "explain": "`aria-labelledby` apunta al `id` de otro elemento y usa su texto: la región se anuncia como «Pagos».",
+              "code": "<h2 id=\"t-pagos\">Pagos</h2>\n<section ___=\"t-pagos\">…</section>",
+              "answers": [
+                "aria-labelledby"
+              ]
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un título de 32 px tiene un contraste de 3,2:1 con su fondo. ¿Cumple con WCAG 2.2, nivel AA?",
+              "explain": "Desde 24 px (o 18,66 px en negrita) el texto cuenta como grande, y al grande le basta 3:1.",
+              "options": [
+                "Sí: el grande pide 3:1",
+                "No: todo texto pide 4,5:1",
+                "No: los títulos piden 7:1",
+                "Sí: los títulos no cuentan"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "4,5:1 es para el texto normal. 32 px ya es grande.",
+                "2": "7:1 es el nivel AAA, más exigente que AA.",
+                "3": "Los títulos cuentan, como todo texto: solo piden menos por ser grandes."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "`<h2 id=\"t\">Secciones</h2>` y, más abajo, `<nav aria-label=\"Menú\" aria-labelledby=\"t\">`. ¿Con qué nombre se anuncia el `<nav>`?",
+              "explain": "`aria-labelledby` gana sobre `aria-label`: el nombre sale del título, «Secciones». Lo mejor es dejar uno solo.",
+              "options": [
+                "Secciones",
+                "Menú",
+                "Menú Secciones",
+                "Sin nombre"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Si están los dos, `aria-label` queda de lado.",
+                "2": "No se juntan: se usa uno.",
+                "3": "Los dos nombran; solo que uno gana."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "El enlace al carro tiene que anunciarse como «Carro de compras», pero se anuncia como «carro.svg». Arregla la línea sin usar ARIA.",
+              "explain": "Dentro del enlace, el `alt` de la imagen es su nombre. Con `alt=\"Carro de compras\"`, el lector dice adónde lleva.",
+              "hint": "El nombre del enlace sale del texto que reemplaza a la imagen.",
+              "code": [
+                "<a href=\"/carro\">",
+                "  <img src=\"/iconos/carro.svg\" alt=\"carro.svg\">",
+                "</a>"
+              ],
+              "answer": 1,
+              "answers": [
+                "<img src=\"/iconos/carro.svg\" alt=\"Carro de compras\">",
+                "<img src='/iconos/carro.svg' alt='Carro de compras'>",
+                "<img alt=\"Carro de compras\" src=\"/iconos/carro.svg\">",
+                "<img alt='Carro de compras' src='/iconos/carro.svg'>",
+                "<img src=\"/iconos/carro.svg\" alt=\"Carro de compras\" />",
+                "<img src='/iconos/carro.svg' alt='Carro de compras' />",
+                "<img alt=\"Carro de compras\" src=\"/iconos/carro.svg\" />",
+                "<img alt='Carro de compras' src='/iconos/carro.svg' />",
+                "<img src=\"/iconos/carro.svg\" alt=\"Carro de compras\"/>",
+                "<img src='/iconos/carro.svg' alt='Carro de compras'/>",
+                "<img alt=\"Carro de compras\" src=\"/iconos/carro.svg\"/>",
+                "<img alt='Carro de compras' src='/iconos/carro.svg'/>"
+              ],
+              "lineFeedback": {
+                "0": "El enlace lleva al carro: está bien."
+              }
+            }
+          ]
+        },
+        {
+          "id": "jefe-accesible-y-adaptable",
+          "title": "Jefe: Accesible y adaptable",
+          "lesson": "### Repaso\n\n- **Primero el teléfono**: las reglas sueltas son la base y `@media (min-width: …)` suma lo de las pantallas anchas. Un `rem` de la condición es la letra del navegador: 16 px si nadie la cambió.\n- `max-width: 100%` y `height: auto` en las imágenes; `clamp()` para medidas con un mínimo y un máximo.\n- El zoom angosta la ventana para CSS: una página que se adapta al teléfono también sirve a quien agranda todo.\n- [[Tab]] sigue el orden del HTML. Un `tabindex` mayor que 0 lo desordena.\n- `:focus-visible` dibuja el foco; borrarlo sin poner otro deja al teclado a ciegas.\n- Un enlace «Saltar al contenido» lleva al `<main>`.\n- **La primera regla de ARIA**: la etiqueta de HTML que ya lo hace, antes que un `role`. `aria-label` nombra con un texto y `aria-labelledby`, con otro elemento, y gana si están los dos.\n- **Contraste** (AA): 4,5:1 para el texto, 3:1 para el texto grande y para lo que dibuja un control.\n\n> Recorre tu página solo con el teclado antes de publicarla: se nota enseguida lo que no se alcanza.",
+          "demo": {
+            "kind": "board",
+            "nodes": [
+              {
+                "id": "n0",
+                "label": "@media (min-width: …): primero el teléfono",
+                "x": 0,
+                "y": 0,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n1",
+                "label": "max-width: 100% · clamp(mín, ideal, máx)",
+                "x": 0,
+                "y": 1.1,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n2",
+                "label": "Tab sigue al HTML · :focus-visible",
+                "x": 0,
+                "y": 2.2,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n3",
+                "label": "HTML antes que ARIA · aria-labelledby gana",
+                "x": 0,
+                "y": 3.3,
+                "shape": "note",
+                "w": 4
+              },
+              {
+                "id": "n4",
+                "label": "contraste: 4,5:1 · grande y controles: 3:1",
+                "x": 0,
+                "y": 4.4,
+                "shape": "note",
+                "w": 4
+              }
+            ],
+            "steps": [
+              {
+                "on": [
+                  "n0"
+                ],
+                "say": "Las reglas sueltas son del teléfono; el `@media` suma lo de las anchas."
+              },
+              {
+                "on": [
+                  "n1"
+                ],
+                "say": "Las medidas se estiran sin pasar de sus topes."
+              },
+              {
+                "on": [
+                  "n2"
+                ],
+                "say": "El foco recorre el HTML, y tiene que verse dónde está."
+              },
+              {
+                "on": [
+                  "n3"
+                ],
+                "say": "Primero la etiqueta que ya lo hace; ARIA, para nombrar lo que no tiene texto."
+              },
+              {
+                "on": [
+                  "n4"
+                ],
+                "say": "Y el texto, con el contraste que pide WCAG 2.2."
+              }
+            ]
+          },
+          "boss": true,
+          "exercises": [
+            {
+              "kind": "choice",
+              "prompt": "Los campos están en orden en el HTML y CSS no los mueve, pero Tab salta de «Nombre» a «Enviar» y vuelve a «Correo». ¿Qué lo causa?",
+              "explain": "Un `tabindex` mayor que 0 se adelanta a todo lo que tiene el orden del HTML. Con `0`, o sin `tabindex` en lo que ya se enfoca, el recorrido vuelve a ser el del HTML.",
+              "options": [
+                "Un tabindex mayor que 0",
+                "Un :focus-visible sin contorno",
+                "Un @media mal escrito",
+                "Un <label> sin su for"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso esconde dónde está el foco, pero no cambia el orden.",
+                "2": "Un `@media` cambia estilos; aquí CSS no mueve nada.",
+                "3": "Deja el campo sin nombre, pero no cambia su turno."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "Un `<div onclick=\"enviar()\">Enviar</div>` no funciona con el teclado. Según la primera regla de ARIA, ¿qué haces?",
+              "explain": "Hay una etiqueta de HTML que ya hace eso: `<button>`. Trae el foco, el teclado y el rol sin agregar nada.",
+              "options": [
+                "Lo cambio por un <button>",
+                "Le agrego role=\"button\"",
+                "Le agrego aria-label=\"Enviar\"",
+                "Le pongo un :focus-visible"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Cambia lo que se anuncia, pero sigue sin foco y sin teclado.",
+                "2": "Ya tiene nombre: le falta ser un botón.",
+                "3": "No hay foco que dibujar: Tab no llega."
+              }
+            },
+            {
+              "kind": "choice",
+              "prompt": "El borde de un campo de texto tiene un contraste de 2:1 con el fondo. ¿Cuánto pide WCAG 2.2, nivel AA, para lo que dibuja un control?",
+              "explain": "Los bordes, los íconos y el contorno del foco piden 3:1, como el texto grande. El texto normal pide 4,5:1.",
+              "options": [
+                "3:1",
+                "4,5:1",
+                "7:1",
+                "2:1"
+              ],
+              "answer": 0,
+              "feedback": {
+                "1": "Eso es para el texto normal.",
+                "2": "Eso es el nivel AAA del texto.",
+                "3": "Es lo que tiene, y no alcanza."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "La letra del navegador mide 16 px. ¿Desde cuántos px de ancho se aplica `@media (min-width: 50rem)`?",
+              "explain": "En la condición de un `@media`, un `rem` es la letra del navegador: 50 × 16 = 800.",
+              "answers": [
+                "800",
+                "800px",
+                "800 px"
+              ],
+              "placeholder": "En px"
+            },
+            {
+              "kind": "input",
+              "prompt": "La letra del navegador mide 16 px. ¿Cuántos px mide `font-size: clamp(1rem, 3vw, 1.5rem)` en una ventana de 600 px?",
+              "explain": "3vw es el 3 % de 600: 18 px. Está entre 16 y 24, así que queda el ideal.",
+              "answers": [
+                "18",
+                "18px",
+                "18 px"
+              ],
+              "placeholder": "En px"
+            },
+            {
+              "kind": "input",
+              "prompt": "¿En qué ancho, en px de CSS, pide WCAG 2.2 que una página se lea entera sin desplazarse a lo ancho?",
+              "explain": "320 px de CSS: un teléfono angosto, o una ventana de 1280 px con el zoom al 400 %.",
+              "answers": [
+                "320",
+                "320px",
+                "320 px"
+              ],
+              "placeholder": "En px"
+            },
+            {
+              "kind": "match",
+              "prompt": "Une cada pieza con lo que resuelve.",
+              "explain": "`max-width: 100%` es un techo para la imagen y `:focus-visible` marca el foco. `aria-labelledby` nombra con un texto que ya se ve, y 4,5:1 es el contraste del texto normal.",
+              "pairs": [
+                [
+                  "`max-width: 100%`",
+                  "la foto no se sale de su caja"
+                ],
+                [
+                  "`:focus-visible`",
+                  "marca dónde está el foco"
+                ],
+                [
+                  "`aria-labelledby`",
+                  "el nombre sale de otro elemento"
+                ],
+                [
+                  "`4,5:1`",
+                  "el contraste mínimo del texto normal"
+                ]
+              ]
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena la página para que el primer Tab llegue a «Saltar al contenido» y ese enlace salte el menú.",
+              "explain": "El enlace va primero en el `<body>`, antes del `<nav>`, y apunta al `id` del `<main>`, que viene después del menú.",
+              "lines": [
+                "<body>",
+                "  <a href=\"#contenido\">Saltar al contenido</a>",
+                "  <nav>…</nav>",
+                "  <main id=\"contenido\">…</main>",
+                "</body>"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "«Saltar al contenido» no lleva a ninguna parte. Otras páginas ya enlazan a `#principal`, así que ese `id` no cambia. ¿Qué línea tiene el error?",
+              "explain": "El enlace apunta a `#contenido`, y en la página no hay ningún `id=\"contenido\"`. Con `href=\"#principal\"` salta al `<main>`.",
+              "code": [
+                "<header>",
+                "  <a href=\"#contenido\">Saltar al contenido</a>",
+                "  <nav aria-label=\"Principal\">…</nav>",
+                "</header>",
+                "<main id=\"principal\">"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "2": "El nombre del menú no tiene que ver con el salto.",
+                "4": "Ese `id` es el que ya usan las otras páginas."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "El botón tiene que anunciarse como «Cerrar», pero se anuncia solo como «botón». Arregla la línea sin agregar texto a la vista, sin tocar el `<svg>` ni usar `title`.",
+              "explain": "El ícono está escondido (`aria-hidden`) y no hay texto, así que el botón queda sin nombre. `aria-label=\"Cerrar\"` se lo da.",
+              "hint": "Falta el atributo de ARIA que pone el nombre con un texto.",
+              "code": [
+                "<button type=\"button\" class=\"cerrar\">",
+                "  <svg aria-hidden=\"true\">…</svg>",
+                "</button>"
+              ],
+              "answer": 0,
+              "answers": [
+                "<button type=\"button\" class=\"cerrar\" aria-label=\"Cerrar\">",
+                "<button type='button' class='cerrar' aria-label='Cerrar'>",
+                "<button type=\"button\" aria-label=\"Cerrar\" class=\"cerrar\">",
+                "<button type='button' aria-label='Cerrar' class='cerrar'>",
+                "<button class=\"cerrar\" type=\"button\" aria-label=\"Cerrar\">",
+                "<button class='cerrar' type='button' aria-label='Cerrar'>",
+                "<button class=\"cerrar\" aria-label=\"Cerrar\" type=\"button\">",
+                "<button class='cerrar' aria-label='Cerrar' type='button'>",
+                "<button aria-label=\"Cerrar\" type=\"button\" class=\"cerrar\">",
+                "<button aria-label='Cerrar' type='button' class='cerrar'>",
+                "<button aria-label=\"Cerrar\" class=\"cerrar\" type=\"button\">",
+                "<button aria-label='Cerrar' class='cerrar' type='button'>"
+              ],
+              "lineFeedback": {
+                "1": "Esconder el ícono está bien: una X dibujada no dice nada."
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
