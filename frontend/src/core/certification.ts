@@ -32,7 +32,7 @@ export interface CertificationStatus {
  * quien aprueba después, sí. `null` mientras está solo en `dev`: no se le pide a nadie hasta que `loop.py fechar`, al
  * promover, le pone la fecha (`notRequired`). Es WORLD_SINCE y LEVEL_SINCE en el servidor (progress/certification.py), y
  * el fixture los ata: si no, quien aprobó antes y aún no tenía su código recibía un 409 al pedirlo (#254). Los mundos
- * son los de los Loops 132 a 135, el de C, del 195, el de IA, del 287, el de C++, del 300, el de Git, del 302, el de Java, del 303, y el de Kotlin, del 340. `progress/tests/fixtures/publicado.json` (lo que ya está en `master`) hace
+ * son los de los Loops 132 a 135, el de C, del 195, el de IA, del 287, el de C++, del 300, el de Git, del 302, el de Java, del 303, y los de Kotlin, del 340 y el 345. `progress/tests/fixtures/publicado.json` (lo que ya está en `master`) hace
  * fallar la puerta si un mundo o un nivel nuevo llega sin su entrada aquí.
  */
 export const WORLD_SINCE: Readonly<Record<string, string | null>> = {
@@ -44,6 +44,7 @@ export const WORLD_SINCE: Readonly<Record<string, string | null>> = {
   'java/lambdas-streams-y-optional': '2026-12-31T00:00:00.000Z',
   'javascript/colecciones-y-sintaxis-moderna': '2026-12-29T00:00:00.000Z',
   'kotlin/interfaces-sealed-y-object': null,
+  'kotlin/mapas-conjuntos-y-alcance': null,
   'sql/consultas-de-verdad': '2026-12-29T00:00:00.000Z',
   'typescript/tipos-que-calculan': '2026-12-29T00:00:00.000Z',
 };

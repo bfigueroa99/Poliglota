@@ -32,6 +32,7 @@
     "java/lambdas-streams-y-optional": "2026-12-31T00:00:00.000Z",
     "javascript/colecciones-y-sintaxis-moderna": "2026-12-29T00:00:00.000Z",
     "kotlin/interfaces-sealed-y-object": null,
+    "kotlin/mapas-conjuntos-y-alcance": null,
     "sql/consultas-de-verdad": "2026-12-29T00:00:00.000Z",
     "typescript/tipos-que-calculan": "2026-12-29T00:00:00.000Z"
   },
