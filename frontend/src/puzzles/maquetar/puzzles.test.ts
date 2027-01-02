@@ -117,7 +117,7 @@ describe('los puzzles de Maquetar', () => {
     }
   });
 
-  it('cada puzzle entiende lo del anterior de su tipo y algo más', () => {
+  it('cada puzzle acepta lo del anterior de su tipo y algo más', () => {
     for (const mode of ['flex', 'grid']) {
       const list = MAQUETAR.filter((p) => p.mode === mode);
       for (let k = 1; k < list.length; k++) {
@@ -170,4 +170,29 @@ describe('los puzzles de Maquetar', () => {
       expect(shorter(p, size, p.id === 'una-caja-a-lo-ancho' ? 6 : 4)).toBeNull();
     }, 60_000);
   }
+});
+
+describe('una caja con una línea que el tablero no acepta', () => {
+  const p = byId('una-caja-a-lo-ancho');
+
+  it('sale de la grilla por la derecha: lo dice, y las demás cajas siguen en sus líneas', () => {
+    const r = evaluate(p, '', ['grid-column: 2 / 7;', 'grid-row: 1 / 6;']);
+    expect(r.error).toBe('En la caja A: esa caja se sale por la derecha de la grilla, que tiene 5 columnas. Aquí la grilla no agrega columnas: la última línea es la 6.');
+    expect(r.inPlace).toEqual([false, true]);
+  });
+
+  it('cae antes de la primera: solo esa caja queda en el acomodo automático', () => {
+    const r = evaluate(p, '', ['grid-row: 5;', 'grid-column: -8; grid-row: 1 / 6;']);
+    expect(r.error).toBe('En la caja B: esa línea cae antes de la primera columna, y aquí la grilla no crece hacia atrás. Cuenta las líneas desde 1.');
+    // A conserva su fila 5; B, sin sus líneas, queda en la primera celda libre.
+    expect(r.boxes[0]).toMatchObject({ y: 160 });
+    expect(r.boxes[1]).toMatchObject({ x: 0, y: 0, w: 40, h: 40 });
+  });
+});
+
+describe('lo que enseña el jefe de CSS y Maquetar no acepta', () => {
+  it('repeat(auto-fit, minmax(…)) se rechaza con un mensaje que dice qué vale', () => {
+    const r = evaluate(byId('columnas-a-medida'), 'grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));', []);
+    expect(r.error).toBe('En la bodega: «grid-template-columns: repeat(auto-fit, minmax(220px, 1fr))»: aquí valen solo pistas en px o fr, y repeat(n, pistas).');
+  });
 });

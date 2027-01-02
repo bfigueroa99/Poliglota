@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Un puzzle de Maquetar jugado como lo juega alguien: leer qué hacer y dónde quedan las cajas, escribir CSS con el
-// teclado, ver la tabla cambiar mientras escribe, probar lo que no se entiende (una propiedad que no va, un «;» que
+// teclado, ver la tabla cambiar mientras escribe, probar lo que el tablero no acepta (una propiedad que no va, un «;» que
 // falta, un valor que no existe, una línea fuera de la grilla) y leer qué corregir, probar lo que deja cajas fuera de
 // su marca, y resolverlo. Con axe.
 
@@ -34,11 +34,11 @@ const rows = () =>
     .map((r) => [within(r).getByRole('rowheader'), ...within(r).getAllByRole('cell')].map((c) => c.textContent));
 
 describe('un puzzle de Maquetar', () => {
-  it('muestra qué hacer, lo que entiende, el par, la bodega en palabras y el CSS que ya pone el tablero; pasa axe', async () => {
+  it('muestra qué hacer, lo que acepta, el par, la bodega en palabras y el CSS que ya pone el tablero; pasa axe', async () => {
     setup();
     const goal = screen.getByRole('region', { name: 'Qué hacer' });
     expect(goal).toHaveTextContent('Llévalas al centro de la fila');
-    expect(goal).toHaveTextContent('El par es de 1 declaración. Este puzzle entiende:');
+    expect(goal).toHaveTextContent('El par es de 1 declaración. Aquí valen:');
     expect(within(goal).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       'justify-content: flex-start, flex-end, center, space-between, space-around, space-evenly.',
     ]);
@@ -77,7 +77,7 @@ describe('un puzzle de Maquetar', () => {
     expect(await axeViolations()).toEqual([]);
   });
 
-  it('Probar dice qué corregir cuando algo no se entiende, y no lo resuelve', async () => {
+  it('Probar dice qué corregir cuando algo no vale, y no lo resuelve', async () => {
     const { user, onSolved } = setup(byId('al-rincon'));
     const css = screen.getByRole('textbox', { name: BODEGA });
     const probar = async (text: string) => {
@@ -95,7 +95,7 @@ describe('un puzzle de Maquetar', () => {
     expect(await probar('justify-content: end;')).toBe(
       'En la bodega: «justify-content: end»: acepta flex-start, flex-end, center, space-between, space-around, space-evenly.',
     );
-    expect(await probar('flex-direction: column;')).toBe('En la bodega: Este tablero no entiende «flex-direction» en este puzzle: aquí valen justify-content, align-items.');
+    expect(await probar('flex-direction: column;')).toBe('En la bodega: Este puzzle no acepta «flex-direction»: aquí valen justify-content, align-items.');
     expect(await probar('display: flex;')).toBe('En la bodega: «display» ya viene puesto: no hace falta escribirlo.');
     expect(await probar('.bodega { justify-content: center; }')).toBe('En la bodega: Aquí van solo las declaraciones, sin el selector ni las llaves: el tablero ya los pone.');
     expect(await probar('justify-content flex-end;')).toBe('En la bodega: Falta el «:» en «justify-content flex-end»: cada declaración es «propiedad: valor;».');

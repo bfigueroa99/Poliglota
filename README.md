@@ -156,9 +156,10 @@ ciencias de la computación (19 pistas, 304 niveles y 3496 ejercicios).
   de una bodega en sus marcas escribiendo CSS: cinco puzzles de flexbox (`justify-content`, `align-items`,
   `flex-direction`, `gap`, `order`, `flex-wrap` y `align-content`) que abre «Flexbox y Grid» de HTML y CSS, y tres de
   grid (`grid-template-columns`, `grid-template-rows`, `grid-column` y `grid-row`) que abre su jefe. Un modelo propio
-  calcula dónde cae cada caja, igual que Chromium (la e2e lo compara en cientos de casos al azar); la bodega y una
-  tabla con la posición de cada caja cambian mientras se escribe, lo que no entiende el tablero se rechaza con un
-  mensaje, y el par es la solución más corta que se conoce, en declaraciones. Cada
+  calcula dónde cae cada caja, como Chromium dentro de lo que acepta el tablero (un caso medido por cada valor, y la
+  e2e lo compara en cientos de bodegas al azar); la grilla no agrega columnas más allá de su plantilla, y eso también
+  se rechaza. La bodega y una tabla con la posición de cada caja cambian mientras se escribe, lo que el tablero no
+  acepta se rechaza con un mensaje, y el par es la solución más corta que se conoce, en declaraciones. Cada
   puzzle **se abre en el camino**, al terminar un nivel que enseña lo que pide (las Transmisiones, además, desde su
   día): el mapa de la pista lo muestra como una parada, la lección y el resultado lo avisan, y lo cerrado dice con qué
   nivel se abre. Lo ya resuelto nunca se cierra. Tienen su propio progreso (resueltos, estrellas y abiertos), aparte del

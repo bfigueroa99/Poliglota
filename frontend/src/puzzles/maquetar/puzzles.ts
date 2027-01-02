@@ -18,7 +18,7 @@ export interface MaquetarDef extends PuzzleDef {
   height: number;
   /** Lo que ya trae la bodega además de `display` y su tamaño, como CSS (el del jugador va después y le gana). */
   preset: string;
-  /** Las propiedades que entiende este puzzle. */
+  /** Las propiedades que acepta este puzzle. */
   props: readonly PropId[];
   /** Dónde tiene que quedar cada caja (A, B, C…), en px desde la esquina de arriba a la izquierda. */
   targets: readonly Box[];
@@ -192,6 +192,8 @@ export interface Evaluation {
 const near = (a: number, b: number) => Math.abs(a - b) < 0.01;
 export const sameBox = (a: Box, b: Box) => near(a.x, b.x) && near(a.y, b.y) && near(a.w, b.w) && near(a.h, b.h);
 
+const columnas = (n: number) => (n <= 1 ? '1 columna' : `${n} columnas`);
+
 /** Dónde quedan las cajas y qué falla, con el CSS de la bodega y el de cada caja (vacío si no escribió nada). */
 export function evaluate(puzzle: MaquetarDef, bodega: string, cajas: readonly string[]): Evaluation {
   const n = boxesOf(puzzle);
@@ -209,14 +211,21 @@ export function evaluate(puzzle: MaquetarDef, bodega: string, cajas: readonly st
   if (puzzle.mode === 'flex') {
     boxes = layoutFlex(flexStyle(container), items.map((v) => v.order ?? 0), puzzle.width, puzzle.height);
   } else {
-    const r = layoutGrid(gridStyle(container), items.map((v) => ({ column: v['grid-column'], row: v['grid-row'] })), puzzle.width, puzzle.height);
-    if (r.ok) boxes = r.boxes;
-    else {
-      const axis = r.error.axis === 'column' ? 'columna' : 'fila';
-      error ??= `En la caja ${boxName(r.error.item)}: esa línea cae antes de la primera ${axis}, y aquí la grilla no crece hacia atrás. Cuenta las líneas desde 1.`;
-      // Sin lo que falló, las cajas quedan donde las deja el acomodo automático.
-      boxes = (layoutGrid(gridStyle(container), items.map(() => ({})), puzzle.width, puzzle.height) as { ok: true; boxes: Box[] }).boxes;
+    const style = gridStyle(container);
+    const placements = items.map((v) => ({ column: v['grid-column'], row: v['grid-row'] }));
+    let r = layoutGrid(style, placements, puzzle.width, puzzle.height);
+    if (!r.ok) {
+      const { item, axis, kind } = r.error;
+      error ??= kind === 'before'
+        ? `En la caja ${boxName(item)}: esa línea cae antes de la primera ${axis === 'column' ? 'columna' : 'fila'}, y aquí la grilla no crece hacia atrás. Cuenta las líneas desde 1.`
+        : `En la caja ${boxName(item)}: esa caja se sale por la derecha de la grilla, que tiene ${columnas(style.columns.length)}. Aquí la grilla no agrega columnas: la última línea es la ${Math.max(1, style.columns.length) + 1}.`;
     }
+    // La caja que falla queda donde la deja el acomodo automático; las demás, en sus líneas.
+    while (!r.ok) {
+      placements[r.error.item] = { column: undefined, row: undefined };
+      r = layoutGrid(style, placements, puzzle.width, puzzle.height);
+    }
+    boxes = r.boxes;
   }
   return { error, boxes, used, inPlace: boxes.map((b, k) => sameBox(b, puzzle.targets[k])) };
 }

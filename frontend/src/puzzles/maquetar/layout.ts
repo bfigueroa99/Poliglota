@@ -1,5 +1,5 @@
 // Dónde cae cada caja en la bodega, calculado sin el navegador, como lo hace CSS: flexbox (css-flexbox-1) y grid
-// (css-grid-1) para lo que entiende el tablero (./css.ts). Las cajas no tienen contenido; en flexbox miden 40 × 40 px y
+// (css-grid-1) para lo que acepta el tablero (./css.ts). Las cajas no tienen contenido; en flexbox miden 40 × 40 px y
 // no se encogen (`flex-shrink: 0`), y en grid llenan su área. La escritura va de izquierda a derecha y de arriba abajo.
 // Las pruebas (layout.test.ts) traen un caso por valor, medido en Chromium, y la e2e de Maquetar compara este modelo
 // con Chromium en cientos de casos al azar.
@@ -149,10 +149,16 @@ export interface GridItem {
   row?: Placement;
 }
 
-/** Por qué no se pudo ubicar una caja: una línea que cae antes de la primera (el tablero no agrega pistas antes). */
+/**
+ * Por qué no se pudo ubicar una caja: una línea que cae antes de la primera (`before`: el tablero no agrega pistas
+ * antes) o una columna que pasa la última de la plantilla (`after`). Las columnas que agregaría el navegador más allá de
+ * la plantilla no están en el modelo: medido en Chromium, con ellas el acomodo automático no siempre da lo mismo. Las
+ * filas sí crecen hacia abajo.
+ */
 export interface GridError {
   item: number;
   axis: 'column' | 'row';
+  kind: 'before' | 'after';
 }
 
 /** Un tramo ya resuelto: de la línea `start` a la `end` (sin incluirla), contadas desde 1. */
@@ -165,10 +171,13 @@ interface Span {
  * Las líneas de un eje para una caja: un tramo fijo, o solo cuánto mide si lo decide el acomodo automático. `explicit` es
  * cuántas pistas tiene la grilla explícita en ese eje (las negativas cuentan desde su última línea, la `explicit + 1`).
  */
-function resolve(p: Placement | undefined, explicit: number): { fixed: Span } | { auto: number } | null {
+function resolve(p: Placement | undefined, explicit: number, limit?: number): { fixed: Span } | { auto: number } | 'before' | 'after' {
   if (!p) return { auto: 1 };
   const lineOf = (n: number) => (n > 0 ? n : explicit + 2 + n);
-  if (p.start === undefined && p.end === undefined) return { auto: p.span ?? 1 };
+  if (p.start === undefined && p.end === undefined) {
+    const span = p.span ?? 1;
+    return limit !== undefined && span > limit ? 'after' : { auto: span };
+  }
   let start: number;
   let end: number;
   if (p.start !== undefined && p.end !== undefined) {
@@ -183,7 +192,8 @@ function resolve(p: Placement | undefined, explicit: number): { fixed: Span } | 
     end = lineOf(p.end!);
     start = end - (p.span ?? 1);
   }
-  return start < 1 ? null : { fixed: { start, end } };
+  if (start < 1) return 'before';
+  return limit !== undefined && end > limit + 1 ? 'after' : { fixed: { start, end } };
 }
 
 /** El tamaño de cada pista de un eje: las fijas, las fr con lo que sobra y, si no hay fr, las automáticas se estiran. */
@@ -219,10 +229,10 @@ export function layoutGrid(style: GridStyle, items: readonly GridItem[], width: 
   const er = style.rows.length;
   const resolved: { col: { fixed: Span } | { auto: number }; row: { fixed: Span } | { auto: number } }[] = [];
   for (const [k, it] of items.entries()) {
-    const col = resolve(it.column, ec);
-    if (!col) return { ok: false, error: { item: k, axis: 'column' } };
+    const col = resolve(it.column, ec, Math.max(1, ec));
+    if (typeof col === 'string') return { ok: false, error: { item: k, axis: 'column', kind: col } };
     const row = resolve(it.row, er);
-    if (!row) return { ok: false, error: { item: k, axis: 'row' } };
+    if (typeof row === 'string') return { ok: false, error: { item: k, axis: 'row', kind: row } };
     resolved.push({ col, row });
   }
 
@@ -274,10 +284,35 @@ export function layoutGrid(style: GridStyle, items: readonly GridItem[], width: 
       while (!free(col.fixed, { start: cy, end: cy + height })) cy++;
       placed[k] = { col: col.fixed, row: { start: cy, end: cy + height } };
     } else {
+      // Como Chromium (medido: css-grid-1 dice que la fila avanza de a una): en cada fila, la caja salta las que ya
+      // ocupan esa fila, de una en una. Si la que le estorba empieza en una fila de más abajo, en esa fila no cabe, y la
+      // búsqueda sigue en la primera línea en que termina una de las cajas que ocupan la fila actual.
+      const others = () => placed.filter((p): p is { col: Span; row: Span } => p !== null);
+      const cross = (a: Span, b: Span) => a.start < b.end && b.start < a.end;
       for (;;) {
-        while (cx + col.auto - 1 <= columns && !free({ start: cx, end: cx + col.auto }, { start: cy, end: cy + height })) cx++;
-        if (cx + col.auto - 1 <= columns) break;
-        cy++;
+        let ahead = false;
+        let fits = false;
+        while (cx + col.auto - 1 <= columns) {
+          const c = { start: cx, end: cx + col.auto };
+          const here = others().filter((p) => cross(p.col, c) && p.row.start <= cy && cy < p.row.end);
+          if (here.length > 0) {
+            cx = Math.min(...here.map((p) => p.col.end));
+            continue;
+          }
+          const later = others().filter((p) => cross(p.col, c) && p.row.start > cy && p.row.start < cy + height);
+          if (later.length > 0) {
+            ahead = true;
+            cx = Math.min(...later.map((p) => p.col.end));
+            continue;
+          }
+          fits = true;
+          break;
+        }
+        if (fits) break;
+        const ending = others()
+          .filter((p) => p.row.start <= cy && cy < p.row.end)
+          .map((p) => p.row.end);
+        cy = ahead && ending.length > 0 ? Math.min(...ending) : cy + 1;
         cx = 1;
       }
       placed[k] = { col: { start: cx, end: cx + col.auto }, row: { start: cy, end: cy + height } };

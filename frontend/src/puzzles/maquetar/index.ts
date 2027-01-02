@@ -15,7 +15,7 @@ export const maquetar: PuzzleKind<MaquetarDef> = {
     'Cada puzzle muestra la **bodega**, sus **cajas** (A, B, C…) y una **marca** para cada una. Escribe las declaraciones de CSS que las dejan en sus marcas: las de la bodega, como `justify-content: center;`, y en algunos puzzles las de cada caja.',
     '',
     '- La bodega y la tabla de abajo cambian mientras escribes: la tabla dice dónde queda cada caja y dónde está su marca, en px desde la esquina de arriba a la izquierda.',
-    '- Cada puzzle dice qué propiedades entiende y qué valores acepta. Lo demás no se salta en silencio, como haría el navegador: **Probar** dice qué corregir.',
+    '- Cada puzzle dice qué propiedades valen y qué valores acepta. Lo demás no se salta en silencio, como haría el navegador: **Probar** dice qué corregir.',
     '- **Probar** da el puzzle por resuelto si cada caja está en su marca. No cuesta nada.',
     '',
     'Tres estrellas si usas el **par** o menos: las declaraciones de la solución más corta que se conoce. Dos con una o dos de más, una con más.',

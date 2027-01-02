@@ -626,11 +626,17 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     «Reiniciar» del laberinto), avisa otra vez en cada vuelta; la sección se queda con lo mejor. «Jugar de nuevo»
     remonta el componente con otra `key`.
   - *Maquetar sin el navegador* (`puzzles/maquetar/`, #496): la bodega se dibuja con lo que calcula `layout.ts`, no con
-    el CSS del jugador, así lo escrito nunca llega a la página y el modelo se prueba en Vitest. Entiende pocas
-    propiedades, con valores acotados, y rechaza el resto con un mensaje en vez de saltarlo como el navegador. La e2e
-    `maquetar.e2e.ts` arma cientos de bodegas al azar en Chromium y exige la misma posición: así se supo que con
-    espacio de menos `space-around` y `space-evenly` se alinean al borde de arriba o de la izquierda (`safe`), no al
-    centro. El dibujo repite la tabla, que lo dice todo en texto (también en el diseño Terminal).
+    el CSS del jugador, así lo escrito nunca llega a la página y el modelo se prueba en Vitest. Acepta pocas
+    propiedades, con valores acotados, y rechaza el resto con un mensaje en vez de saltarlo como el navegador. Manda
+    Chromium, que es lo que el jugador ve en cualquier otra página: `layout.test.ts` trae un caso medido por cada
+    valor, y la e2e `maquetar.e2e.ts` arma cientos de bodegas al azar en Chromium y exige la misma posición. Así se
+    supo que con espacio de menos `space-around` y `space-evenly` se alinean al borde de arriba o de la izquierda
+    (`safe`), no al centro, y que el acomodo automático de grid no baja de a una fila como dice css-grid-1 §8.5: si
+    lo que le estorba a una caja empieza más abajo, salta a la primera línea en que termina una caja de la fila
+    actual. La frontera: la grilla no agrega columnas más allá de su plantilla (una línea después de la última o un
+    `span` más ancho se rechaza), porque con ellas el acomodo de Chromium no siempre coincidía y ningún puzzle
+    las necesita; las filas sí crecen hacia abajo. El dibujo repite la tabla, que lo dice todo en texto (también en el
+    diseño Terminal).
   - *Dentro del camino* (`puzzles/gates.ts`, `core/unlocks.ts`; pedido de Benjamin, 2026-12-30): cada puzzle y cada
     taller se abre al terminar un nivel que enseña lo que pide. Antes estaban todos abiertos y vivían aparte: nadie los
     encontraba desde una pista. La llave es una lista de niveles `pista/nivel` y basta **uno**: lo que se practica en

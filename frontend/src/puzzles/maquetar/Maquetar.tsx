@@ -1,7 +1,7 @@
 // Un puzzle de Maquetar en pantalla: qué hacer, la bodega con sus cajas y sus marcas, una tabla que dice lo mismo con
 // palabras (dónde queda cada caja y dónde está su marca), el CSS que ya pone el tablero y las cajas de texto donde el
 // jugador escribe el suyo, y «Probar». La bodega y la tabla siguen lo escrito mientras se escribe, con las declaraciones
-// que se entienden; «Probar» dice el primer problema o da el puzzle por resuelto. El dibujo es una ayuda: la tabla
+// que acepta el tablero; «Probar» dice el primer problema o da el puzzle por resuelto. El dibujo es una ayuda: la tabla
 // trae todo lo que muestra, también en el diseño Terminal.
 
 import { useEffect, useId, useRef, useState } from 'react';
@@ -110,7 +110,7 @@ function Board({ puzzle, onSolved }: PuzzleProps<MaquetarDef>) {
       <section className="mq-statement" aria-labelledby={`${ids}-goal`}>
         <h3 id={`${ids}-goal`}>Qué hacer</h3>
         <Markdown source={puzzle.statement} syntax="plain" />
-        <p className="muted small">El par es de {plural(puzzle.par, 'declaración', 'declaraciones')}. Este puzzle entiende:</p>
+        <p className="muted small">El par es de {plural(puzzle.par, 'declaración', 'declaraciones')}. Aquí valen:</p>
         <ul className="mq-props small">
           {puzzle.props.map((p) => (
             <li key={p}>

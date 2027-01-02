@@ -1,8 +1,8 @@
-// Las declaraciones que escribe el jugador en Maquetar, leídas sin el navegador: solo las propiedades que entiende el
+// Las declaraciones que escribe el jugador en Maquetar, leídas sin el navegador: solo las propiedades que acepta el
 // tablero y, de cada una, los valores que su modelo calcula igual que CSS (./layout.ts). Lo demás no se ignora en
 // silencio, como haría el navegador: se rechaza con un mensaje que dice qué falta o qué vale (el issue #496 lo pide).
 
-/** Las propiedades que entiende el tablero. Cada puzzle acepta algunas (`props` en ./puzzles.ts). */
+/** Las propiedades que acepta el tablero. Cada puzzle acepta algunas (`props` en ./puzzles.ts). */
 export type PropId =
   | 'flex-direction'
   | 'flex-wrap'
@@ -112,7 +112,7 @@ function tracks(value: string): Parsed<Track[]> {
   const re = /repeat\(\s*(\d+)\s*,\s*([^()]*)\)|(\S+)/g;
   for (const m of value.matchAll(re)) {
     if (m[3] !== undefined) {
-      if (m[3].includes('(') || m[3].includes(')') || m[3].includes(',')) return bad('solo entiende pistas en px o fr, y repeat(n, pistas)');
+      if (m[3].includes('(') || m[3].includes(')') || m[3].includes(',')) return bad('aquí valen solo pistas en px o fr, y repeat(n, pistas)');
       expanded.push(m[3]);
       continue;
     }
@@ -135,7 +135,7 @@ function tracks(value: string): Parsed<Track[]> {
       out.push({ fr: Number(fr[1]) });
       continue;
     }
-    return bad(`no entiende «${t}»: cada pista es una medida en px (hasta ${MAX_PX}) o en fr (de 1fr a ${MAX_FR}fr)`);
+    return bad(`«${t}» no vale aquí: cada pista es una medida en px (hasta ${MAX_PX}) o en fr (de 1fr a ${MAX_FR}fr)`);
   }
   return { ok: true, value: out };
 }
@@ -155,7 +155,7 @@ function span(token: string): number | null {
 
 function placement(value: string): Parsed<Placement> {
   const parts = value.split('/').map((s) => s.trim());
-  const why = `no entiende «${value}»: se escribe como 2, 2 / 4, 1 / -1, span 2, 2 / span 3 o span 2 / 4 (las líneas no son 0 y van de -${MAX_LINE} a ${MAX_LINE})`;
+  const why = `«${value}» no vale aquí: se escribe como 2, 2 / 4, 1 / -1, span 2, 2 / span 3 o span 2 / 4 (las líneas no son 0 y van de -${MAX_LINE} a ${MAX_LINE})`;
   if (parts.length === 1) {
     const s = span(parts[0]);
     if (s !== null) return { ok: true, value: { span: s } };
@@ -196,7 +196,7 @@ function parseValue<P extends PropId>(prop: P, value: string): Parsed<Values[P]>
     case 'grid-row':
       return placement(value) as Parsed<Values[P]>;
   }
-  return bad('no se entiende');
+  return bad('ese valor no vale aquí');
 }
 
 /** Una declaración leída: la propiedad, su valor y el texto como se escribió (para nombrarla en un mensaje). */
@@ -260,7 +260,7 @@ export function parseSheet(text: string, where: 'bodega' | 'caja', allowed: read
     const list = here.length > 0 ? `aquí valen ${here.join(', ')}` : 'aquí no va ninguna';
     if (!isProp(prop) || !allowed.includes(prop)) {
       if (prop === 'display') fail(`«display» ya viene puesto: no hace falta escribirlo.`);
-      else fail(`Este tablero no entiende «${prop}» en este puzzle: ${list}.`);
+      else fail(`Este puzzle no acepta «${prop}»: ${list}.`);
       continue;
     }
     if (WHERE[prop] !== where) {

@@ -78,18 +78,18 @@ function pistas(r: ReturnType<typeof azar>): string {
 }
 
 function tramo(r: ReturnType<typeof azar>): string {
-  const linea = () => String(r.next() < 0.2 ? -r.int(1, 3) : r.int(1, 6));
+  const linea = () => String(r.next() < 0.2 ? -r.int(1, 3) : r.int(1, 8));
   switch (r.int(0, 4)) {
     case 0:
       return linea();
     case 1:
       return `${linea()} / ${linea()}`;
     case 2:
-      return `span ${r.int(1, 3)}`;
+      return `span ${r.int(1, 5)}`;
     case 3:
-      return `${linea()} / span ${r.int(1, 3)}`;
+      return `${linea()} / span ${r.int(1, 5)}`;
     default:
-      return `span ${r.int(1, 3)} / ${linea()}`;
+      return `span ${r.int(1, 5)} / ${linea()}`;
   }
 }
 
@@ -97,7 +97,7 @@ function casosGrid(n: number): Caso[] {
   const r = azar(1496);
   const out: Caso[] = [];
   while (out.length < n) {
-    const [w, h] = r.pick([[200, 200], [200, 160], [240, 120]] as const);
+    const [w, h] = r.pick([[200, 200], [200, 160], [240, 120], [200, 400]] as const);
     const decl: string[] = [];
     if (r.next() < 0.7) decl.push(`grid-template-columns: ${pistas(r)}`);
     if (r.next() < 0.5) decl.push(`grid-template-rows: ${pistas(r)}`);
@@ -105,7 +105,7 @@ function casosGrid(n: number): Caso[] {
       const g = () => `${r.pick([0, 10, 20, 40])}px`;
       decl.push(r.next() < 0.5 ? `gap: ${g()}` : `gap: ${g()} ${g()}`);
     }
-    const cajas = Array.from({ length: r.int(1, 6) }, () =>
+    const cajas = Array.from({ length: r.int(1, 8) }, () =>
       [r.next() < 0.6 ? `grid-column: ${tramo(r)}` : '', r.next() < 0.5 ? `grid-row: ${tramo(r)}` : ''].filter(Boolean).join('; '),
     );
     const bodega = decl.join('; ');
