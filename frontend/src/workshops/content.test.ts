@@ -12,7 +12,8 @@ import { runStep } from './run';
 import { runSqlStep } from './sql';
 import type { Inspect, WorkshopLang } from './types';
 
-const runAny = async (lang: WorkshopLang, code: string, inspect?: Inspect) => (lang === 'sql' ? runSqlStep(await loadSql(), code, inspect) : runStep(lang, code, inspect, options));
+const runAny = async (lang: Exclude<WorkshopLang, 'html'>, code: string, inspect?: Inspect) =>
+  lang === 'sql' ? runSqlStep(await loadSql(), code, inspect) : runStep(lang, code, inspect, options);
 
 describe('el contenido de los talleres', () => {
   it('la lista liviana es la del contenido, en el mismo orden', () => {
@@ -59,14 +60,17 @@ describe('el contenido de los talleres', () => {
     }
   });
 
+  // Los de HTML necesitan un `DOMParser`, que aquí (node, por Pyodide) no hay: los corre html.test.ts, en jsdom.
   for (const w of WORKSHOPS) {
+    if (w.lang === 'html') continue;
+    const lang = w.lang;
     describe(w.title, () => {
       w.steps.forEach((step, i) => {
         it(`paso ${i + 1}: falla con su código de partida y pasa con su solución`, async () => {
           const start = stepStart(w, i);
-          const before = gradeStep(step, await runAny(w.lang, start, step.inspect), start);
+          const before = gradeStep(step, await runAny(lang, start, step.inspect), start);
           expect(before.some((r) => !r.passed), 'el código de partida ya pasa todo: el paso no pide nada').toBe(true);
-          const run = await runAny(w.lang, step.solution, step.inspect);
+          const run = await runAny(lang, step.solution, step.inspect);
           expect(run.error).toBeNull();
           const after = gradeStep(step, run, step.solution);
           expect(after.filter((r) => !r.passed).map((r) => r.text)).toEqual([]);

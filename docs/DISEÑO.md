@@ -991,6 +991,12 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     corren sus propias consultas sobre la base como quedó (`probes`, también intentos de guardar algo que las reglas de
     la tabla tienen que rechazar) y vuelven a correr la última consulta del jugador con otros datos (`again`): una
     respuesta escrita a mano no pasa. El orden de las filas cuenta solo si el paso lo pide.
+  - *HTML y CSS sin correr nada* (#497, `workshops/html.ts`): la página del jugador se lee con `DOMParser`, que no
+    ejecuta scripts, y un lector propio abre su CSS en propiedades largas (como el navegador: un valor que no vale se
+    ignora, y un selector roto anula su regla). Las pruebas miran los elementos y lo que la cascada le da a cada
+    propiedad, con cada `@media` a 390, 600 y 1024 px. Es la única vez que la app dibuja HTML que no armó ella: solo
+    dentro de un `iframe` con `sandbox=""`, por `srcdoc` y con `PREVIEW_CSP`, sin un solo `allow-*`; los enlaces pasan
+    a `data-href`, porque un `about:srcdoc` toma la dirección de la app como base y `#ruta` cargaría la app en el marco.
 - **Una certificación que el servidor respalda**: el navegador decide cuándo se reclama, pero el código para
   comprobarla lo emite Django mirando el progreso guardado y el contenido de la pista. El examen se rinde en la app,
   sin vigilancia y con un compromiso de honestidad: Políglota no vigila a nadie, así que el certificado dice qué

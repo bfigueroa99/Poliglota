@@ -30,7 +30,9 @@ son las semillas JSON de `backend/content/seeds/`. Qué hace y cómo se corre: `
   `frontend/src/test/utils.tsx`) prueban lo que ve y hace el jugador, con consultas por rol y teclas de verdad, y
   pasan axe. Un cambio de comportamiento en una pantalla lleva la suya; la red se simula ahí, nunca se usa.
 - **Seguridad**: el contenido se dibuja como elementos de React (`ui/Markdown.tsx`), nunca como HTML crudo; el
-  backend valida todo lo que recibe y limita intentos (ver `backend/README.md`).
+  backend valida todo lo que recibe y limita intentos (ver `backend/README.md`). La única excepción es la página que
+  escribe el jugador en un taller de HTML: se dibuja solo dentro de un `iframe` con `sandbox=""`, por `srcdoc` y con
+  `PREVIEW_CSP` (`workshops/html.ts`), y nunca se le suma un `allow-*`.
 
 <!-- skillsf99:enlace -->
 ## Skills y herramientas: skillsf99 y supermcp

@@ -284,6 +284,31 @@ class IssueTests(TestCase):
             new = [wid for wid in dated if WORKSHOPS[wid][0] == "python"]
             self.assertIn(f"Faltan {len(new)} taller(es) o lab(s).", res.json()["errors"])
 
+    def test_the_html_css_projects_are_asked_only_after_they_arrive(self):
+        """HTML y CSS certificaba sin proyectos; su taller y su lab (#497) llegan después. Sin fecha (solo en dev) no se
+        le piden a nadie; con la fecha que les pone `fechar`, quien aprobó antes saca su código sin ellos y quien aprueba
+        después, no, hasta que los termina."""
+        new = {wid: steps for wid, (track, steps) in WORKSHOPS.items() if track == "html-css"}
+        self.assertEqual(new, {"ficha-de-la-nave": 8, "tablero-de-la-bahia": 1})
+        self.assertEqual({wid: WORKSHOP_SINCE[wid] for wid in new}, dict.fromkeys(new))
+        make_level("html-css", "html", "etiquetas")
+        levels = {"html-css/etiquetas": played()}
+        claim = {"html-css": {"at": "2026-12-10T12:00:00.000Z", "name": "Ada"}}
+        self.save(levels=levels, exams={"html-css": passed_exam(passedAt="2026-12-10T10:00:00.000Z")}, certificates=claim)
+        self.assertEqual(self.issue("html-css").status_code, 201)
+        Certificate.objects.all().delete()
+        with patch.dict(WORKSHOP_SINCE, dict.fromkeys(new, DATED)):
+            self.save(levels=levels, exams={"html-css": passed_exam(passedAt="2026-12-09T23:59:59.000Z")}, certificates=claim)
+            self.assertEqual(self.issue("html-css").status_code, 201)
+            Certificate.objects.all().delete()
+            self.save(levels=levels, exams={"html-css": passed_exam(passedAt="2026-12-10T00:00:00.000Z")}, certificates=claim)
+            res = self.issue("html-css")
+            self.assertEqual(res.status_code, 409, res.content)
+            self.assertIn("Faltan 2 taller(es) o lab(s).", res.json()["errors"])
+            done = {wid: {"steps": steps, "at": NOW, "doneAt": NOW} for wid, steps in new.items()}
+            self.save(levels=levels, workshops=done, exams={"html-css": passed_exam(passedAt="2026-12-10T00:00:00.000Z")}, certificates=claim)
+            self.assertEqual(self.issue("html-css").status_code, 201)
+
     def test_what_is_not_published_yet_is_asked_of_nobody(self):
         """Lo que está solo en dev lleva `None` (lo fecha `loop.py fechar` al promover): no se le pide a nadie, apruebe
         cuando apruebe. Si la promoción llega tarde, el error es no pedirlo, nunca un 409 (#254)."""
