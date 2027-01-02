@@ -15,7 +15,7 @@
         {
           "id": "el-arreglo",
           "title": "El arreglo",
-          "lesson": "### Una lista para calcular\n\n**NumPy** agrega a Python el **arreglo** (`ndarray`): una fila de valores del **mismo tipo**, guardados juntos en memoria. Por eso calcula decenas de veces más rápido que una lista, y es la base de pandas, scikit-learn y casi toda la ciencia de datos.\n\n```python\nimport numpy as np\n\nprecios = np.array([300, 250, 1500])\nprecios * 2          # [ 600  500 3000]\nprecios + 100        # [ 400  350 1600]\nprecios.mean()       # 683.33...\n```\n\nLa cuenta se aplica a **cada** elemento, sin bucle: eso es **vectorizar**. Con una lista, en cambio, `[1, 2] * 2` da `[1, 2, 1, 2]`.\n\n### Cómo es por dentro\n\n```python\nprecios.shape    # (3,)   el largo de cada eje\nprecios.ndim     # 1      cuántos ejes\nprecios.dtype    # int64  el tipo de los valores\n```\n\nUn solo tipo para todos: si mezclas `[1, 2.5]`, el 1 pasa a ser `1.0`. Y si se cuela un texto, **todo** queda como texto.\n\n### Crear sin escribirlos\n\n```python\nnp.zeros(4)            # [0. 0. 0. 0.]\nnp.arange(0, 10, 2)    # [0 2 4 6 8]\nnp.linspace(0, 1, 5)   # [0. 0.25 0.5 0.75 1.]\n```\n\n`arange` avanza con un paso y **no incluye** el final. `linspace` reparte una cantidad de puntos y **sí** lo incluye.\n\n> Si estás escribiendo un `for` sobre un arreglo, casi siempre hay una forma sin él.",
+          "lesson": "### Una lista para calcular\n\n**NumPy** agrega a Python el **arreglo** (`ndarray`): una fila de valores del **mismo tipo**, guardados juntos en memoria. Por eso calcula decenas de veces más rápido que una lista, y es la base de pandas, scikit-learn y casi toda la ciencia de datos.\n\n```python\nimport numpy as np\n\nprecios = np.array([300, 250, 1500])\nprecios * 2          # [ 600  500 3000]\nprecios + 100        # [ 400  350 1600]\nprecios.mean()       # 683.33...\n```\n\nLa cuenta se aplica a **cada** elemento, sin bucle: eso es **vectorizar**. Con una lista, en cambio, `[1, 2] * 2` da `[1, 2, 1, 2]`.\n\n### Cómo es por dentro\n\n```python\nprecios.shape    # (3,)   el largo de cada eje\nprecios.ndim     # 1      cuántos ejes\nprecios.dtype    # int64  el tipo de los valores\n```\n\nLos enteros son `int64` (en NumPy 2; con las versiones anteriores, en Windows eran `int32`) y los decimales, `float` de 64 bits.\n\nUn solo tipo para todos: si mezclas `[1, 2.5]`, el 1 pasa a ser `1.0`. Y si se cuela un texto, **todo** queda como texto.\n\n### Crear sin escribirlos\n\n```python\nnp.zeros(4)            # [0. 0. 0. 0.]\nnp.arange(0, 10, 2)    # [0 2 4 6 8]\nnp.linspace(0, 1, 5)   # [0. 0.25 0.5 0.75 1.]\n```\n\n`arange` avanza con un paso y **no incluye** el final. `linspace` reparte una cantidad de puntos y **sí** lo incluye.\n\n> Si estás escribiendo un `for` sobre un arreglo, casi siempre hay una forma sin él.",
           "demo": {
             "kind": "code",
             "code": "import numpy as np\nlista = [300, 250]\nprint(lista * 2)\nprecios = np.array(lista)\nprint(precios * 2)\nprint(precios.dtype)",
@@ -162,6 +162,73 @@
                   "size",
                   "cuántos valores hay en total"
                 ]
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué `dtype` tiene `np.array([1, 2]) / 2`?",
+              "explain": "Dividir con `/` da siempre decimales, aunque los dos números sean enteros: `[0.5 1. ]`.",
+              "answers": [
+                "float64",
+                "dtype('float64')",
+                "dtype(\"float64\")",
+                "np.float64"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la expresión que le resta 50 a cada valor de `precios`, sin bucle.",
+              "explain": "La resta va a cada elemento, como la suma y el producto.",
+              "answers": [
+                "precios - 50",
+                "-50 + precios",
+                "np.subtract(precios, 50)"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Se querían 5 puntos repartidos entre 0 y 1, con los dos extremos, e imprime `[0]`. ¿Qué línea hay que cambiar?",
+              "explain": "Con `arange`, el tercer número es el **paso**: de 0 a 1 de a 5 sale solo el 0. Para decir cuántos puntos, con los extremos, es otra función.",
+              "code": [
+                "import numpy as np",
+                "puntos = np.arange(0, 1, 5)",
+                "print(puntos)"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "La importación habitual."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `[0.  0.5 1.  1.5 2. ]` y se cae con `TypeError`. Arréglalo sin tocar el `print`.",
+              "explain": "El tercer número de `linspace` es **cuántos** puntos, y tiene que ser entero: de 0 a 2, de a 0,5, son 5.",
+              "code": [
+                "import numpy as np",
+                "pasos = np.linspace(0, 2, 0.5)",
+                "print(pasos)"
+              ],
+              "answer": 1,
+              "answers": [
+                "pasos = np.linspace(0, 2, 5)",
+                "pasos = np.linspace(0, 2, num=5)",
+                "pasos = np.arange(0, 2.5, 0.5)"
+              ],
+              "lineFeedback": {
+                "0": "La importación habitual."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena: los precios con 19 % de impuesto, redondeados.",
+              "explain": "Primero la biblioteca, después el arreglo, la cuenta sobre cada precio y al final el resultado.",
+              "lines": [
+                "import numpy as np",
+                "precios = np.array([300, 250, 1500])",
+                "con_iva = precios * 1.19",
+                "print(con_iva.round())"
               ]
             }
           ]
@@ -331,13 +398,81 @@
                   "1"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la expresión que da los **dos últimos** valores de `precios`, tenga el largo que tenga.",
+              "explain": "Un índice negativo cuenta desde el final, y el corte sin final llega hasta el último.",
+              "answers": [
+                "precios[-2:]",
+                "precios[len(precios) - 2:]"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la expresión que deja solo los valores bajo cero de `temps`.",
+              "explain": "La comparación da la máscara y la máscara, entre corchetes, filtra.",
+              "answers": [
+                "temps[temps < 0]",
+                "temps[0 > temps]",
+                "temps[temps < 0.0]"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para quedarte con los precios que **no** cumplen la máscara `caros`.",
+              "explain": "`~` da vuelta cada verdadero y cada falso.",
+              "code": "precios[___caros]",
+              "answers": [
+                "~"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tienen descuento los niños y también los mayores: tiene que imprimir `[ 8 70]`, e imprime `[]`. ¿Qué línea hay que cambiar?",
+              "explain": "`&` pide que se cumplan las dos a la vez, y nadie es menor de 12 y mayor de 64. Basta con una: `|`.",
+              "code": [
+                "import numpy as np",
+                "edades = np.array([8, 30, 70])",
+                "ninos = edades < 12",
+                "mayores = edades >= 65",
+                "descuento = edades[ninos & mayores]",
+                "print(descuento)"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "1": "Tres edades.",
+                "2": "Verdadero para quien tiene menos de 12."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir las notas bajo 3 o sobre 6, `[2.  6.8]`, e imprime `[]`. Arréglalo sin tocar el `print`.",
+              "explain": "Ninguna nota es a la vez menor que 3 y mayor que 6: para que baste una de las dos condiciones, se juntan con «o».",
+              "code": [
+                "import numpy as np",
+                "notas = np.array([2.0, 5.5, 6.8, 3.9])",
+                "extremos = notas[(notas < 3) & (notas > 6)]",
+                "print(extremos)"
+              ],
+              "answer": 2,
+              "answers": [
+                "extremos = notas[(notas < 3) | (notas > 6)]",
+                "extremos = notas[(notas > 6) | (notas < 3)]",
+                "extremos = notas[~((notas >= 3) & (notas <= 6))]"
+              ],
+              "lineFeedback": {
+                "1": "Cuatro notas."
+              }
             }
           ]
         },
         {
           "id": "ejes-y-matrices",
           "title": "Matrices y ejes",
-          "lesson": "### Dos dimensiones\n\n```python\nventas = np.array([[3, 5, 2],\n                   [4, 1, 6]])\nventas.shape     # (2, 3): 2 filas, 3 columnas\nventas[0, 2]     # 2: fila 0, columna 2\nventas[1]        # [4 1 6]: la fila 1\nventas[:, 1]     # [5 1]: la columna 1\n```\n\nLos dos puntos solos significan «todas».\n\n### El eje\n\n`sum`, `mean`, `max` y los demás aceptan `axis`. Es el eje que **desaparece**:\n\n```python\nventas.sum()          # 21\nventas.sum(axis=0)    # [7 6 8]: suma hacia abajo, una por columna\nventas.sum(axis=1)    # [10 11]: suma a lo ancho, una por fila\n```\n\nCon forma `(2, 3)`, `axis=0` quita el 2 y queda `(3,)`.\n\n### Cambiar la forma\n\n```python\nnp.arange(6).reshape(2, 3)   # 6 valores en 2 filas\nventas.reshape(-1)           # aplanado\nventas.T                     # filas por columnas\n```\n\nEl `-1` significa «calcúlalo tú». La cantidad de valores no puede cambiar: 6 no cabe en `(4, 2)`.\n\n> Si no estás seguro del eje, mira el `shape` del resultado: te dice cuál se fue.",
+          "lesson": "### Dos dimensiones\n\n```python\nventas = np.array([[3, 5, 2],\n                   [4, 1, 6]])\nventas.shape     # (2, 3): 2 filas, 3 columnas\nventas[0, 2]     # 2: fila 0, columna 2\nventas[1]        # [4 1 6]: la fila 1\nventas[:, 1]     # [5 1]: la columna 1\n```\n\nLos dos puntos solos significan «todas». Los índices negativos cuentan desde el final, como en las listas.\n\n### El eje\n\n`sum`, `mean`, `max` y los demás aceptan `axis`. Es el eje que **desaparece**:\n\n```python\nventas.sum()          # 21\nventas.sum(axis=0)    # [7 6 8]: suma hacia abajo, una por columna\nventas.sum(axis=1)    # [10 11]: suma a lo ancho, una por fila\n```\n\nCon forma `(2, 3)`, `axis=0` quita el 2 y queda `(3,)`.\n\n### Cambiar la forma\n\n```python\nnp.arange(6).reshape(2, 3)   # 6 valores en 2 filas\nventas.reshape(-1)           # aplanado\nventas.T                     # filas por columnas\n```\n\nEl `-1` significa «calcúlalo tú». La cantidad de valores no puede cambiar: 6 no cabe en `(4, 2)`.\n\n> Si no estás seguro del eje, mira el `shape` del resultado: te dice cuál se fue.",
           "demo": {
             "kind": "table",
             "code": "ventas.sum(axis=0)\nventas.sum(axis=1)",
@@ -569,6 +704,75 @@
                   "(6,)"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué da `np.array([[3, 5], [4, 1]])[1, 0]`?",
+              "explain": "Primero la fila, después la columna, y las dos cuentan desde 0: fila 1, columna 0.",
+              "answers": [
+                "4"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la expresión que da la **última fila** de `ventas`, tenga las filas que tenga.",
+              "explain": "Un índice negativo cuenta desde el final; sin nada para las columnas, vienen todas.",
+              "answers": [
+                "ventas[-1]",
+                "ventas[-1, :]",
+                "ventas[len(ventas) - 1]"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir lo vendido del segundo producto (la columna 1), `[5 1]`, e imprime `[4 1 6]`. ¿Qué línea hay que cambiar?",
+              "explain": "Un solo índice elige una **fila**. Para una columna, primero van todas las filas y después el número de la columna.",
+              "code": [
+                "import numpy as np",
+                "ventas = np.array([[3, 5, 2], [4, 1, 6]])",
+                "segundo = ventas[1]",
+                "print(segundo)"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Dos días y tres productos."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `(4, 3)` y se cae con `ValueError`. Arréglalo sin cambiar `datos`.",
+              "explain": "12 valores caben en 4 filas de 3: con un `-1` en un eje, el otro tiene que dividir a 12.",
+              "code": [
+                "import numpy as np",
+                "datos = np.arange(12)",
+                "tabla = datos.reshape(5, -1)",
+                "print(tabla.shape)"
+              ],
+              "answer": 2,
+              "answers": [
+                "tabla = datos.reshape(4, 3)",
+                "tabla = datos.reshape(4, -1)",
+                "tabla = datos.reshape(-1, 3)",
+                "tabla = datos.reshape((4, 3))",
+                "tabla = np.reshape(datos, (4, 3))"
+              ],
+              "lineFeedback": {
+                "0": "La importación habitual.",
+                "1": "Doce valores, del 0 al 11."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena: cuánto se vendió del producto que más se vendió, si cada columna es un producto.",
+              "explain": "La tabla, un total por columna (desaparece el eje de los días) y el mayor de esos totales.",
+              "lines": [
+                "import numpy as np",
+                "ventas = np.array([[3, 5, 2], [4, 1, 6]])",
+                "por_producto = ventas.sum(axis=0)",
+                "mayor = por_producto.max()",
+                "print(mayor)"
+              ]
             }
           ]
         },
@@ -774,6 +978,44 @@
                   "a.sum(axis=1)"
                 ]
               ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`notas` trae 6.5, 2.0 y 5.5, y las bajo 4 tienen que subir a 4; `notas` queda igual. ¿Qué línea hay que cambiar?",
+              "explain": "Con `==` la línea compara y bota el resultado. Para escribir en esos lugares va un solo `=`.",
+              "code": [
+                "import numpy as np",
+                "notas = np.array([6.5, 2.0, 5.5])",
+                "notas[notas < 4] == 4",
+                "print(notas)"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Tres notas; una está bajo 4."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`saldos` tiene que quedar con el negativo en 0, `[120   0  75]`, y el `print` muestra los saldos como estaban. Arréglalo sin tocar el `print`.",
+              "explain": "`np.where` entrega un arreglo **nuevo** y no toca `saldos`: hay que guardarlo, o escribir con una máscara.",
+              "code": [
+                "import numpy as np",
+                "saldos = np.array([120, -40, 75])",
+                "np.where(saldos < 0, 0, saldos)",
+                "print(saldos)"
+              ],
+              "answer": 2,
+              "answers": [
+                "saldos = np.where(saldos < 0, 0, saldos)",
+                "saldos[saldos < 0] = 0",
+                "saldos = np.maximum(saldos, 0)",
+                "saldos = saldos.clip(0)",
+                "saldos = saldos.clip(min=0)",
+                "saldos = np.clip(saldos, 0, None)"
+              ],
+              "lineFeedback": {
+                "1": "Tres saldos, uno negativo."
+              }
             }
           ]
         }
@@ -1007,13 +1249,84 @@
                   "no calzan"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué forma queda al multiplicar `(6, 1)` por `(6,)`?",
+              "explain": "Alineados a la derecha, el 1 se estira a 6 y al segundo le falta un eje, que se toma como 1. Sin error, y con 36 valores en vez de 6.",
+              "answers": [
+                "(6, 6)",
+                "(6,6)"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la expresión que divide cada **columna** de `datos` por su máximo.",
+              "explain": "`max(axis=0)` da un máximo por columna, con forma `(columnas,)`, y calza con cada fila.",
+              "answers": [
+                "datos / datos.max(axis=0)",
+                "datos / np.max(datos, axis=0)",
+                "datos / datos.max(0)"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "`datos` tiene forma `(100, 3)`. ¿Qué forma tiene `datos.mean(axis=0, keepdims=True)`?",
+              "explain": "El eje 0 se resume, pero queda con largo 1 en vez de desaparecer.",
+              "answers": [
+                "(1, 3)",
+                "(1,3)"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`horas` y `extra` llegan así de otro programa y no se cambian. A cada turno (cada fila) se le suma su `extra`, y se cae con `ValueError`. ¿Qué línea hay que cambiar?",
+              "explain": "`(2, 3)` y `(2,)` no calzan: alineados a la derecha quedan 3 y 2. En la suma, `extra` tiene que ir como columna, `(2, 1)`.",
+              "code": [
+                "import numpy as np",
+                "horas = np.array([[8, 6, 7], [5, 9, 4]])",
+                "extra = np.array([1, 2])",
+                "total = horas + extra",
+                "print(total)"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Dos turnos y tres días.",
+                "2": "Una hora extra por turno."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Cada fila tiene su peso: tiene que imprimir `(3, 2)` y se cae con `ValueError`. Arréglalo sin cambiar `datos` ni `pesos`.",
+              "explain": "`(3, 2)` y `(3,)` no calzan. Como columna, `(3, 1)`, cada peso se estira sobre su fila.",
+              "code": [
+                "import numpy as np",
+                "datos = np.array([[2.0, 4.0], [6.0, 8.0], [1.0, 3.0]])",
+                "pesos = np.array([1.0, 2.0, 3.0])",
+                "ponderado = datos * pesos",
+                "print(ponderado.shape)"
+              ],
+              "answer": 3,
+              "answers": [
+                "ponderado = datos * pesos.reshape(-1, 1)",
+                "ponderado = datos * pesos.reshape(3, 1)",
+                "ponderado = pesos.reshape(-1, 1) * datos",
+                "ponderado = pesos.reshape(3, 1) * datos",
+                "ponderado = datos * pesos[:, None]",
+                "ponderado = datos * pesos[:, np.newaxis]",
+                "ponderado = (datos.T * pesos).T"
+              ],
+              "lineFeedback": {
+                "1": "Tres filas y dos columnas."
+              }
             }
           ]
         },
         {
           "id": "azar-y-estadistica",
           "title": "Azar y estadística",
-          "lesson": "### Números al azar\n\n```python\nrng = np.random.default_rng(42)\nrng.integers(1, 7, size=5)     # cinco dados: 1 a 6\nrng.normal(170, 8, size=1000)  # mil alturas\nrng.choice([\"A\", \"B\"], size=10)\nrng.shuffle(datos)\n```\n\nEl 42 es la **semilla**: con la misma, salen los mismos números. Así otra persona puede repetir tu resultado. En `integers`, el final **no** se incluye.\n\n### Resumir\n\n```python\na.mean()             # promedio\nnp.median(a)         # el del medio\na.std()              # qué tan repartidos están\nnp.percentile(a, 90) # el 90 % está por debajo\n```\n\nCon un valor extremo, el promedio engaña y la mediana aguanta: en `[1, 2, 3, 100]` son 26,5 y 2,5.\n\n### Simular\n\n¿Cada cuánto sale un seis al menos una vez en cuatro dados?\n\n```python\ndados = rng.integers(1, 7, size=(100_000, 4))\n(dados == 6).any(axis=1).mean()   # cerca de 0.518\n```\n\nCien mil partidas en una línea: se comparan, se mira si hubo algún seis por fila y se promedia. El promedio de verdaderos y falsos es una **proporción**.\n\n> No uses este azar para claves ni tokens: es predecible. Para eso está el módulo `secrets`.",
+          "lesson": "### Números al azar\n\n```python\nrng = np.random.default_rng(42)\nrng.integers(1, 7, size=5)     # cinco dados: 1 a 6\nrng.normal(170, 8, size=1000)  # mil alturas\nrng.choice([\"A\", \"B\"], size=10)\nrng.shuffle(datos)\n```\n\nEl 42 es la **semilla**: con la misma, salen los mismos números. Así otra persona puede repetir tu resultado. En `integers`, el final **no** se incluye. En `choice`, `size` dice cuántos y `replace=False` no repite ninguno.\n\n### Resumir\n\n```python\na.mean()             # promedio\nnp.median(a)         # el del medio\na.std()              # qué tan repartidos están\nnp.percentile(a, 90) # el 90 % está por debajo\n```\n\nCon un valor extremo, el promedio engaña y la mediana aguanta: en `[1, 2, 3, 100]` son 26,5 y 2,5.\n\n### Simular\n\n¿Cada cuánto sale un seis al menos una vez en cuatro dados?\n\n```python\ndados = rng.integers(1, 7, size=(100_000, 4))\n(dados == 6).any(axis=1).mean()   # cerca de 0.518\n```\n\nCien mil partidas en una línea: se comparan, se mira si hubo algún seis por fila y se promedia. El promedio de verdaderos y falsos es una **proporción**.\n\n> No uses este azar para claves ni tokens: es predecible. Para eso está el módulo `secrets`.",
           "demo": {
             "kind": "code",
             "code": "rng = np.random.default_rng(42)\ndados = rng.integers(1, 7, size=(3, 4))\nseis = dados == 6\nhubo = seis.any(axis=1)\nprint(hubo.mean())",
@@ -1160,13 +1473,87 @@
                   "bajo qué valor queda cierta parte"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué da `np.median(np.array([4, 1, 9]))`?",
+              "explain": "Ordenados quedan 1, 4 y 9: el del medio es el 4, y NumPy lo entrega como decimal.",
+              "answers": [
+                "4.0",
+                "4",
+                "np.float64(4.0)"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: el valor bajo el cual queda la mitad de los datos, con `percentile`.",
+              "explain": "El percentil 50 deja la mitad por debajo: es la mediana.",
+              "code": "np.percentile(datos, ___)",
+              "answers": [
+                "50",
+                "50.0"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la expresión que elige 3 nombres al azar de la lista `nombres`, con el generador `rng`.",
+              "explain": "`choice` elige de una lista; `size` dice cuántos. Con `replace=False`, no se repite ninguno.",
+              "answers": [
+                "rng.choice(nombres, size=3)",
+                "rng.choice(nombres, 3)",
+                "rng.choice(nombres, size=3, replace=False)",
+                "rng.choice(nombres, 3, replace=False)"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir qué parte del curso aprobó, un número entre 0 y 1, e imprime `3`. ¿Qué línea hay que cambiar?",
+              "explain": "`sum()` cuenta los verdaderos; la parte que cumple es su promedio, `mean()`.",
+              "code": [
+                "import numpy as np",
+                "notas = np.array([6.0, 3.5, 5.0, 4.0, 2.0])",
+                "aprobo = notas >= 4",
+                "proporcion = aprobo.sum()",
+                "print(proporcion)"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Cinco notas.",
+                "2": "Verdadero para cada nota de 4 o más."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir qué parte de los dados salió seis, cerca de 0,17, e imprime un número cerca de 1700. Arréglalo sin tocar el `print`.",
+              "explain": "Se contaron los seis; dividir por cuántos dados hay, o promediar los verdaderos, da la proporción.",
+              "code": [
+                "import numpy as np",
+                "rng = np.random.default_rng(5)",
+                "dados = rng.integers(1, 7, size=10_000)",
+                "parte = (dados == 6).sum()",
+                "print(parte)"
+              ],
+              "answer": 3,
+              "answers": [
+                "parte = (dados == 6).mean()",
+                "parte = np.mean(dados == 6)",
+                "parte = (dados == 6).sum() / len(dados)",
+                "parte = (dados == 6).sum() / dados.size",
+                "parte = (dados == 6).sum() / 10_000",
+                "parte = (dados == 6).sum() / 10000"
+              ],
+              "lineFeedback": {
+                "1": "La semilla deja repetir el resultado.",
+                "2": "Diez mil dados, de 1 a 6."
+              }
             }
           ]
         },
         {
           "id": "errores-silenciosos",
           "title": "Errores que no avisan",
-          "lesson": "### Enteros que dan la vuelta\n\nLos enteros de NumPy tienen tamaño fijo. Los de Python, no.\n\n```python\nnp.array([200], dtype=np.uint8) + np.uint8(100)   # [44]\n```\n\nUn `uint8` llega hasta 255: 300 da la vuelta y queda en 44, **sin aviso**. Pasa con las imágenes, que usan ese tipo. Convierte antes: `imagen.astype(np.int32)`.\n\n### Decimales\n\n```python\n0.1 + 0.2 == 0.3              # False\nnp.isclose(0.1 + 0.2, 0.3)    # True\n```\n\nLos `float` son aproximados. Compáralos con `np.isclose` o `np.allclose`.\n\n### El dato que falta\n\n`nan` significa «no hay número», y contagia:\n\n```python\na = np.array([1, np.nan, 3])\na.mean()          # nan\nnp.nanmean(a)     # 2.0\nnp.isnan(a)       # [False  True False]\n```\n\n`np.nan == np.nan` es `False`: por eso existe `isnan`.\n\n### Multiplicar matrices\n\n`A * B` va casilla por casilla. El producto de matrices es `A @ B`, y pide que las columnas de A sean tantas como las filas de B: `(2, 3) @ (3, 4)` da `(2, 4)`.\n\n> Un error que se cae es fácil. El peligroso es el número creíble y equivocado: revisa mínimos, máximos y `nan`.",
+          "lesson": "### Enteros que dan la vuelta\n\nLos enteros de NumPy tienen tamaño fijo. Los de Python, no.\n\n```python\nnp.array([200], dtype=np.uint8) + np.uint8(100)   # [44]\n```\n\nUn `uint8` llega hasta 255: 300 da la vuelta y queda en 44, **sin aviso**. Pasa con las imágenes, que usan ese tipo. Convierte antes: `imagen.astype(np.int32)`.\n\n### Decimales\n\n```python\n0.1 + 0.2 == 0.3              # False\nnp.isclose(0.1 + 0.2, 0.3)    # True\n```\n\nLos `float` son aproximados. Compáralos con `np.isclose` (uno por uno) o `np.allclose` (todos a la vez).\n\n### El dato que falta\n\n`nan` significa «no hay número», y contagia:\n\n```python\na = np.array([1, np.nan, 3])\na.mean()          # nan\nnp.nanmean(a)     # 2.0\nnp.isnan(a)       # [False  True False]\n```\n\n`np.nan == np.nan` es `False`: por eso existe `isnan`.\n\n### Multiplicar matrices\n\n`A * B` va casilla por casilla. El producto de matrices es `A @ B`, y pide que las columnas de A sean tantas como las filas de B: `(2, 3) @ (3, 4)` da `(2, 4)`.\n\n> Un error que se cae es fácil. El peligroso es el número creíble y equivocado: revisa mínimos, máximos y `nan`.",
           "demo": {
             "kind": "code",
             "code": "foto = np.array([200, 100], dtype=np.uint8)\nprint(foto + np.uint8(100))\nprint(foto.astype(np.int32) + 100)\na = np.array([1, np.nan, 3])\nprint(a.mean())\nprint(np.nanmean(a))",
@@ -1315,6 +1702,74 @@
                   "el producto quedó casilla a casilla",
                   "era @ y no *"
                 ]
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué da `np.array([2.5, np.nan, 4.0]).sum()`?",
+              "explain": "Basta un `nan` para que la suma entera sea `nan`: contagia igual que en el promedio.",
+              "answers": [
+                "nan",
+                "np.float64(nan)"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que imprimir «cuadra» y imprime «no cuadra». ¿Qué línea hay que cambiar?",
+              "explain": "`0.7 + 0.1` da `0.7999999999999999`: `==` exige que sean idénticos, y entre decimales se compara con una tolerancia.",
+              "code": [
+                "precio = 0.7 + 0.1",
+                "if precio == 0.8:",
+                "    print(\"cuadra\")",
+                "else:",
+                "    print(\"no cuadra\")"
+              ],
+              "answer": 1,
+              "lineFeedback": {
+                "0": "La suma es la que se quería hacer.",
+                "4": "Lo que se imprime cuando no cuadra."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Las medidas son las esperadas, así que tiene que imprimir `True`, e imprime `False`. Arréglalo sin cambiar `medidas` ni `esperado`.",
+              "explain": "Multiplicar por 3 deja `0.30000000000000004` y `0.6000000000000001`. Para comparar arreglos de decimales, con tolerancia.",
+              "code": [
+                "import numpy as np",
+                "medidas = np.array([0.1, 0.2]) * 3",
+                "esperado = np.array([0.3, 0.6])",
+                "print((medidas == esperado).all())"
+              ],
+              "answer": 3,
+              "answers": [
+                "print(np.allclose(medidas, esperado))",
+                "print(np.allclose(esperado, medidas))",
+                "print(np.isclose(medidas, esperado).all())",
+                "print(np.all(np.isclose(medidas, esperado)))"
+              ],
+              "lineFeedback": {
+                "0": "La importación habitual.",
+                "2": "Los valores que tendrían que salir."
+              }
+            },
+            {
+              "kind": "order",
+              "prompt": "Ordena: aclarar una foto sumando 100, sin que ningún punto dé la vuelta.",
+              "explain": "Se convierte **antes** de sumar: 200 + 100 queda en 300 porque un `int32` llega mucho más allá de 255.",
+              "lines": [
+                "import numpy as np",
+                "foto = np.array([200, 90], dtype=np.uint8)",
+                "ancha = foto.astype(np.int32)",
+                "clara = ancha + 100",
+                "print(clara)"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "¿Qué da `(np.array([np.nan, 6.0, 9.0]) > 5).sum()`?",
+              "explain": "Cualquier comparación con `nan` da falso: el dato que falta no cuenta, y no hay aviso.",
+              "answers": [
+                "2"
               ]
             }
           ]
@@ -1521,6 +1976,48 @@
                   "cuántos datos faltan"
                 ]
               ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que dar un IMC por persona, con forma `(3,)`, y da `(3, 3)` sin ningún error. ¿Qué línea hay que cambiar?",
+              "explain": "`pesos` como columna `(3, 1)` contra `alturas` `(3,)` calza por broadcasting y cruza a cada persona con todas las alturas.",
+              "code": [
+                "import numpy as np",
+                "alturas = np.array([1.60, 1.75, 1.82])",
+                "pesos = np.array([55.0, 70.0, 80.0])",
+                "imc = pesos.reshape(-1, 1) / alturas ** 2",
+                "print(imc.shape)"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Una altura por persona, en metros.",
+                "2": "Un peso por persona, en kilos."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir el error cuadrático medio, `5.666666666666667`, e imprime `145.66666666666666`. Arréglalo sin cambiar `reales` ni la cuenta.",
+              "explain": "`predichos` es una columna `(3, 1)`: restada a `(3,)` forma una tabla de 3 por 3 y promedia nueve diferencias. Con un solo eje, resta uno con uno.",
+              "code": [
+                "import numpy as np",
+                "reales = np.array([10.0, 20.0, 30.0])",
+                "predichos = np.array([[12.0], [18.0], [33.0]])",
+                "error = (reales - predichos) ** 2",
+                "print(error.mean())"
+              ],
+              "answer": 2,
+              "answers": [
+                "predichos = np.array([12.0, 18.0, 33.0])",
+                "predichos = np.array([12, 18, 33])",
+                "predichos = np.array([[12.0], [18.0], [33.0]]).reshape(-1)",
+                "predichos = np.array([[12.0], [18.0], [33.0]]).ravel()",
+                "predichos = np.array([[12.0], [18.0], [33.0]]).flatten()",
+                "predichos = np.array([[12.0], [18.0], [33.0]])[:, 0]"
+              ],
+              "lineFeedback": {
+                "1": "Tres valores reales.",
+                "4": "El promedio de los cuadrados: está bien."
+              }
             }
           ]
         }
