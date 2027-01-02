@@ -1,11 +1,18 @@
 // @vitest-environment jsdom
 // El mini-markdown de `Inline` lee un `*` como cursiva y un `**` como negrita. Un `*` de código escrito sin comillas
 // invertidas (una regex como a*b*, una cuenta como 7*7, un puntero como *s) abre o cierra una cursiva sin que
-// nadie la pidiera, y el jugador ve «ab» o «77». Esta prueba pasa por el mismo componente cada texto de las semillas
-// de las pistas que la app dibuja con `Inline` (no cubre los puzzles, los talleres ni el código del día, que traen su
-// contenido en el frontend). Falla si una cursiva o una negrita queda pegada a una letra, un número o un paréntesis
-// (en español el énfasis va entre espacios o puntuación, y lo pegado es casi siempre código que se perdió), si
-// empieza o termina con un espacio o si se traga una comilla invertida (abrió fuera de un código y cerró dentro).
+// nadie la pidiera, y el jugador ve «ab» o «77». Esta prueba pasa por el mismo componente cada texto que la app dibuja
+// con `Inline` o con `Markdown`:
+// - las semillas de las pistas;
+// - los 12 tipos de puzzle: cómo se juega, enunciados, pistas, lo que se explica al resolver, las tablas de órdenes,
+//   los comentarios del banco, lo que contesta la terminal de las Ramas a cada comando de la solución y lo que explica
+//   cada comando de las Tuberías;
+// - los talleres y labs: la intro, los pasos y sus pruebas;
+// - el código del día.
+// Lo que se arma con lo que escribe el jugador (el recorrido de un autómata, el error de una kata) queda fuera, y
+// también los `check`, que son código. Falla si una cursiva o una negrita queda pegada a una letra, un número o un
+// paréntesis (en español el énfasis va entre espacios o puntuación, y lo pegado es casi siempre código que se perdió),
+// si empieza o termina con un espacio o si se traga una comilla invertida (abrió fuera de un código y cerró dentro).
 
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -13,14 +20,37 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { Exercise, Track } from '../core/types';
 import { optionsLook } from '../exercises/views';
+import { PUZZLE_KINDS } from '../puzzles';
+import { AUTOMATAS } from '../puzzles/automatas/puzzles';
+import { JS_RULES, PY_RULES } from '../puzzles/banco/analyzer';
+import { KATAS } from '../puzzles/banco/katas';
+import { COMPUERTAS } from '../puzzles/compuertas/puzzles';
+import { COMMANDS as FABRICA_COMMANDS } from '../puzzles/fabrica/commands';
+import { FABRICA } from '../puzzles/fabrica/puzzles';
+import { COMMANDS as INVERNADERO_COMMANDS } from '../puzzles/invernadero/commands';
+import { INVERNADERO } from '../puzzles/invernadero/puzzles';
+import { LABERINTOS } from '../puzzles/laberinto/data';
+import { CASES } from '../puzzles/misterio/cases';
+import { play, PUZZLES as RAMAS } from '../puzzles/ramas/puzzles';
+import { run } from '../puzzles/ramas/repo';
+import { REGEX_PUZZLES } from '../puzzles/regex/puzzles';
+import { TRANSMISIONES } from '../puzzles/transmisiones/days';
+import { explain, explainCat } from '../puzzles/tuberias/explain';
+import { PUZZLES as TUBERIAS } from '../puzzles/tuberias/puzzles';
+import { allCommands } from '../puzzles/tuberias/tools';
+import type { PuzzleKindId } from '../puzzles/types';
+import { DAILY_CODE } from '../workshops/daily';
+import { WORKSHOPS } from '../workshops';
 import { Inline, parseBlocks } from './Markdown';
 
 const SEEDS = resolve(__dirname, '../../../backend/content/seeds');
 const order: string[] = JSON.parse(readFileSync(join(SEEDS, 'order.json'), 'utf8'));
 
-/** Los textos de una pista que pasan por `Inline` (o por `Markdown`, que lo usa en cada bloque que no es código). */
-function inlineTexts(track: Track): { where: string; text: string }[] {
-  const out: { where: string; text: string }[] = [];
+type Texts = { where: string; text: string }[];
+
+/** Junta los textos que pasan por `Inline`: el de `Markdown` se parte en bloques, y los de código no pasan. */
+function collector(): { out: Texts; add: (where: string, text: string | undefined) => void } {
+  const out: Texts = [];
   const add = (where: string, text: string | undefined) => {
     if (typeof text !== 'string') return;
     for (const b of parseBlocks(text)) {
@@ -28,6 +58,12 @@ function inlineTexts(track: Track): { where: string; text: string }[] {
       for (const t of b.kind === 'ul' ? b.items : [b.text]) out.push({ where, text: t });
     }
   };
+  return { out, add };
+}
+
+/** Los textos de una pista que pasan por `Inline` (o por `Markdown`, que lo usa en cada bloque que no es código). */
+function inlineTexts(track: Track): Texts {
+  const { out, add } = collector();
   for (const w of track.worlds) {
     add(`${w.id}/description`, w.description);
     for (const l of w.levels) {
@@ -82,6 +118,9 @@ function brokenEmphasis(text: string): string[] {
   return found;
 }
 
+/** La lista de errores de unos textos, con dónde está cada uno. */
+const brokenIn = (texts: Texts) => texts.flatMap(({ where, text }) => brokenEmphasis(text).map((g) => `${where}: ${g}`));
+
 describe('el mini-markdown no se come el código del contenido', () => {
   it('la regla ve los casos que se dibujaban mal y deja pasar el énfasis de verdad', () => {
     expect(brokenEmphasis('a*b*')).toHaveLength(1);
@@ -99,10 +138,129 @@ describe('el mini-markdown no se come el código del contenido', () => {
   for (const id of order) {
     it(id, () => {
       const track: Track = JSON.parse(readFileSync(join(SEEDS, `${id}.json`), 'utf8'));
-      const bad = inlineTexts(track).flatMap(({ where, text }) => brokenEmphasis(text).map((g) => `${where}: ${g}`));
-      expect(bad).toEqual([]);
+      expect(brokenIn(inlineTexts(track))).toEqual([]);
     });
   }
+});
+
+/**
+ * Los textos de cada tipo de puzzle que la app dibuja con `Inline` o `Markdown`, con el contenido entero (las Ramas, el
+ * Banco, las Transmisiones y el Misterio SQL traen en el catálogo solo su lista). El cómo se juega va aparte.
+ */
+function puzzleTexts(kind: PuzzleKindId): Texts {
+  const { out, add } = collector();
+  switch (kind) {
+    case 'laberinto':
+      for (const p of LABERINTOS) add(`${p.id}/tip`, p.tip);
+      break;
+    case 'regex':
+      for (const p of REGEX_PUZZLES) {
+        add(`${p.id}/focus`, p.focus);
+        [...p.rows, ...p.cols].flat().forEach((c) => add(`${p.id}/${c.pattern}`, c.explain));
+      }
+      break;
+    case 'tuberias':
+      add('cat', explainCat());
+      for (const p of TUBERIAS) {
+        add(`${p.id}/story`, p.story);
+        for (const c of [...p.tools.flatMap(allCommands), ...p.solution]) add(`${p.id}/${c.name}`, explain(c));
+      }
+      break;
+    case 'ramas':
+      for (const p of RAMAS) {
+        add(`${p.id}/story`, p.story);
+        add(`${p.id}/hint`, p.hint);
+        add(`${p.id}/lesson`, p.lesson);
+        // Lo que la terminal contesta a cada comando de la solución.
+        let repo = play(p.setup);
+        for (const line of p.solution) {
+          const r = run(repo, line);
+          add(`${p.id}/${line}`, r.text);
+          if (r.ok) repo = r.repo;
+        }
+      }
+      break;
+    case 'fantasma':
+      // El texto que se escribe se dibuja tal cual, letra por letra: solo pasa el cómo se juega.
+      break;
+    case 'invernadero':
+      for (const p of INVERNADERO) add(`${p.id}/tip`, p.tip);
+      for (const c of INVERNADERO_COMMANDS) add(`órdenes/${c.name}`, c.does);
+      break;
+    case 'fabrica':
+      for (const p of FABRICA) add(`${p.id}/tip`, p.tip);
+      for (const c of FABRICA_COMMANDS) add(`órdenes/${c.name}`, c.does);
+      break;
+    case 'banco':
+      for (const k of KATAS) {
+        add(`${k.id}/story`, k.story);
+        k.constraints.forEach((c, i) => add(`${k.id}/constraints/${i}`, c));
+        add(`${k.id}/hint`, k.hint);
+        for (const s of k.solutions) add(`${k.id}/${s.label}`, s.idea);
+      }
+      for (const r of [...JS_RULES, ...PY_RULES]) add(`comentarios/${r.id}`, r.text);
+      break;
+    case 'transmisiones':
+      for (const p of TRANSMISIONES) {
+        add(`${p.id}/part1`, p.part1);
+        add(`${p.id}/part2`, p.part2);
+      }
+      break;
+    case 'misterio':
+      for (const p of CASES) {
+        add(`${p.id}/story`, p.story);
+        for (const t of p.tables) add(`${p.id}/${t.name}`, t.about);
+        add(`${p.id}/epilogue`, p.epilogue);
+      }
+      break;
+    case 'automatas':
+      for (const p of AUTOMATAS) {
+        add(`${p.id}/statement`, p.statement);
+        add(`${p.id}/explain`, p.explain);
+      }
+      break;
+    case 'compuertas':
+      for (const p of COMPUERTAS) {
+        add(`${p.id}/statement`, p.statement);
+        add(`${p.id}/explain`, p.explain);
+      }
+      break;
+  }
+  return out;
+}
+
+describe('el mini-markdown no se come el código de los puzzles, los talleres ni el código del día', () => {
+  it('recorre los 12 tipos de puzzle y no deja ninguno vacío (salvo el fantasma, que solo trae cómo se juega)', () => {
+    expect(PUZZLE_KINDS).toHaveLength(12);
+    for (const kind of PUZZLE_KINDS) if (kind.id !== 'fantasma') expect(puzzleTexts(kind.id).length, kind.id).toBeGreaterThan(0);
+  });
+
+  for (const kind of PUZZLE_KINDS) {
+    it(`puzzles: ${kind.id}`, () => {
+      const { out, add } = collector();
+      add('howTo', kind.howTo);
+      expect(brokenIn([...out, ...puzzleTexts(kind.id)])).toEqual([]);
+    });
+  }
+
+  for (const w of WORKSHOPS) {
+    it(`${w.kind}: ${w.id}`, () => {
+      const { out, add } = collector();
+      add('intro', w.intro);
+      w.steps.forEach((s, i) => {
+        add(`paso ${i + 1}/instructions`, s.instructions);
+        s.tests.forEach((t, j) => (add(`paso ${i + 1}/tests/${j}/text`, t.text), add(`paso ${i + 1}/tests/${j}/hint`, t.hint)));
+      });
+      expect(brokenIn(out)).toEqual([]);
+    });
+  }
+
+  it('el código del día', () => {
+    const { out, add } = collector();
+    for (const c of DAILY_CODE) add(`${c.id}/prompt`, c.prompt);
+    expect(out.length).toBeGreaterThan(0);
+    expect(brokenIn(out)).toEqual([]);
+  });
 });
 
 
