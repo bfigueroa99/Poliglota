@@ -15,7 +15,7 @@
         {
           "id": "dataframe",
           "title": "El DataFrame",
-          "lesson": "### Una planilla en Python\n\n**pandas** trabaja con tablas. Una tabla es un **DataFrame**; cada columna, una **Series**.\n\n```python\nimport pandas as pd\n\nventas = pd.read_csv(\"ventas.csv\")\n```\n\nTambién lee Excel (`read_excel`), JSON y consultas SQL.\n\n### Mirar antes de tocar\n\n```python\nventas.head()       # las primeras 5 filas\nventas.shape        # (4, 4): filas y columnas\nventas.info()       # tipo de cada columna y cuántos datos tiene\nventas.describe()   # promedio, mínimo, máximo...\n```\n\n`info()` es el más útil: muestra si una columna de números llegó como texto y si faltan datos.\n\n### Columnas\n\n```python\nventas[\"precio\"]                    # una columna\nventas[[\"producto\", \"precio\"]]      # varias: lista adentro\nventas[\"precio\"].mean()\nventas[\"total\"] = ventas[\"cantidad\"] * ventas[\"precio\"]\n```\n\nLa última línea crea una columna. La cuenta va fila por fila, sin bucle, como en NumPy.\n\n### El índice\n\nLa columna sin nombre de la izquierda (0, 1, 2…) es el **índice**: identifica cada fila. Acompaña a la fila aunque ordenes o filtres, así que después de filtrar puedes ver 0, 2, 7.\n\n> Un CSV no guarda tipos: pandas los adivina. Un código como `00123` pierde los ceros, si no pides `dtype={\"codigo\": str}`.",
+          "lesson": "### Una planilla en Python\n\n**pandas** trabaja con tablas. Una tabla es un **DataFrame**; cada columna, una **Series**.\n\n```python\nimport pandas as pd\n\nventas = pd.read_csv(\"ventas.csv\")\n```\n\nTambién lee Excel (`read_excel`), JSON y consultas SQL.\n\n### Mirar antes de tocar\n\n```python\nventas.head()       # las primeras 5 filas\nventas.shape        # (4, 4): filas y columnas\nventas.info()       # tipo de cada columna y cuántos datos tiene\nventas.describe()   # promedio, mínimo, máximo...\n```\n\n`head` acepta cuántas filas mostrar: `head(20)`. `info()` es el más útil: muestra si una columna de números llegó como texto y si faltan datos.\n\n### Columnas\n\n```python\nventas[\"precio\"]                    # una columna\nventas[[\"producto\", \"precio\"]]      # varias: lista adentro\nventas[\"precio\"].mean()\nventas[\"total\"] = ventas[\"cantidad\"] * ventas[\"precio\"]\n```\n\nLa última línea crea una columna. La cuenta va fila por fila, sin bucle, como en NumPy.\n\n### El índice\n\nLa columna sin nombre de la izquierda (0, 1, 2…) es el **índice**: identifica cada fila. Acompaña a la fila aunque ordenes o filtres, así que después de filtrar puedes ver 0, 2, 7.\n\n> Un CSV no guarda tipos: pandas los adivina. Un código como `00123` pierde los ceros, si no pides `dtype={\"codigo\": str}`.",
           "demo": {
             "kind": "table",
             "code": "ventas = pd.read_csv(\"ventas.csv\")\nventas[\"precio\"]\nventas[\"total\"] = ventas[\"cantidad\"] * ventas[\"precio\"]",
@@ -241,6 +241,82 @@
                   "promedio, mínimo y máximo"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la expresión que muestra las primeras 3 filas de `ventas`.",
+              "explain": "`head` recibe cuántas filas quieres; sin número, son 5.",
+              "answers": [
+                "ventas.head(3)",
+                "ventas.head(n=3)",
+                "ventas.iloc[:3]",
+                "ventas.iloc[0:3]",
+                "ventas[:3]"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la línea que crea en `ventas` la columna `con_iva`: el `precio` por 1.19.",
+              "explain": "Se asigna a una columna que todavía no existe, y la cuenta va fila por fila.",
+              "answers": [
+                "ventas[\"con_iva\"] = ventas[\"precio\"] * 1.19",
+                "ventas['con_iva'] = ventas['precio'] * 1.19",
+                "ventas[\"con_iva\"] = 1.19 * ventas[\"precio\"]",
+                "ventas['con_iva'] = 1.19 * ventas['precio']",
+                "ventas[\"con_iva\"] = ventas.precio * 1.19",
+                "ventas['con_iva'] = ventas.precio * 1.19",
+                "ventas[\"con_iva\"] = 1.19 * ventas.precio",
+                "ventas['con_iva'] = 1.19 * ventas.precio"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Una tabla tiene 120 filas y 5 columnas. ¿Qué muestra su `shape`?",
+              "explain": "Primero las filas y después las columnas, como en NumPy.",
+              "answers": [
+                "(120, 5)",
+                "(120,5)"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Se querían ver dos columnas y se cae con un error. ¿Qué línea hay que cambiar?",
+              "explain": "Sin la lista de adentro, los corchetes piden **una** columna con el nombre `('producto', 'precio')`, que no existe: `KeyError`.",
+              "code": [
+                "import pandas as pd",
+                "ventas = pd.read_csv(\"ventas.csv\")",
+                "print(ventas.shape)",
+                "cols = ventas[\"producto\", \"precio\"]",
+                "print(cols.head())"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "El archivo se abrió bien.",
+                "2": "Muestra filas y columnas: no cambia nada."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que mostrar las columnas `producto` y `total`, y se cae con `KeyError: ('producto', 'total')`.",
+              "explain": "Para elegir varias columnas, los corchetes de afuera reciben una lista.",
+              "code": [
+                "import pandas as pd",
+                "ventas = pd.read_csv(\"ventas.csv\")",
+                "ventas[\"total\"] = ventas[\"cantidad\"] * ventas[\"precio\"]",
+                "resumen = ventas[\"producto\", \"total\"]",
+                "print(resumen)"
+              ],
+              "answer": 3,
+              "answers": [
+                "resumen = ventas[[\"producto\", \"total\"]]",
+                "resumen = ventas[['producto', 'total']]"
+              ],
+              "lineFeedback": {
+                "1": "El archivo se abrió bien.",
+                "2": "Crea la columna `total`: está bien."
+              }
             }
           ]
         },
@@ -528,13 +604,94 @@
                   "v.sort_values(\"precio\", ascending=False)"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la expresión que da las ventas con `cantidad` mayor que 10.",
+              "explain": "La comparación marca cada fila, y entre corchetes quedan las verdaderas.",
+              "answers": [
+                "ventas[ventas[\"cantidad\"] > 10]",
+                "ventas[ventas['cantidad'] > 10]",
+                "ventas.loc[ventas[\"cantidad\"] > 10]",
+                "ventas.loc[ventas['cantidad'] > 10]",
+                "ventas.query(\"cantidad > 10\")",
+                "ventas.query('cantidad > 10')",
+                "ventas[ventas.cantidad > 10]"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para quedarte con las ventas de precio entre 2000 y 3000, los dos incluidos.",
+              "explain": "Es más corto que juntar `>=` y `<=` con `&`.",
+              "code": "ventas[ventas[\"precio\"].___(2000, 3000)]",
+              "answers": [
+                "between"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: las filas 10 a 19 y las tres primeras columnas, por posición.",
+              "explain": "Por posición, el final no se incluye: de 10 a 20 son las filas 10 a 19, y `:3` son las columnas 0, 1 y 2.",
+              "code": "ventas.iloc[___]",
+              "answers": [
+                "10:20, :3",
+                "10:20, 0:3"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Se quería dejar el pan en 950 y la tabla sigue con el precio de antes. ¿Qué línea hay que cambiar?",
+              "explain": "Son dos pasos: el filtro entrega una copia y el precio cambia en esa copia. Sale un aviso, pero la tabla queda igual.",
+              "code": [
+                "import pandas as pd",
+                "ventas = pd.read_csv(\"ventas.csv\")",
+                "es_pan = ventas[\"producto\"] == \"Pan\"",
+                "ventas[es_pan][\"precio\"] = 950",
+                "print(ventas[es_pan])"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "El archivo se lee bien.",
+                "2": "Marca las filas de pan."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Ningún precio puede pasar de 5000: tiene que imprimir `5000` y sigue imprimiendo el mayor de antes. Arréglalo sin tocar el `print`.",
+              "explain": "Filas y columna se eligen en un solo paso, sobre la tabla misma, y así el cambio queda en `t`.",
+              "code": [
+                "import pandas as pd",
+                "t = pd.read_csv(\"precios.csv\")",
+                "caros = t[\"precio\"] > 5000",
+                "t[caros][\"precio\"] = 5000",
+                "print(t[\"precio\"].max())"
+              ],
+              "answer": 3,
+              "answers": [
+                "t.loc[caros, \"precio\"] = 5000",
+                "t.loc[caros, 'precio'] = 5000",
+                "t.loc[t[\"precio\"] > 5000, \"precio\"] = 5000",
+                "t.loc[t['precio'] > 5000, 'precio'] = 5000",
+                "t[\"precio\"] = t[\"precio\"].clip(upper=5000)",
+                "t['precio'] = t['precio'].clip(upper=5000)",
+                "t[\"precio\"] = t[\"precio\"].mask(caros, 5000)",
+                "t['precio'] = t['precio'].mask(caros, 5000)",
+                "t[\"precio\"] = t[\"precio\"].where(~caros, 5000)",
+                "t['precio'] = t['precio'].where(~caros, 5000)"
+              ],
+              "lineFeedback": {
+                "1": "El archivo se lee bien.",
+                "2": "Marca los que pasan de 5000."
+              }
             }
           ]
         },
         {
           "id": "limpiar",
           "title": "Limpiar",
-          "lesson": "### Los datos llegan sucios\n\nLa mayor parte del tiempo se va en esto. Cuatro problemas de siempre:\n\n### 1. Faltan valores\n\n```python\nventas.isna().sum()                       # cuántos por columna\nventas.dropna(subset=[\"precio\"])          # saca esas filas\nventas[\"cantidad\"].fillna(0)              # las rellena\n```\n\nRellenar con 0 es **decidir** que no hubo venta. Si en realidad nadie la anotó, estás inventando un dato.\n\n### 2. Tipos equivocados\n\n```python\npd.to_numeric(ventas[\"precio\"], errors=\"coerce\")\npd.to_datetime(ventas[\"fecha\"])\n```\n\n`errors=\"coerce\"` deja como `NaN` lo que no pudo convertir, para que lo encuentres. Con fechas como `01/02/2026`, di el orden: `format=\"%d/%m/%Y\"`.\n\n### 3. Lo mismo escrito distinto\n\n`\"Pan\"`, `\"pan \"` y `\"PAN\"` son tres productos para pandas:\n\n```python\nventas[\"producto\"] = ventas[\"producto\"].str.strip().str.lower()\n```\n\n### 4. Filas repetidas\n\n```python\nventas.duplicated().sum()\nventas = ventas.drop_duplicates()\n```\n\nMira unas pocas antes de borrar: dos ventas iguales el mismo día pueden ser dos ventas.\n\n> Nunca edites el archivo original. Limpia en código: queda escrito qué hiciste, y se puede repetir.",
+          "lesson": "### Los datos llegan sucios\n\nLa mayor parte del tiempo se va en esto. Cuatro problemas de siempre:\n\n### 1. Faltan valores\n\n```python\nventas.isna().sum()                       # cuántos por columna\nventas.dropna(subset=[\"precio\"])          # saca esas filas\nventas[\"cantidad\"] = ventas[\"cantidad\"].fillna(0)   # las rellena\n```\n\nRellenar con 0 es **decidir** que no hubo venta. Si en realidad nadie la anotó, estás inventando un dato.\n\n### 2. Tipos equivocados\n\n```python\npd.to_numeric(ventas[\"precio\"], errors=\"coerce\")\npd.to_datetime(ventas[\"fecha\"])\n```\n\n`errors=\"coerce\"` deja como `NaN` lo que no pudo convertir, para que lo encuentres. Sin él, el primer texto que no es un número detiene todo con un `ValueError`. Con fechas como `01/02/2026`, di el orden: `format=\"%d/%m/%Y\"`.\n\n### 3. Lo mismo escrito distinto\n\n`\"Pan\"`, `\"pan \"` y `\"PAN\"` son tres productos para pandas:\n\n```python\nventas[\"producto\"] = ventas[\"producto\"].str.strip().str.lower()\n```\n\n### 4. Filas repetidas\n\n```python\nventas.duplicated().sum()\nventas = ventas.drop_duplicates()\n```\n\nMira unas pocas antes de borrar: dos ventas iguales el mismo día pueden ser dos ventas.\n\n> Nunca edites el archivo original. Limpia en código: queda escrito qué hiciste, y se puede repetir.",
           "demo": {
             "kind": "table",
             "code": "ventas[\"producto\"].str.strip().str.lower()\npd.to_numeric(ventas[\"precio\"], errors=\"coerce\")\nventas.dropna(subset=[\"precio\"])",
@@ -767,6 +924,76 @@
                 "quitar repetidos",
                 "guardar en un archivo nuevo"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la línea que deja la columna `ciudad` de `clientes` sin espacios en los bordes y en minúsculas.",
+              "explain": "`.str` aplica el método de texto a cada fila, y se encadenan. Sin guardar el resultado, la columna queda igual.",
+              "answers": [
+                "clientes[\"ciudad\"] = clientes[\"ciudad\"].str.strip().str.lower()",
+                "clientes['ciudad'] = clientes['ciudad'].str.strip().str.lower()",
+                "clientes[\"ciudad\"] = clientes[\"ciudad\"].str.lower().str.strip()",
+                "clientes['ciudad'] = clientes['ciudad'].str.lower().str.strip()"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "`ventas` tiene 50 filas, y a 8 les falta el `precio`. ¿Cuántas filas deja `ventas.dropna(subset=[\"precio\"])`?",
+              "explain": "Salen solo las que no tienen precio: 50 − 8. Las demás se quedan, aunque les falte otro dato.",
+              "answers": [
+                "42"
+              ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para contar cuántos `email` de `clientes` ya aparecieron antes.",
+              "explain": "Marca con verdadero cada valor que ya salió más arriba, y la suma los cuenta.",
+              "code": "clientes[\"email\"].___().sum()",
+              "answers": [
+                "duplicated"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "La columna `precio` trae algunos «s/i» y la conversión se cae con `ValueError`. ¿Qué línea hay que cambiar?",
+              "explain": "Sin `errors=\"coerce\"`, la conversión se detiene en el primer «s/i». Con él, ese valor queda como `NaN` y se puede contar.",
+              "code": [
+                "import pandas as pd",
+                "v = pd.read_csv(\"ventas.csv\")",
+                "v[\"producto\"] = v[\"producto\"].str.strip()",
+                "v[\"precio\"] = pd.to_numeric(v[\"precio\"])",
+                "print(v[\"precio\"].isna().sum())"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "El archivo se lee bien.",
+                "2": "Limpia los nombres y los guarda."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que imprimir `0`, porque ya no quedan vacíos en `propina`, y sigue imprimiendo cuántos había. Arréglalo sin tocar el `print`.",
+              "explain": "`fillna` entrega una columna nueva, rellena, y la de la tabla queda igual mientras no se guarde.",
+              "code": [
+                "import pandas as pd",
+                "v = pd.read_csv(\"ventas.csv\")",
+                "v[\"propina\"].fillna(0)",
+                "print(v[\"propina\"].isna().sum())"
+              ],
+              "answer": 2,
+              "answers": [
+                "v[\"propina\"] = v[\"propina\"].fillna(0)",
+                "v['propina'] = v['propina'].fillna(0)",
+                "v = v.fillna({\"propina\": 0})",
+                "v = v.fillna({'propina': 0})",
+                "v.fillna({\"propina\": 0}, inplace=True)",
+                "v.fillna({'propina': 0}, inplace=True)"
+              ],
+              "lineFeedback": {
+                "1": "El archivo se lee bien."
+              }
             }
           ]
         },
@@ -978,6 +1205,49 @@
                   ".drop_duplicates()"
                 ]
               ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "Tiene que mostrar el producto de la venta de mayor total, y muestra el de la primera fila del archivo. ¿Qué línea hay que cambiar?",
+              "explain": "Ordenar no cambia el índice: cada fila se lleva su etiqueta, y `loc[0]` busca la que era la primera del archivo. La de arriba se elige por su posición.",
+              "code": [
+                "import pandas as pd",
+                "t = pd.read_csv(\"ventas.csv\")",
+                "t = t.sort_values(\"total\", ascending=False)",
+                "mayor = t.loc[0]",
+                "print(mayor[\"producto\"])"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "El archivo se lee bien.",
+                "2": "Ordena de mayor a menor total, y lo guarda."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Tiene que mostrar el segundo producto de `caras`, `café`, y se cae con `KeyError: 1`. Arréglalo sin cambiar cómo se arma `caras`.",
+              "explain": "Filtrar deja las etiquetas que tenían las filas: en `caras` quedan la 0 y la 2. La segunda, por posición, es la 1.",
+              "code": [
+                "import pandas as pd",
+                "t = pd.DataFrame({\"producto\": [\"pan\", \"té\", \"café\"], \"precio\": [900, 700, 3000]})",
+                "caras = t[t[\"precio\"] > 800]",
+                "print(caras.loc[1, \"producto\"])"
+              ],
+              "answer": 3,
+              "answers": [
+                "print(caras.iloc[1, 0])",
+                "print(caras.iloc[1][\"producto\"])",
+                "print(caras.iloc[1]['producto'])",
+                "print(caras[\"producto\"].iloc[1])",
+                "print(caras['producto'].iloc[1])",
+                "print(caras.loc[2, \"producto\"])",
+                "print(caras.loc[2, 'producto'])",
+                "print(caras.iloc[1].producto)",
+                "print(caras.producto.iloc[1])"
+              ],
+              "lineFeedback": {
+                "2": "Deja los de más de 800."
+              }
             }
           ]
         }
@@ -1180,6 +1450,84 @@
                 ".sort_values(ascending=False)",
                 ".head(3)"
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la expresión que da cuántas unidades (`cantidad`) vendió cada vendedor.",
+              "explain": "Por cada vendedor, toma `cantidad` y súmala.",
+              "answers": [
+                "ventas.groupby(\"vendedor\")[\"cantidad\"].sum()",
+                "ventas.groupby('vendedor')['cantidad'].sum()",
+                "ventas.groupby(\"vendedor\").cantidad.sum()",
+                "ventas.groupby('vendedor').cantidad.sum()",
+                "ventas.groupby(\"vendedor\")[\"cantidad\"].agg(\"sum\")",
+                "ventas.groupby('vendedor')['cantidad'].agg('sum')"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: el largo de cada grupo, contando también las filas que tienen vacíos.",
+              "explain": "`size` cuenta las filas; `count`, solo los valores que no faltan.",
+              "code": "ventas.groupby(\"producto\").___()",
+              "answers": [
+                "size"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "La columna `ventas` tiene que decir cuántas ventas hizo cada vendedor, y repite el ingreso. ¿Qué línea hay que cambiar?",
+              "explain": "Cada resumen es `(columna, función)`: con `\"sum\"` suma los montos otra vez; contar filas es otra función.",
+              "code": [
+                "import pandas as pd",
+                "ventas = pd.read_csv(\"ventas.csv\")",
+                "r = ventas.groupby(\"vendedor\").agg(",
+                "    ingreso=(\"total\", \"sum\"),",
+                "    ventas=(\"total\", \"sum\"),",
+                ")",
+                "print(r)"
+              ],
+              "answer": 4,
+              "lineFeedback": {
+                "2": "Un grupo por vendedor.",
+                "3": "El ingreso de cada uno: está bien."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "`precio_medio` tiene que ser el promedio de la columna `precio` en cada tienda, y promedia los totales.",
+              "explain": "En `nombre=(columna, función)`, lo primero dice qué columna se resume.",
+              "code": [
+                "import pandas as pd",
+                "ventas = pd.read_csv(\"ventas.csv\")",
+                "r = ventas.groupby(\"tienda\").agg(",
+                "    ingreso=(\"total\", \"sum\"),",
+                "    precio_medio=(\"total\", \"mean\"),",
+                ")",
+                "print(r)"
+              ],
+              "answer": 4,
+              "answers": [
+                "precio_medio=(\"precio\", \"mean\"),",
+                "precio_medio=('precio', 'mean'),",
+                "precio_medio=(\"precio\", \"mean\")",
+                "precio_medio=('precio', 'mean')"
+              ],
+              "lineFeedback": {
+                "2": "Un grupo por tienda.",
+                "3": "El ingreso: está bien."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para que una tienda sin ventas en un mes muestre 0 en vez de `NaN`.",
+              "explain": "Sin eso, la casilla de un mes sin ventas queda vacía, no en cero.",
+              "code": "ventas.pivot_table(index=\"tienda\", columns=\"mes\",\n                   values=\"cantidad\", aggfunc=\"sum\", ___=0)",
+              "answers": [
+                "fill_value"
+              ],
+              "caseSensitive": true
             }
           ]
         },
@@ -1434,6 +1782,79 @@
                   "todo lo de ambas"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la expresión que apila `norte`, `centro` y `sur` en una sola tabla, con el índice numerado de nuevo.",
+              "explain": "`concat` recibe una lista de tablas. Si no se numera de nuevo, el índice se repite: 0, 1, …, 0, 1, …",
+              "answers": [
+                "pd.concat([norte, centro, sur], ignore_index=True)",
+                "pd.concat([norte, centro, sur]).reset_index(drop=True)"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "`ventas` tiene 800 filas y `productos` trae **dos** filas por cada producto. Si todas calzan, ¿cuántas filas da `ventas.merge(productos, on=\"producto\")`?",
+              "explain": "Cada venta calza con las dos filas de su producto y aparece dos veces.",
+              "answers": [
+                "1600",
+                "1 600"
+              ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "`pedidos` y `catalogo` llegan así de otro sistema y no se cambian. Cada pedido tiene que quedar con su categoría, y el cruce se cae con `KeyError`. ¿Qué línea hay que cambiar?",
+              "explain": "`on` pide una columna con el mismo nombre en las dos tablas, y `catalogo` no tiene `sku`: la clave se llama distinto de cada lado.",
+              "code": [
+                "import pandas as pd",
+                "pedidos = pd.DataFrame({\"sku\": [\"A1\", \"B2\"], \"cantidad\": [3, 1]})",
+                "catalogo = pd.DataFrame({\"codigo\": [\"A1\", \"B2\"], \"categoria\": [\"libros\", \"juegos\"]})",
+                "t = pedidos.merge(catalogo, on=\"sku\")",
+                "print(t)"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Dos pedidos.",
+                "4": "Muestra el cruce."
+              }
+            },
+            {
+              "kind": "fix",
+              "prompt": "Cada pedido tiene que quedar con el nombre de su cliente, y se cae con `KeyError: 'id'`. Arréglalo sin cambiar las tablas.",
+              "explain": "Cuando la clave se llama distinto en cada tabla, se nombra por separado: la de la izquierda y la de la derecha.",
+              "code": [
+                "import pandas as pd",
+                "pedidos = pd.DataFrame({\"cliente_id\": [1, 2], \"monto\": [500, 900]})",
+                "clientes = pd.DataFrame({\"id\": [1, 2], \"nombre\": [\"Ana\", \"Luis\"]})",
+                "t = pedidos.merge(clientes, on=\"id\")",
+                "print(t)"
+              ],
+              "answer": 3,
+              "answers": [
+                "t = pedidos.merge(clientes, left_on=\"cliente_id\", right_on=\"id\")",
+                "t = pedidos.merge(clientes, left_on='cliente_id', right_on='id')",
+                "t = pedidos.merge(clientes, left_on=\"cliente_id\", right_on=\"id\", how=\"left\")",
+                "t = pedidos.merge(clientes, left_on='cliente_id', right_on='id', how='left')",
+                "t = pedidos.merge(clientes, left_on=\"cliente_id\", right_on=\"id\", how=\"inner\")",
+                "t = pedidos.merge(clientes, left_on='cliente_id', right_on='id', how='inner')",
+                "t = pd.merge(pedidos, clientes, left_on=\"cliente_id\", right_on=\"id\")",
+                "t = pd.merge(pedidos, clientes, left_on='cliente_id', right_on='id')"
+              ],
+              "lineFeedback": {
+                "1": "Dos pedidos.",
+                "4": "Muestra el cruce."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa para no perder ningún `id`, esté en una tabla, en la otra o en las dos.",
+              "explain": "Lo que no calce tendrá `NaN` en las columnas de la otra tabla.",
+              "code": "a.merge(b, on=\"id\", how=\"___\")",
+              "answers": [
+                "outer"
+              ],
+              "caseSensitive": true
             }
           ]
         },
@@ -1637,13 +2058,72 @@
                   "¿qué día de la semana fue?"
                 ]
               ]
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: cuánto subió o bajó cada día en relación con el anterior (`0.1` es un 10 % más).",
+              "explain": "`0.2` es un 20 % más que el día anterior; el primer día queda en `NaN`, porque no tiene con qué compararse.",
+              "code": "diario.___()",
+              "answers": [
+                "pct_change"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "La columna `fecha` de `ventas` ya es de fechas. Escribe la expresión que deja solo las ventas desde el 1 de enero de 2027.",
+              "explain": "Una columna de fechas se compara con un texto de fecha, como con un número.",
+              "answers": [
+                "ventas[ventas[\"fecha\"] >= \"2027-01-01\"]",
+                "ventas[ventas['fecha'] >= '2027-01-01']",
+                "ventas.loc[ventas[\"fecha\"] >= \"2027-01-01\"]",
+                "ventas.loc[ventas['fecha'] >= '2027-01-01']",
+                "ventas[ventas[\"fecha\"].dt.year >= 2027]",
+                "ventas[ventas['fecha'].dt.year >= 2027]",
+                "ventas.loc[ventas[\"fecha\"].dt.year >= 2027]",
+                "ventas.loc[ventas['fecha'].dt.year >= 2027]"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "input",
+              "prompt": "Completa: el **promedio** de cada semana.",
+              "explain": "`resample` parte por tiempo y después se resume como en `groupby`: con la suma, el promedio o el máximo.",
+              "code": "diario.resample(\"W\").___()",
+              "answers": [
+                "mean"
+              ],
+              "caseSensitive": true
+            },
+            {
+              "kind": "bug",
+              "prompt": "Son el 5 y el 6 de marzo, escritas día/mes/año, y `print` muestra `2026-05-03` y `2026-06-03`. ¿Qué línea hay que cambiar?",
+              "explain": "El formato dice en qué orden vienen: `%m/%d` lee primero el mes, y aquí viene primero el día.",
+              "code": [
+                "import pandas as pd",
+                "f = pd.Series([\"05/03/2026\", \"06/03/2026\"])",
+                "fechas = pd.to_datetime(f, format=\"%m/%d/%Y\")",
+                "print(fechas)"
+              ],
+              "answer": 2,
+              "lineFeedback": {
+                "1": "Dos fechas, como texto."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "`diario` tiene un valor por día, del 1 al 31 de diciembre. ¿Cuántos quedan como `NaN` en `diario.rolling(7).mean()`?",
+              "explain": "Los primeros 6 días todavía no tienen 7 datos; desde el 7 de diciembre, sí.",
+              "answers": [
+                "6"
+              ]
             }
           ]
         },
         {
           "id": "jefe-resumir",
           "title": "Jefe: Resumir y cruzar",
-          "lesson": "### Repaso\n\n- `groupby(clave)[columna].función()`: partir, resumir y juntar.\n- `agg(nombre=(columna, función))` da varios resúmenes. `reset_index()` devuelve la clave como columna.\n- `merge` cruza por una clave. `inner` pierde lo que no calza y `left` lo conserva.\n- Una clave repetida **multiplica** filas: `validate=\"many_to_one\"`.\n- `concat` apila tablas iguales.\n- `to_datetime` y `.dt` para las fechas; `resample` incluye los períodos vacíos; `rolling` suaviza.\n\n```python\ninforme = (\n    ventas.merge(productos, on=\"producto\", how=\"left\",\n                 validate=\"many_to_one\")\n    .groupby(\"tipo\", dropna=False)\n    .agg(ingreso=(\"total\", \"sum\"), ventas=(\"total\", \"count\"))\n    .sort_values(\"ingreso\", ascending=False)\n)\n```\n\n`dropna=False` conserva el grupo de las ventas sin tipo. Sin eso, `groupby` las deja fuera y el total del informe no cuadra con el de la tabla.\n\n### Una comprobación que siempre vale\n\nLa suma del informe tiene que ser igual a la suma de la tabla original. Escríbela en el código, no en tu cabeza.\n\n> Si tus datos ya viven en una base, agrupa allá con SQL y trae el resumen: es más rápido que traerlo todo.",
+          "lesson": "### Repaso\n\n- `groupby(clave)[columna].función()`: partir, resumir y juntar. `value_counts()` cuenta cada valor de una columna.\n- `agg(nombre=(columna, función))` da varios resúmenes. `reset_index()` devuelve la clave como columna.\n- `merge` cruza por una clave. `inner` pierde lo que no calza y `left` lo conserva.\n- Una clave repetida **multiplica** filas: `validate=\"many_to_one\"`.\n- `concat` apila tablas iguales.\n- `to_datetime` y `.dt` para las fechas; `resample` incluye los períodos vacíos; `rolling` suaviza.\n\n```python\ninforme = (\n    ventas.merge(productos, on=\"producto\", how=\"left\",\n                 validate=\"many_to_one\")\n    .groupby(\"tipo\", dropna=False)\n    .agg(ingreso=(\"total\", \"sum\"), ventas=(\"total\", \"count\"))\n    .sort_values(\"ingreso\", ascending=False)\n)\n```\n\n`dropna=False` conserva el grupo de las ventas sin tipo. Sin eso, `groupby` las deja fuera y el total del informe no cuadra con el de la tabla.\n\n### Una comprobación que siempre vale\n\nLa suma del informe tiene que ser igual a la suma de la tabla original. Escríbela en el código, no en tu cabeza.\n\n> Si tus datos ya viven en una base, agrupa allá con SQL y trae el resumen: es más rápido que traerlo todo.",
           "demo": {
             "kind": "board",
             "nodes": [
@@ -1846,6 +2326,36 @@
                   "resample"
                 ]
               ]
+            },
+            {
+              "kind": "bug",
+              "prompt": "El total tiene que incluir todas las ventas, y le faltan las de productos que no están en `p`. ¿Qué línea hay que cambiar?",
+              "explain": "`right` conserva todo lo de `p` y bota las ventas que no calzan con ningún producto.",
+              "code": [
+                "import pandas as pd",
+                "v = pd.read_csv(\"ventas.csv\")",
+                "p = pd.read_csv(\"productos.csv\")",
+                "t = v.merge(p, on=\"producto\", how=\"right\")",
+                "print(t[\"total\"].sum())"
+              ],
+              "answer": 3,
+              "lineFeedback": {
+                "1": "Las ventas completas.",
+                "2": "La lista de productos."
+              }
+            },
+            {
+              "kind": "input",
+              "prompt": "Escribe la expresión que da cuántas ventas hay de cada `tipo` en la tabla `t`, de más a menos.",
+              "explain": "Cuenta cada valor distinto de la columna y los ordena de más a menos.",
+              "answers": [
+                "t[\"tipo\"].value_counts()",
+                "t['tipo'].value_counts()",
+                "t.tipo.value_counts()",
+                "t.value_counts(\"tipo\")",
+                "t.value_counts('tipo')"
+              ],
+              "caseSensitive": true
             }
           ]
         }
