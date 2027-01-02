@@ -5683,3 +5683,24 @@ L-1 · visto 1 · la línea base sale roja por tiempo (`Test timed out in 5000ms
 - Issues: Refs #537
 - PR: #548
 - Siguiente: las trampas de SQL (`sql` 5, `postgresql` 2) con sql.js, que ya está en node_modules, por el mismo corredor.
+
+## Loop 357 · ISSUE · 2027-01-02
+- Qué: issue #538, tanda 1: una trampa de Python en cada mundo que no tenía. Ahora los 7 mundos tienen al menos una (antes, 2). Van en `colecciones-y-bucles` (el índice con `/` o contando desde 1), `clases-y-excepciones` (la lista en la clase o como parámetro por omisión), `metodos-especiales` (`__iter__` que devuelve la lista, `yield` de la lista o `enumerate`), `context-managers` (lo que recibe el `as`) y `archivos-y-json` (`json.dumps` que no escribe, `str()`, `f.write` de un dict). Cada una reemplaza al ejercicio más parecido del banco, nunca uno de los 8 primeros, y cada lección suma una frase que nombra el error sin la forma de la correcta. Antes, una tarea chica: `lectura.e2e.ts:700` mide con 40 diseños de la página y no 40 por párrafo, y solo las letras que deciden.
+- Por qué: #538 (las pistas de lenguajes más largas tenían 2 trampas). La e2e se había vencido a los 30 s con carga 6 en el Loop 356. Corrió en paralelo con par-2.
+- Verificación: línea base `LÍNEA BASE VERDE · loop: pruebas: 195, frontend: tests: 8025, backend: tests: 406` (`verificar: VERDE (282 s)`).
+  - e2e: con la CPU de la página frenada 20 veces por CDP, medir la guía de Git bajó de 7,5–9,4 s a 1,3–1,5 s (26 160 → 3680 rectángulos), y las dos pruebas, de 25,7 s a 12,2 s. Sin `joinDashes`, la vieja y la nueva dan los mismos 345 cortes. `--repeat-each 5` con la puerta del frontend corriendo: `15 passed` dos veces. No pude reproducir el vencimiento de 30 s en sí.
+  - Trampas: cada opción corrida con python3 3.13.18 (las salidas van en el PR). `traps.test.ts` pasa las 7 de Python, y con una salida, una respuesta y una llamada cambiadas a mano falla las 3.
+  - Puerta: `verificar: VERDE (190 s)`; con la revisión y `origin/dev` integrado, `verificar: VERDE (243 s)`, `PUERTA VERDE · sello guardado`. e2e completa con candado: `206 passed (5.1m)` y, sobre el SHA integrado, `210 passed (5.0m)`. `totales.py` después de integrar: 51 202 795 9120 140 13527.
+- Rinde: producto
+- Revisión: subagente (`revisor-loop`). Encontró:
+  - la escena de la esclusa no cuadraba con las equivocadas (una lanzaba AttributeError sin abrir nada), y la correcta era la suma de dos equivocadas: ahora es la compactadora, con `return`, `yield` o una asignación del mismo valor;
+  - `Bodega.cajas = []` dentro de `__init__` no es el error clásico y dependía del orden: ahora el hueco va en la clase, con `cajas = []` y `cajas=[]` por omisión;
+  - el `% 2` era una adivinanza: ahora se cruzan `/` o `//` con y sin el `+ 1` (`round(len / 2)` no sirve de equivocada: da 2);
+  - se había quitado Basket, el único con `__len__`/`__add__`: vuelve, y sale un input de `__eq__`;
+  - el PR tenía que traer lo que imprime cada opción.
+  Todo arreglado. Confirmó que quitar ejercicios solo deja huérfana su clave, y que la semilla queda idéntica byte a byte.
+- Modelos: contexto, puerta y cierre: comando; ISSUE: subagente par-1 (opus) · high, no al primer intento (la revisión); revisión: subagente (opus)
+- Skills: iteracion. De turno, plain-language: frases nuevas cortas y sin «siempre» ni «nunca»; `medir.py` dio INFLESZ 70.
+- Issues: Refs #538
+- PR: #550
+- Siguiente: la pestaña Repaso de Práctica (`Dojo.tsx:82-83`) cuenta las claves huérfanas («Hoy toca 1 ejercicio» y después el repaso sale vacío). Para arreglarlo hay que cargar las pistas del repaso, como `ReviewSession`, con su prueba de pantalla.
