@@ -17,6 +17,7 @@ import { MAQUETAR } from '../puzzles/maquetar/puzzles';
 import { CASES } from '../puzzles/misterio/cases';
 import { PERMISOS } from '../puzzles/permisos/puzzles';
 import { REGEX_PUZZLES } from '../puzzles/regex/puzzles';
+import { SELECTORES } from '../puzzles/selectores/puzzles';
 import { KATAS } from '../puzzles/banco/katas';
 import { TRANSMISIONES } from '../puzzles/transmisiones/days';
 import { deviceSeed, inputFor } from '../puzzles/transmisiones/rules';
@@ -100,11 +101,11 @@ describe('el índice', () => {
     renderApp('#puzzles');
     // La sección se carga aparte (React.lazy): la primera vez llega un momento después.
     expect(await screen.findByRole('heading', { level: 1, name: 'Puzzles' })).toBeInTheDocument();
-    expect(screen.getByText(/de 126 puzzles resueltos/)).toHaveTextContent('2 de 126 puzzles resueltos · 5 de 378 estrellas · 126 abiertos');
+    expect(screen.getByText(/de 136 puzzles resueltos/)).toHaveTextContent('2 de 136 puzzles resueltos · 5 de 408 estrellas · 136 abiertos');
     expect(await axeViolations()).toEqual([]);
 
     const names = ['Laberinto Vim', 'Crucigrama de regex', 'Tuberías de Bash', 'Ramas de Git', 'Carrera contra el fantasma', 'Invernadero', 'Fábrica', 'Banco de pruebas'];
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([...names, 'Transmisiones', 'Misterio SQL', 'Autómatas', 'Compuertas', 'Maquetar', 'Permisos']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([...names, 'Transmisiones', 'Misterio SQL', 'Autómatas', 'Compuertas', 'Maquetar', 'Permisos', 'Selectores']);
     for (const name of names) {
       const section = kindSection(name);
       // Con el camino andado, los puzzles de cada tipo son enlaces, sin candados.
@@ -154,7 +155,7 @@ describe('los puzzles se abren en el camino', () => {
   it('el índice muestra los cerrados con el nivel que los abre y ofrece ir a su pista; pasa axe', async () => {
     seed({ levels: { 'vim/hjkl': done } });
     renderApp('#puzzles');
-    expect(await screen.findByText(/de 126 puzzles resueltos/)).toHaveTextContent('0 de 126 puzzles resueltos · 0 de 378 estrellas · 1 abierto');
+    expect(await screen.findByText(/de 136 puzzles resueltos/)).toHaveTextContent('0 de 136 puzzles resueltos · 0 de 408 estrellas · 1 abierto');
     expect(screen.getByRole('progressbar', { name: 'Avance en los puzzles' })).toBeInTheDocument();
     const items = within(within(kindSection('Laberinto Vim')).getByRole('list', { name: 'Puzzles de Laberinto Vim' })).getAllByRole('listitem');
     expect(within(items[0]).getByRole('link')).toHaveAttribute('href', `#puzzle-laberinto--${primeros.id}`);
@@ -412,6 +413,12 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
     await user.type(screen.getByRole('textbox', { name: 'Tu comando' }), `${permiso.solution[0]}{Enter}`);
     await solved(30);
     expect(savedProgress().puzzles?.[`permisos/${permiso.id}`]).toMatchObject({ stars: 3 });
+    // Selectores: el selector de referencia, y Enter.
+    const selector = SELECTORES[0];
+    await open('Selectores', selector.title);
+    await user.type(screen.getByRole('textbox', { name: 'Tu selector' }), `${selector.solution}{Enter}`);
+    await solved(30);
+    expect(savedProgress().puzzles?.[`selectores/${selector.id}`]).toMatchObject({ stars: 3 });
 
     // Ramas de Git: los dos comandos de la solución.
     await open('Ramas de Git', 'Una rama para probar');
@@ -426,16 +433,16 @@ describe('resolver un puzzle de cada tipo desde la app', () => {
     await solved(30, 'Todo terreno');
 
     const saved = savedProgress();
-    expect(saved.xp).toBe(420);
+    expect(saved.xp).toBe(450);
     expect(Object.keys(saved.puzzles ?? {}).sort()).toEqual(
-      ['fantasma/haiku-del-bug', KEY, `regex/${cross.id}`, 'tuberias/paginas-perdidas', 'ramas/primera-rama', `invernadero/${row.id}`, `fabrica/${cinta.id}`, `banco/${kata.id}`, `transmisiones/${day.id}`, `misterio/${mystery.id}`, `automatas/${automaton.id}`, `compuertas/${circuit.id}`, `maquetar/${layout.id}`, `permisos/${permiso.id}`].sort(),
+      ['fantasma/haiku-del-bug', KEY, `regex/${cross.id}`, 'tuberias/paginas-perdidas', 'ramas/primera-rama', `invernadero/${row.id}`, `fabrica/${cinta.id}`, `banco/${kata.id}`, `transmisiones/${day.id}`, `misterio/${mystery.id}`, `automatas/${automaton.id}`, `compuertas/${circuit.id}`, `maquetar/${layout.id}`, `permisos/${permiso.id}`, `selectores/${selector.id}`].sort(),
     );
     expect(Object.values(saved.puzzles ?? {}).every((r) => r.stars === 3 && !Number.isNaN(Date.parse(r.at)))).toBe(true);
     expect(saved.achievements).toHaveProperty('todo-terreno');
-    // Resolver algo nuevo sostiene la racha; las misiones vieron catorce aciertos.
+    // Resolver algo nuevo sostiene la racha; las misiones vieron quince aciertos.
     expect(saved.streak.count).toBe(1);
-    expect(saved.quests?.counts.right).toBe(14);
-    expect(screen.getByText(/de 126 puzzles resueltos/)).toHaveTextContent('14 de 126 puzzles resueltos · 42 de 378 estrellas');
+    expect(saved.quests?.counts.right).toBe(15);
+    expect(screen.getByText(/de 136 puzzles resueltos/)).toHaveTextContent('15 de 136 puzzles resueltos · 45 de 408 estrellas');
   });
 });
 
@@ -443,10 +450,10 @@ describe('el último puzzle de la sección', () => {
   it('al resolverlo no ofrece «Siguiente puzzle»: «Volver a Puzzles» pasa a ser el botón principal', async () => {
     seed();
     const user = userEvent.setup();
-    const last = PERMISOS[PERMISOS.length - 1];
-    renderApp(`#puzzle-permisos--${last.id}`);
+    const last = SELECTORES[SELECTORES.length - 1];
+    renderApp(`#puzzle-selectores--${last.id}`);
     await screen.findByRole('heading', { level: 2, name: last.title });
-    for (const line of last.solution) await user.type(screen.getByRole('textbox', { name: 'Tu comando' }), `${line}{Enter}`);
+    await user.type(screen.getByRole('textbox', { name: 'Tu selector' }), `${last.solution}{Enter}`);
     const box = aviso();
     expect(box).toHaveAccessibleName('¡Puzzle resuelto!');
     expect(within(box).queryByRole('link', { name: 'Siguiente puzzle' })).not.toBeInTheDocument();

@@ -11,7 +11,7 @@ interacción humano-computador, y ética y profesión) jugando. Cada pista se di
 mundos; cada mundo, en niveles con una lección corta y sus ejercicios; y cada mundo termina con un **jefe** que
 mezcla todo lo del mundo. Hay XP, rangos, estrellas, vidas, combos, una racha diaria con protectores, una meta diaria,
 misiones del día, un desafío del mes, un modo legendario, logros, un reto del día, un repaso espaciado de lo que
-costó, práctica de tus teclas débiles en mecanografía, 126 puzzles que se abren al avanzar por las pistas (entre ellos, un bot que programas
+costó, práctica de tus teclas débiles en mecanografía, 136 puzzles que se abren al avanzar por las pistas (entre ellos, un bot que programas
 y una fábrica que armas con código, en el lenguaje que quieras), talleres para armar programas paso a paso con sus
 labs, una certificación por pista con examen y certificado verificable, temas, una mascota con accesorios para personalizarla,
 medallas por pista, monedas con una tienda, cuentas y un ranking semanal.
@@ -122,7 +122,7 @@ ciencias de la computación (19 pistas, 308 niveles y 3542 ejercicios).
   mejor marca en el dispositivo), mecanografía libre (con tus propios textos y con tus teclas débiles: las que más
   errores y lentitud te dan, con palabras para practicarlas, y con tu marca personal por tipo de texto), una zona de código donde JavaScript corre de verdad y
   una ronda de tres katas contra el reloj, en JavaScript o Python, también solo contra tu propia marca.
-- **Puzzles** (`#puzzles`): catorce juegos para usar lo aprendido de otra forma, con ocho a doce puzzles cada uno, de fácil a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
+- **Puzzles** (`#puzzles`): quince juegos para usar lo aprendido de otra forma, con ocho a doce puzzles cada uno, de fácil a difícil. El **Laberinto Vim** (recoger monedas y salir moviéndose solo con teclas de Vim), el **Crucigrama de
   regex** (llenar una cuadrícula para que cada fila y columna calce con su expresión regular), las **Tuberías de
   Bash** (encadenar `grep`, `sort`, `cut`, `uniq` y compañía hasta que la salida calce), las **Ramas de Git** (escribir `git switch`, `merge` o
   `rebase` hasta que el grafo de commits quede como el objetivo), la **Carrera contra el
@@ -165,7 +165,15 @@ ciencias de la computación (19 pistas, 308 niveles y 3542 ejercicios).
   el porqué de cada una; se escriben `chmod` (en octal o con letras), `chown` y `chgrp`, con `-R`, hasta cumplirlas
   todas, y el par es el mínimo de comandos. El modelo sigue a Linux (el dueño va antes que el grupo, pasar por una
   carpeta pide `x`, borrar depende de la carpeta), sin ACL, umask ni setuid. Se abre con «Permisos» y con el jefe de
-  «El sistema» de Linux. Cada
+  «El sistema» de Linux. **Selectores** es escribir el selector de CSS que toma justo lo marcado en la bodega de la
+  nave, un árbol de HTML que se ve dibujado y escrito; cada puzzle dice también qué no debe tomar. Son diez: de la
+  etiqueta y la clase a «dentro de», `>`, `+`, `~`, atributos, `:first-child` y la coma, que abre «Selectores» de HTML
+  y CSS, y `:nth-child(…)` y `:not(…)`, que abre su jefe. Lo tomado cambia mientras se escribe y el par es el selector
+  más corto que se conoce, en caracteres. Un motor propio dice qué toma (el selector nunca se aplica a la página), como
+  `querySelectorAll` de Chromium: un caso medido por cada forma que acepta, y la e2e lo compara en miles de árboles y
+  selectores al azar; lo que el navegador acepta y el puzzle no (`:hover`, `:has()`, pseudoelementos, `[class…]`) se
+  rechaza con un mensaje. Una búsqueda por fuerza bruta cerró las trampas: los selectores que acertaban por casualidad
+  en una bodega. Cada
   puzzle **se abre en el camino**, al terminar un nivel que enseña lo que pide (las Transmisiones, además, desde su
   día): el mapa de la pista lo muestra como una parada, la lección y el resultado lo avisan, y lo cerrado dice con qué
   nivel se abre. Lo ya resuelto nunca se cierra. Tienen su propio progreso (resueltos, estrellas y abiertos), aparte del

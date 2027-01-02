@@ -191,6 +191,18 @@ export const PUZZLE_GATES: Readonly<Record<PuzzleKindId, Readonly<Record<string,
     'carpeta-compartida': ['linux/jefe-el-sistema'],
     'el-camino-entero': ['linux/jefe-el-sistema'],
   },
+  selectores: {
+    'las-notas': ['html-css/selectores'],
+    'lo-fragil': ['html-css/selectores'],
+    'el-estante-b': ['html-css/selectores'],
+    'sueltas-en-el-estante': ['html-css/selectores'],
+    'justo-despues': ['html-css/selectores'],
+    'despues-de-la-linea': ['html-css/selectores'],
+    'rumbo-a-marte': ['html-css/selectores'],
+    'las-puntas': ['html-css/selectores'],
+    'cada-tercera': ['html-css/jefe-css'],
+    'menos-lo-fragil': ['html-css/jefe-css'],
+  },
 };
 
 /**
