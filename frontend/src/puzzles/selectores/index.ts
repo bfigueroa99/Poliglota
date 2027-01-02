@@ -16,7 +16,7 @@ export const selectores: PuzzleKind<SelectoresDef> = {
     '',
     '- Mientras escribes, el dibujo y el HTML dicen qué toma tu selector: lo marcado que ya tomas, lo que falta y lo que sobra.',
     '- Cada puzzle dice también qué **no** debe tomar: lo que se parece a lo marcado y no lo es.',
-    '- Valen etiquetas, `*`, `.clase`, `#id`, atributos como `[data-destino=marte]`, los combinadores (un espacio, `>`, `+` y `~`), la coma, `:first-child`, `:last-child`, `:nth-child(…)` y `:not(…)`. Lo demás se rechaza con un mensaje que dice qué vale.',
+    '- Valen etiquetas, `*`, `.clase`, `#id`, atributos como `[type=email]`, los combinadores (un espacio, `>`, `+` y `~`), la coma, `:first-child`, `:last-child`, `:nth-child(…)` y `:not(…)`. Lo demás se rechaza con un mensaje que dice qué vale.',
     '- **Probar** da el puzzle por resuelto si toma justo lo marcado. No cuesta nada.',
     '',
     'Tres estrellas si tu selector no pasa del **par**, el largo del más corto que se conoce, en caracteres. Los espacios no cuentan, salvo el que dice «dentro de». Dos con unos pocos de más, una con más.',

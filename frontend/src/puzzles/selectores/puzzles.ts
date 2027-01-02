@@ -96,7 +96,7 @@ export const SELECTORES: SelectoresDef[] = [
     title: 'Sueltas en el estante',
     difficulty: 2,
     statement: 'Toma las cajas que van **directo** en un estante (`class="estante"`), no las que van dentro de una bolsa. `>` toma solo a los hijos, sin bajar más.',
-    avoid: 'Las cajas de las bolsas, la de dentro de «Herramientas» y la que está en el piso.',
+    avoid: 'Las cajas que van en una bolsa: la llave y el martillo, dentro de «Herramientas», y los guantes del piso.',
     tree: [
       h(
         'section',

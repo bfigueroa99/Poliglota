@@ -201,3 +201,47 @@ describe('lo que cuesta un selector', () => {
     expect(cost('[data-destino="marte"]')).toBe(cost('[data-destino=marte]') + 2);
   });
 });
+
+describe('los atributos que HTML compara sin mayúsculas', () => {
+  // Medido en Chromium: en `type`, `lang` y los demás de la lista de HTML el valor no distingue mayúsculas; en `data-*`, sí.
+  const tree: El[] = [
+    {
+      tag: 'ul',
+      children: [
+        { tag: 'li', attrs: [['type', 'TEXT']] },
+        { tag: 'li', attrs: [['type', 'text']] },
+        { tag: 'li', attrs: [['lang', 'en-US']] },
+        { tag: 'li', attrs: [['data-x', 'A']] },
+      ],
+    },
+  ];
+  const measured: [string, number[]][] = [
+    ['[type=text]', [1, 2]],
+    ['[type=TEXT]', [1, 2]],
+    ['[TYPE^=te]', [1, 2]],
+    ['[lang|=EN]', [3]],
+    ['[lang$=us]', [3]],
+    ['[data-x=a]', []],
+    ['[data-x=A]', [4]],
+  ];
+  const d = buildDoc(tree);
+  for (const [src, chromium] of measured) {
+    it(JSON.stringify(src), () => {
+      const r = parse(src);
+      if (!r.ok) throw new Error(r.message);
+      expect(select(d, r.list)).toEqual(chromium);
+    });
+  }
+});
+
+describe('los espacios que CSS no cuenta como espacio', () => {
+  it('el espacio no separable no es un espacio: Chromium rechaza `:nth-child(\\u00a02)` y lee `ul\\u00a0li` como un nombre', () => {
+    expect(parse('li:nth-child(\u00a02)')).toMatchObject({ ok: false, kind: 'invalid' });
+    expect(parse('ul\u00a0li')).toEqual({
+      ok: false,
+      kind: 'unsupported',
+      message: 'Aquí no vale un espacio raro (no separable) en un nombre: los del HTML usan letras sin tilde, números, `-` y `_`.',
+    });
+    expect(parse('ul >\vli')).toEqual({ ok: false, kind: 'invalid', message: 'Un espacio raro no va ahí.' });
+  });
+});

@@ -64,6 +64,15 @@ const NAME_START = /[a-zA-Z_]/;
 const NAME = /[a-zA-Z0-9_-]/;
 const DIGIT = /[0-9]/;
 
+/** Un carácter para un mensaje: entre comillas, o dicho en palabras si no se ve. */
+function show(c: string): string {
+  if (c === '\u00a0' || c === '\u202f') return 'un espacio raro (no separable)';
+  if (/[\v\u1680\u2000-\u200b\u2028\u2029\u205f\u3000\ufeff]/.test(c)) return 'un espacio raro';
+  return `«${c}»`;
+}
+
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+
 class Fail extends Error {
   constructor(
     readonly kind: 'invalid' | 'unsupported',
@@ -106,7 +115,7 @@ class Parser {
   checkExotic(): void {
     const c = this.peek();
     if (c === '\\') throw unsupported('Aquí no valen los escapes con `\\`: los nombres del HTML no los necesitan.');
-    if (c && c.charCodeAt(0) > 0x7f) throw unsupported(`Aquí no vale «${c}» en un nombre: los del HTML usan letras sin tilde, números, \`-\` y \`_\`.`);
+    if (c && c.charCodeAt(0) > 0x7f) throw unsupported(`Aquí no vale ${show(c)} en un nombre: los del HTML usan letras sin tilde, números, \`-\` y \`_\`.`);
   }
 
   startsIdent(k = 0): boolean {
@@ -162,7 +171,7 @@ class Parser {
         continue;
       }
       if (this.peek() === ')') throw invalid('Sobra un «)».');
-      throw invalid(`«${this.peek()}» no va ahí.`);
+      throw invalid(`${cap(show(this.peek()))} no va ahí.`);
     }
   }
 
@@ -184,7 +193,7 @@ class Parser {
         this.checkExotic();
         if (c === '|') throw unsupported('Aquí no valen los espacios de nombres con `|`.');
         if (c === '&') throw unsupported('Aquí no vale `&`: es del CSS anidado.');
-        throw invalid(`«${c}» no va ahí.`);
+        throw invalid(`${cap(show(c))} no va ahí.`);
       }
       // Un espacio sin otro combinador es «dentro de»: cuesta un carácter.
       this.cost++;
@@ -207,7 +216,7 @@ class Parser {
     if (ch === '|') throw unsupported('Aquí no valen los espacios de nombres con `|`.');
     if (ch === '&') throw unsupported('Aquí no vale `&`: es del CSS anidado.');
     if (DIGIT.test(ch)) throw invalid('Una etiqueta no puede empezar con un número.');
-    throw invalid(`«${ch}» no va ahí.`);
+    throw invalid(`${cap(show(ch))} no va ahí.`);
   }
 
   compound(): Compound | null {
@@ -311,7 +320,6 @@ class Parser {
       this.eat();
       if (name === 'nth-child') return this.nth();
       if (name === 'not') return this.not();
-      if (name === 'has' || name === 'is' || name === 'where') throw unsupported(`Aquí no vale \`:${name}()\`. ${SUPPORTED_PSEUDO}`);
       throw unsupported(`Aquí no vale \`:${name}()\`. ${SUPPORTED_PSEUDO}`);
     }
     if (name === 'first-child') return { t: 'first' };
@@ -329,7 +337,8 @@ class Parser {
     const inner = this.src.slice(start, this.pos);
     if (this.pos >= this.src.length) throw unsupported('Falta cerrar `:nth-child(` con «)».');
     this.pos++;
-    const text = inner.trim().toLowerCase();
+    // Solo los espacios de CSS: `trim()` también quitaría el espacio no separable, que CSS no cuenta como espacio.
+    const text = inner.replace(/^[ \t\n\r\f]+|[ \t\n\r\f]+$/g, '').toLowerCase();
     // El costo: lo de adentro sin espacios, y los paréntesis.
     this.cost += text.replace(/[ \t\n\r\f]/g, '').length + 1;
     if (inner.includes('\\')) throw unsupported('Aquí no valen los escapes con `\\`.');
@@ -352,7 +361,7 @@ class Parser {
         if (this.peek() === ',') throw invalid('Dentro de `:not()`, antes de la coma falta un selector.');
         if ('>+~'.includes(this.peek())) throw unsupported('Dentro de `:not()` va un selector sin combinadores, como `.fragil` o `li:first-child`.');
         this.checkExotic();
-        throw invalid(`«${this.peek()}» no va dentro de \`:not()\`.`);
+        throw invalid(`${cap(show(this.peek()))} no va dentro de \`:not()\`.`);
       }
       list.push(c);
       const ws = this.skipWs();
@@ -371,7 +380,7 @@ class Parser {
         throw unsupported('Dentro de `:not()` va un selector sin espacios ni combinadores, como `.fragil` o `li:first-child`.');
       }
       this.checkExotic();
-      throw invalid(`«${n}» no va dentro de \`:not()\`.`);
+      throw invalid(`${cap(show(n))} no va dentro de \`:not()\`.`);
     }
   }
 }
@@ -461,6 +470,14 @@ export function buildDoc(tree: readonly El[]): Doc {
   return { elements, nodes };
 }
 
+/**
+ * Los atributos cuyo valor un selector compara sin distinguir mayúsculas en un documento HTML (HTML, «Case-sensitivity
+ * of selectors»). Solo letras ASCII: `toLowerCase` no cambia otra cosa en estos valores de puzzle.
+ */
+const CASE_INSENSITIVE = new Set(
+  'accept accept-charset align alink axis bgcolor charset checked clear codetype color compact declare defer dir direction disabled enctype face frame hreflang http-equiv lang language link media method multiple nohref noresize noshade nowrap readonly rel rev rules scope scrolling selected shape target text type valign valuetype vlink'.split(' '),
+);
+
 function matchesNth(index: number, a: number, b: number): boolean {
   if (a === 0) return index === b;
   const n = (index - b) / a;
@@ -474,9 +491,12 @@ function matchesSimple(node: Node, s: Simple): boolean {
     case 'id':
       return node.id === s.name;
     case 'attr': {
-      const v = node.attrs.get(s.name);
-      if (v === undefined) return false;
-      const want = s.value ?? '';
+      const raw = node.attrs.get(s.name);
+      if (raw === undefined) return false;
+      // HTML compara sin mayúsculas el valor de algunos atributos (`type`, `lang`…), como Chromium.
+      const fold = CASE_INSENSITIVE.has(s.name);
+      const v = fold ? raw.toLowerCase() : raw;
+      const want = fold ? (s.value ?? '').toLowerCase() : (s.value ?? '');
       switch (s.op) {
         case undefined:
           return true;

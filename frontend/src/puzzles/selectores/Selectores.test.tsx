@@ -122,6 +122,16 @@ describe('un puzzle de Selectores', () => {
     expect(onSolved).toHaveBeenCalledWith({ stars: 1, detail: '24 caracteres (par 10)' });
   });
 
+  it('el HTML muestra el texto de un elemento que también tiene hijos, tras su etiqueta', () => {
+    setup(byId('el-estante-b'));
+    const lines = within(html())
+      .getAllByRole('listitem')
+      .map((li) => li.querySelector(':scope > code')?.textContent);
+    expect(lines).toContain('<li class="caja">Herramientas');
+    // Y dice lo que pasa con él, como con cualquier otro elemento.
+    expect(states()).toContain('<li class="caja">Herramientas · ● marcado');
+  });
+
   it('otro puzzle empieza de cero', async () => {
     const onSolved = vi.fn();
     const user = userEvent.setup();

@@ -128,7 +128,8 @@ function Board({ puzzle, onSolved }: PuzzleProps<SelectoresDef>) {
         const leaf = !el.children?.length;
         return (
           <li key={k} className={`sel-line is-${st}`}>
-            <code>{leaf ? shortTag(el) : openTag(el)}</code>
+            {/* El texto de un elemento con hijos va tras su etiqueta de apertura, como en el HTML. */}
+            <code>{leaf ? shortTag(el) : `${openTag(el)}${el.text ?? ''}`}</code>
             {st !== 'none' && <span className="sel-state">{STATE_TEXT[st]}</span>}
             {!leaf && (
               <>

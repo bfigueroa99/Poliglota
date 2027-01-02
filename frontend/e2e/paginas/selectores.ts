@@ -29,6 +29,9 @@ const ATTRS: readonly (readonly [string, readonly string[]])[] = [
   ['data-d', ['marte', 'marte-2', 'luna', 'a b', '', 'Marte', 'marte luna']],
   ['title', ['x', 'x y', 'x-y']],
   ['data-n', ['1', '10', '-1', '1-2']],
+  // HTML compara sin mayúsculas el valor de `type` y `lang` (y de otros de una lista): el motor también.
+  ['type', ['text', 'TEXT', 'Email', 'email']],
+  ['lang', ['en', 'en-US', 'EN-us', 'es']],
 ];
 
 /** Un árbol de hasta 3 niveles, con clases, ids (sin repetir) y atributos. */
@@ -78,7 +81,7 @@ function simpleAlAzar(r: Azar, enNot: boolean): string {
       const [name, values] = r.pick(ATTRS);
       if (r.next() < 0.3) return `[${sp(r)}${caso(r, name)}${sp(r)}]`;
       const op = r.pick(['=', '=', '~=', '|=', '^=', '$=', '*=']);
-      const v = r.pick([...values, 'mar', 'te', 'x']);
+      const v = r.pick([...values, 'mar', 'te', 'x', 'EN', 'Text']);
       const ident = /^-?[a-zA-Z_][a-zA-Z0-9_-]*$/.test(v) && !/^--?\d/.test(v);
       const q = !ident || r.next() < 0.6 ? r.pick(['"', "'"]) : '';
       return `[${sp(r)}${name}${sp(r)}${op}${sp(r)}${q}${v}${q}${sp(r)}]`;
@@ -118,7 +121,7 @@ export function selectorAlAzar(r: Azar): string {
   return `${sp(r)}${list}${sp(r)}`;
 }
 
-const RAROS = [' ', '.', '#', '[', ']', '(', ')', ':', ',', '>', '+', '~', '*', '=', '"', "'", '-', '0', '9', 'a', 'Z', '_', '!', '@', '|', '\\', '^', '$', '&', 'é', 'n'];
+const RAROS = ['\u00a0', '\v', ' ', '.', '#', '[', ']', '(', ')', ':', ',', '>', '+', '~', '*', '=', '"', "'", '-', '0', '9', 'a', 'Z', '_', '!', '@', '|', '\\', '^', '$', '&', 'é', 'n'];
 
 /** Un selector roto a propósito: se quita, se agrega o se cambia un carácter. */
 export function mutado(r: Azar, s: string): string {
