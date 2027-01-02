@@ -281,7 +281,7 @@
             {
               "kind": "bug",
               "prompt": "Se querían ver dos columnas y se cae con un error. ¿Qué línea hay que cambiar?",
-              "explain": "Sin la lista de adentro, pandas busca **una** columna con el nombre `('producto', 'precio')`, no la encuentra y da `KeyError`.",
+              "explain": "Sin la lista de adentro, los corchetes piden **una** columna con el nombre `('producto', 'precio')`, que no existe: `KeyError`.",
               "code": [
                 "ventas = pd.read_csv(\"ventas.csv\")",
                 "print(ventas.shape)",
@@ -639,7 +639,7 @@
             {
               "kind": "bug",
               "prompt": "Se quería dejar el pan en 950 y la tabla sigue con el precio de antes. ¿Qué línea hay que cambiar?",
-              "explain": "Son dos pasos: el filtro entrega una copia y el precio cambia en esa copia. pandas lo avisa, pero la tabla queda igual.",
+              "explain": "Son dos pasos: el filtro entrega una copia y el precio cambia en esa copia. Sale un aviso, pero la tabla queda igual.",
               "code": [
                 "ventas = pd.read_csv(\"ventas.csv\")",
                 "es_pan = ventas[\"producto\"] == \"Pan\"",
