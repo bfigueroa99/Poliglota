@@ -181,6 +181,16 @@ export const PUZZLE_GATES: Readonly<Record<PuzzleKindId, Readonly<Record<string,
     'una-caja-a-lo-ancho': ['html-css/jefe-css'],
     'bodega-completa': ['html-css/jefe-css'],
   },
+  permisos: {
+    'solo-el-equipo': ['linux/permisos'],
+    'el-script-no-corre': ['linux/permisos'],
+    'la-carpeta-cerrada': ['linux/permisos'],
+    'el-dueno-primero': ['linux/permisos'],
+    'solo-ops': ['linux/permisos'],
+    'el-sitio-de-luis': ['linux/jefe-el-sistema'],
+    'carpeta-compartida': ['linux/jefe-el-sistema'],
+    'el-camino-entero': ['linux/jefe-el-sistema'],
+  },
 };
 
 /**
