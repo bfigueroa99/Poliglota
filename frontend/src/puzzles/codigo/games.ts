@@ -23,6 +23,8 @@ export interface Outcomes {
   transmisiones: CodeOutcome;
   /** Un paso de un taller (workshops/): lo que hizo el programa, para que la página corra las pruebas del paso. */
   taller: StepRun;
+  /** Un paso de un taller de React: el componente leído, no corrido (workshops/jsx-reader.ts). */
+  react: StepRun;
 }
 
 export type GameId = keyof Outcomes;
@@ -49,6 +51,11 @@ export const GAMES: { [G in GameId]: Runner<G> } = {
   // Qué mirar después de correr (los nombres y las llamadas del paso) viene de la página, como JSON: así el worker no
   // carga el contenido de los talleres.
   taller: (_workshopId, lang, code, options, data) => runStep(lang, code, JSON.parse(data || '{}') as Inspect, options),
+  // El lenguaje no cuenta: el componente no corre como JavaScript, lo lee jsx-reader.ts.
+  react: async (_workshopId, _lang, code, options, data) => {
+    if (!options.loadReact) throw new Error('El lector de React no está disponible aquí');
+    return (await options.loadReact()).runReactStep(code, JSON.parse(data || '{}') as Inspect);
+  },
 };
 
 /** Corre un programa en un juego, o null si ese puzzle (o esa tanda) no existe. */

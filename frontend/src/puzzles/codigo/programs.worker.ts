@@ -60,20 +60,35 @@ function loadChecker(id: number) {
   return checker;
 }
 
+let reader: Promise<typeof import('../../workshops/jsx-reader')> | null = null;
+
+/** El lector de los talleres de React: lleva el compilador de TypeScript, así que se baja la primera vez que hace falta. */
+function loadReader(id: number) {
+  if (!reader) {
+    post({ id, kind: 'loading' });
+    reader = import('../../workshops/jsx-reader');
+    reader.catch(() => {
+      reader = null;
+    });
+  }
+  return reader;
+}
+
 self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
   const { id, game, puzzleId, lang, code, pyodideBase, data } = e.data;
   try {
     // Lo lento de la primera vez (cargar Python o Sucrase) no cuenta para el tope de tiempo del programa.
     if (lang === 'python') await loadPython(pyodideBase, id);
     if (lang === 'typescript') await Promise.all([import('sucrase'), game === 'taller' && loadChecker(id)]);
+    if (game === 'react') await loadReader(id);
     post({ id, kind: 'started' });
-    const running = runGame(game, puzzleId, lang, code, { loadPython: () => loadPython(pyodideBase, id), stripTypes, checkTypes: async (source, snippets) => (await loadChecker(id)).checkTypes(source, snippets) }, data);
+    const running = runGame(game, puzzleId, lang, code, { loadPython: () => loadPython(pyodideBase, id), stripTypes, checkTypes: async (source, snippets) => (await loadChecker(id)).checkTypes(source, snippets), loadReact: () => loadReader(id) }, data);
     if (!running) {
       post({ id, kind: 'failed', message: `No hay un puzzle «${puzzleId}».` });
       return;
     }
     post({ id, kind: 'done', outcome: await running });
   } catch (err) {
-    post({ id, kind: 'failed', message: lang === 'python' ? pythonLoadError(err, navigator.onLine) : lang === 'typescript' && !navigator.onLine ? 'Para revisar los tipos hace falta bajar TypeScript la primera vez, y no hay conexión.' : err instanceof Error ? err.message : String(err) });
+    post({ id, kind: 'failed', message: lang === 'python' ? pythonLoadError(err, navigator.onLine) : lang === 'typescript' && !navigator.onLine ? 'Para revisar los tipos hace falta bajar TypeScript la primera vez, y no hay conexión.' : game === 'react' && !navigator.onLine ? 'Para leer tu componente hace falta bajar el lector de React la primera vez, y no hay conexión.' : err instanceof Error ? err.message : String(err) });
   }
 };

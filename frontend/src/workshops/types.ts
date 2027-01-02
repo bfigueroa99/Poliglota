@@ -14,9 +14,10 @@ import type { PageRun } from './html';
 export type ProgramLang = 'javascript' | 'typescript' | 'python';
 /**
  * Los lenguajes de los talleres: SQL corre aparte, en el worker de SQLite (sql.ts), y HTML no corre: la página se lee con
- * `DOMParser`, que no ejecuta nada (html.ts).
+ * `DOMParser`, que no ejecuta nada (html.ts). React tampoco corre: el componente se lee como árbol y un evaluador propio
+ * dice qué dibuja (jsx-reader.ts), en el worker de los programas.
  */
-export type WorkshopLang = ProgramLang | 'sql' | 'html';
+export type WorkshopLang = ProgramLang | 'sql' | 'html' | 'react';
 
 /** Lo que puede valer una variable para las pruebas: lo que viaja por JSON entre JavaScript y Python. */
 export type WValue = number | string | boolean | null | WValue[] | { [key: string]: WValue };
@@ -29,8 +30,11 @@ export type Seen =
   /** `undefined`, un `NaN`, un objeto de una clase, un `set`…: lo que no es un valor de JSON. `type` dice qué es. */
   | { kind: 'other'; type: string };
 
-/** Una llamada de prueba a una función del programa: qué devolvió y qué imprimió, o el error que lanzó. */
-export type CallResult = { ok: true; value: Seen; printed: string[] } | { ok: false; error: string };
+/**
+ * Una llamada de prueba a una función del programa: qué devolvió y qué imprimió, o el error que lanzó. En React, además,
+ * si la función cambió lo que recibió (`mutated`): un reductor que muta el estado.
+ */
+export type CallResult = { ok: true; value: Seen; printed: string[]; mutated?: boolean } | { ok: false; error: string };
 
 /** Lo que el paso le pide mirar al corredor después de correr el programa. */
 export interface Inspect {
@@ -50,7 +54,32 @@ export interface Inspect {
    * consulta contesta lo que se pide o si trae la respuesta escrita.
    */
   again?: string;
+  /**
+   * Solo React: los componentes que se dibujan, cada uno con sus props (una copia cada vez), como
+   * `renderToStaticMarkup(<Component {...props} />)`. `preview` marca el que muestra la vista previa (si ninguno, el primero).
+   */
+  renders?: { component: string; props?: { [key: string]: WValue }; preview?: boolean }[];
 }
+
+/** Un hook que usó un componente al dibujarse; el de `useReducer` dice el nombre de su reductor. */
+export interface HookUse {
+  name: string;
+  reducer?: string;
+}
+
+/** Lo que dibujó un componente: su HTML, los problemas de `key` de sus listas y los hooks que usó; o el error. */
+export type ReactRender =
+  | {
+      ok: true;
+      html: string;
+      /** El mismo HTML con `data-on="click …"` en cada elemento que recibió un manejador: lo leen las pruebas. */
+      marked: string;
+      keys: string[];
+      /** Las `key` de cada lista que armó el programa, en el orden en que se dibujaron. */
+      lists: string[][];
+      hooks: HookUse[];
+    }
+  | { ok: false; error: string };
 
 /** Lo que hizo un programa de SQL, para las pruebas. */
 export interface SqlRun {
@@ -81,6 +110,8 @@ export interface StepRun {
   sql?: SqlRun;
   /** Solo HTML: la página leída y las reglas de sus `<style>`. */
   page?: PageRun;
+  /** Solo React: lo que dibujó cada componente de `Inspect.renders`. */
+  react?: { renders: ReactRender[] };
 }
 
 export interface WorkshopTest {

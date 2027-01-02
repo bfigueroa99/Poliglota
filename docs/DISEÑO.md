@@ -1009,6 +1009,23 @@ aprender Vim, Rust y todos los lenguajes de programación, didáctica y gamifica
     propiedad, con cada `@media` a 390, 600 y 1024 px. Es la única vez que la app dibuja HTML que no armó ella: solo
     dentro de un `iframe` con `sandbox=""`, por `srcdoc` y con `PREVIEW_CSP`, sin un solo `allow-*`; los enlaces pasan
     a `data-href`, porque un `about:srcdoc` toma la dirección de la app como base y `#ruta` cargaría la app en el marco.
+  - *React sin ejecutar el componente* (#525, `workshops/jsx-reader.ts`): el código del jugador nunca corre como
+    JavaScript, ni en la página ni en un marco. Ejecutarlo pedía transformar el JSX y correrlo en algún lado: en la
+    página, el jugador tendría la sesión y el almacenamiento de la app; en un marco, haría falta `allow-scripts`, que
+    la vista previa no lleva (un `allow-*` no se suma), y aun aislado podría colgar la pestaña o pedir cosas a la red.
+    Por eso se lee: el compilador de TypeScript (el mismo trozo de 1 MB de sus talleres, en el worker) arma el árbol
+    del archivo, y un evaluador propio lo recorre con solo lo que un componente necesita para dibujar (props, `map`,
+    `filter`, condiciones, `useState` y `useReducer` con su estado inicial, algunos métodos de texto, listas, `Math` y
+    `JSON`). No hay `window`, `document`, `fetch`, temporizadores ni `eval`: nombrarlos da un error que lo explica, y un
+    objeto solo deja leer lo suyo (ni `constructor` ni `__proto__`), así que no hay camino a nada del navegador. Se corta
+    a 1.000.000 de pasos, con 120 llamadas anidadas y 200.000 letras de texto: un bucle sin fin o una recursión da un
+    error con su pista, no cuelga nada. Lo que dibuja se arma a texto con las reglas de `react-dom/server` (los
+    atributos, `style`, `className`, los `on…` que no salen, las URL `javascript:` que se bloquean), que las pruebas
+    comparan con React de verdad, solo sobre el contenido del repo. Las pruebas del paso miran ese dibujo (los
+    elementos, los textos, las `key` de cada lista, qué botón tiene `onClick`) y lo que devuelve el reductor; un clic no
+    se simula. La vista previa es la misma de HTML y CSS: lo dibujado, en el `iframe` con `sandbox=""` y `PREVIEW_CSP`.
+    El precio: `useEffect` no corre, y algo del lenguaje que un componente rara vez usa (clases, `async`, `Date`,
+    `Map`) no está; el error lo dice.
 - **Una certificación que el servidor respalda**: el navegador decide cuándo se reclama, pero el código para
   comprobarla lo emite Django mirando el progreso guardado y el contenido de la pista. El examen se rinde en la app,
   sin vigilancia y con un compromiso de honestidad: Políglota no vigila a nadie, así que el certificado dice qué

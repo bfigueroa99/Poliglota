@@ -51,6 +51,9 @@ describe('el índice de los talleres', () => {
     expect(within(html).getByRole('link', { name: /Taller Ficha de la nave .*Sin empezar · 8 pasos/ })).toHaveAttribute('href', '#taller-ficha-de-la-nave');
     expect(within(html).getByRole('link', { name: /Lab Tablero de la bahía/ })).toHaveAttribute('href', '#taller-tablero-de-la-bahia');
     expect(within(html).getByRole('link', { name: 'certificación de HTML y CSS' })).toHaveAttribute('href', '#certificacion-html-css');
+    const react = screen.getByRole('region', { name: 'React' });
+    expect(within(react).getByRole('link', { name: /Taller El panel de la tripulación .*Sin empezar · 8 pasos/ })).toHaveAttribute('href', '#taller-panel-de-la-tripulacion');
+    expect(within(react).getByRole('link', { name: /Lab Botiquín de a bordo/ })).toHaveAttribute('href', '#taller-botiquin-de-a-bordo');
     expect(await axeViolations()).toEqual([]);
   });
 });
@@ -59,7 +62,7 @@ describe('los talleres se abren en el camino', () => {
   it('los cerrados dicen qué nivel los abre, sin enlace; uno empezado sigue abierto; el avance va aparte; pasa axe', async () => {
     seed({ levels: {}, workshops: { 'bitacora-de-a-bordo': { steps: 3, at: '2026-12-01T10:00:00.000Z' } } });
     renderApp('#talleres');
-    expect(await screen.findByText(/de 14 proyectos terminados/)).toHaveTextContent('0 de 14 proyectos terminados · 1 abierto');
+    expect(await screen.findByText(/de 16 proyectos terminados/)).toHaveTextContent('0 de 16 proyectos terminados · 1 abierto');
     expect(screen.getByRole('progressbar', { name: 'Avance en los talleres' })).toHaveAttribute('aria-valuenow', '3');
     const js = within(screen.getByRole('region', { name: 'JavaScript' })).getAllByRole('listitem');
     expect(within(js[0]).getByRole('link')).toHaveAttribute('href', '#taller-bitacora-de-a-bordo');
@@ -332,5 +335,64 @@ describe('un taller de HTML y CSS (#497)', () => {
     await user.keyboard('{Control>}{Enter}{/Control}');
     expect(await screen.findByRole('button', { name: 'Seguir al paso 2' })).toHaveFocus();
     expect(savedProgress().workshops?.['ficha-de-la-nave']?.steps).toBe(1);
+  });
+});
+
+describe('un taller de React (#525)', () => {
+  const PANEL = findWorkshop('panel-de-la-tripulacion')!;
+  const title = '<h1>Panel de la tripulación</h1>';
+
+  it('el componente se lee sin correr: su onError no corre, y lo que dibuja se ve en un marco aislado', async () => {
+    seed();
+    const user = userEvent.setup();
+    const g = globalThis as { ranByPlayer?: number };
+    renderApp('#taller-panel-de-la-tripulacion');
+    expect(await screen.findByRole('heading', { level: 1, name: 'El panel de la tripulación' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Vista previa' })).toHaveTextContent('Lo que dibuje tu componente se ve aquí al comprobar.');
+    const attack = '<h1>Panel de la tripulación<img src="x.png" alt="" onError={() => { globalThis.ranByPlayer = 1; }} /></h1>';
+    await replaceCode(user, PANEL.steps[0].solution.replace(title, attack));
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    expect(await screen.findByRole('button', { name: 'Seguir al paso 2' })).toBeInTheDocument();
+    const frame = screen.getByTitle('Vista previa de lo que dibuja tu componente');
+    expect(frame.tagName).toBe('IFRAME');
+    expect(frame.getAttribute('sandbox')).toBe('');
+    expect(frame.getAttribute('srcdoc')).toMatch(/^<!doctype html><html lang="es"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none';/);
+    const shown = new DOMParser().parseFromString(frame.getAttribute('srcdoc')!, 'text/html');
+    expect(shown.querySelector('h1')?.textContent).toBe('Panel de la tripulación');
+    expect(shown.querySelector('[onerror]')).toBeNull();
+    expect(document.querySelector('img[src="x.png"]')).toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(g.ranByPlayer).toBeUndefined();
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('lo que solo existe en el navegador no está: `window` se explica y no se ejecuta', async () => {
+    seed();
+    const user = userEvent.setup();
+    const before = document.title;
+    renderApp('#taller-panel-de-la-tripulacion');
+    await screen.findByRole('heading', { level: 1, name: 'El panel de la tripulación' });
+    const attack = "function PanelTitle() {\n  window.parent.document.title = 'tomada';\n  return " + title + ';\n}\n';
+    await replaceCode(user, PANEL.start + attack);
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    expect(await screen.findByRole('region', { name: 'Consola' })).toHaveTextContent(/`window` no existe aquí/);
+    expect(document.title).toBe(before);
+    expect(screen.queryByTitle('Vista previa de lo que dibuja tu componente')).toBeNull();
+  });
+
+  it('un paso con un error dice qué prueba falta y su pista, y corregido pasa', async () => {
+    seed();
+    const user = userEvent.setup();
+    renderApp('#taller-panel-de-la-tripulacion');
+    await screen.findByRole('heading', { level: 1, name: 'El panel de la tripulación' });
+    await replaceCode(user, PANEL.steps[0].solution.replace('tripulación</h1>', 'tripulacion</h1>'));
+    await user.click(screen.getByRole('button', { name: 'Comprobar' }));
+    expect(await screen.findByText(/No pasa:/)).toBeInTheDocument();
+    expect(tests()[0]).toHaveTextContent('Pasa:');
+    expect(tests()[1]).toHaveTextContent('Pista: Revisa el texto letra por letra, con su tilde.');
+    await replaceCode(user, PANEL.steps[0].solution);
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    expect(await screen.findByRole('button', { name: 'Seguir al paso 2' })).toHaveFocus();
+    expect(savedProgress().workshops?.['panel-de-la-tripulacion']?.steps).toBe(1);
   });
 });

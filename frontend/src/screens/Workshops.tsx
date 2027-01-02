@@ -23,21 +23,23 @@ import { plural } from '../ui/plural';
 import { opensWithText } from '../ui/Unlocks';
 import { allPassed, gradeStep, type TestResult } from '../workshops/grade';
 import { previewDoc } from '../workshops/html';
+import { reactPreview } from '../workshops/react-page';
 import { findWorkshop, stepStart, WORKSHOPS } from '../workshops/index';
 import { startStep } from '../workshops/start';
-import type { WorkshopDef, WorkshopKind, WorkshopLang } from '../workshops/types';
+import type { StepRun, WorkshopDef, WorkshopKind, WorkshopLang } from '../workshops/types';
 import { DayChips, NewAchievements, NewMedals, XpGain } from './Player';
 import '../workshops/workshops.css';
 
-export const LANG_NAMES: Record<WorkshopLang, string> = { javascript: 'JavaScript', typescript: 'TypeScript', python: 'Python', sql: 'SQL', html: 'HTML y CSS' };
+export const LANG_NAMES: Record<WorkshopLang, string> = { javascript: 'JavaScript', typescript: 'TypeScript', python: 'Python', sql: 'SQL', html: 'HTML y CSS', react: 'React' };
 export const KIND_NAMES: Record<WorkshopKind, string> = { taller: 'Taller', lab: 'Lab' };
-const LANG_ORDER: WorkshopLang[] = ['javascript', 'typescript', 'python', 'sql', 'html'];
+const LANG_ORDER: WorkshopLang[] = ['javascript', 'typescript', 'python', 'sql', 'html', 'react'];
 /** Lo que se baja la primera vez que se comprueba, y cómo se dice. JavaScript no baja nada, y SQLite pesa poco. */
 const LOADING: Record<WorkshopLang, { short: string; long: string }> = {
   javascript: { short: '', long: '' },
   typescript: { short: 'Cargando el revisor de tipos…', long: 'Cargando el revisor de tipos de TypeScript (1 MB la primera vez; después queda en tu navegador)…' },
   sql: { short: '', long: '' },
   html: { short: '', long: '' },
+  react: { short: 'Cargando el lector de React…', long: 'Cargando el lector de React, que lee tu componente sin correrlo (1 MB la primera vez; después queda en tu navegador)…' },
   python: { short: 'Cargando Python…', long: 'Cargando Python (unos 12 MB la primera vez; después queda en tu navegador)…' },
 };
 
@@ -48,6 +50,7 @@ const LANG_NOTES: Record<WorkshopLang, string> = {
   python: '',
   sql: 'Cada vez se parte de una base vacía.',
   html: 'Nada corre: la página se lee y se ve en la vista previa.',
+  react: 'Tu componente no corre: se lee, y la vista previa muestra lo que dibuja.',
 };
 
 /** El borrador de un paso: lo que el jugador escribió, en este navegador. */
@@ -213,6 +216,8 @@ interface Checked {
   results: TestResult[];
   passed: boolean;
   code: string;
+  /** Solo React: la página de la vista previa, con lo que dibujó el componente; null si no dibujó nada. */
+  preview?: string | null;
 }
 
 function Workshop({ w }: { w: WorkshopDef }) {
@@ -240,6 +245,7 @@ function Workshop({ w }: { w: WorkshopDef }) {
     latest.current = progress;
   }, [progress]);
   const nextButton = useRef<HTMLButtonElement>(null);
+  const htmlPreview = useMemo(() => (w.lang === 'html' && checked ? previewDoc(checked.code) : null), [w.lang, checked]);
 
   useEffect(
     () => () => {
@@ -278,7 +284,7 @@ function Workshop({ w }: { w: WorkshopDef }) {
     setAnnounce('Volviste al código de partida del paso.');
   };
 
-  const pass = (results: TestResult[], checkedCode: string) => {
+  const pass = (results: TestResult[], checkedCode: string, preview?: string | null) => {
     const now = latest.current;
     const fresh = index === stepsDone(now.workshops, w.id);
     if (fresh) {
@@ -292,7 +298,7 @@ function Workshop({ w }: { w: WorkshopDef }) {
       if (index === total - 1) setFinal(r);
       else setGained(r);
     }
-    setChecked({ results, passed: true, code: checkedCode });
+    setChecked({ results, passed: true, code: checkedCode, preview });
     // El foco va al botón para seguir y los comentarios quedan después: el aviso los nombra, para que quien usa un
     // lector de pantalla sepa que están.
     const comments = workshopComments(checkedCode, w.lang).length;
@@ -330,12 +336,13 @@ function Workshop({ w }: { w: WorkshopDef }) {
           if (outcome.error) out.push({ kind: 'bad', text: outcome.error });
           setLines(out);
           const results = gradeStep(step, outcome, submitted);
+          const preview = previewOf(w, step.inspect?.renders, outcome);
           if (allPassed(results)) {
-            pass(results, submitted);
+            pass(results, submitted, preview);
             return;
           }
           const failed = results.filter((r) => !r.passed).length;
-          setChecked({ results, passed: false, code: submitted });
+          setChecked({ results, passed: false, code: submitted, preview });
           setAnnounce(
             outcome.error
               ? `${errorTitle(w.lang, outcome.error)}: ${outcome.error}`
@@ -411,7 +418,7 @@ function Workshop({ w }: { w: WorkshopDef }) {
               <Inline text={w.intro} />
             </div>
           )}
-          <Markdown source={step.instructions} syntax={w.lang === 'html' ? 'plain' : w.lang} />
+          <Markdown source={step.instructions} syntax={w.lang === 'html' ? 'plain' : w.lang === 'react' ? 'javascript' : w.lang} />
           <section className="ws-tests-wrap" aria-labelledby={`${ids}-tests`}>
             <h3 className="pane-title" id={`${ids}-tests`}>
               Pruebas
@@ -443,8 +450,8 @@ function Workshop({ w }: { w: WorkshopDef }) {
 
         <section className="ws-work" aria-label="Tu código" aria-busy={busy}>
           <CodePane
-            // SQL y HTML solo cambian la sangría del editor, que es la de JavaScript: dos espacios.
-            mode={w.lang === 'sql' || w.lang === 'html' ? 'javascript' : w.lang}
+            // SQL, HTML y React solo cambian la sangría del editor, que es la de JavaScript: dos espacios.
+            mode={w.lang === 'sql' || w.lang === 'html' || w.lang === 'react' ? 'javascript' : w.lang}
             code={code}
             phase={phase}
             onChange={changeCode}
@@ -504,8 +511,14 @@ function Workshop({ w }: { w: WorkshopDef }) {
             </div>
           )}
           {checked?.passed && <StyleComments comments={workshopComments(checked.code, w.lang)} />}
-          {w.lang === 'html' && <PagePreview code={checked?.code ?? null} />}
-          <ConsolePane lines={lines} placeholder={w.lang === 'html' ? 'Lo que se lea de tu página aparece aquí al comprobar.' : 'Lo que imprima tu programa aparece aquí al comprobar.'} />
+          {w.lang === 'html' && <PagePreview srcDoc={htmlPreview} what="página" />}
+          {w.lang === 'react' && <PagePreview srcDoc={checked?.preview ?? null} what="componente" />}
+          <ConsolePane
+            lines={lines}
+            placeholder={
+              w.lang === 'html' ? 'Lo que se lea de tu página aparece aquí al comprobar.' : w.lang === 'react' ? 'Lo que dibuje tu componente aparece aquí al comprobar.' : 'Lo que imprima tu programa aparece aquí al comprobar.'
+            }
+          />
         </section>
       </div>
 
@@ -522,14 +535,20 @@ const PREVIEW_WIDTHS = [
 ] as const;
 const PREVIEW_HEIGHT = 320;
 
+/** La vista previa de un taller de React: lo que dibujó el componente que el paso marca, o null si no dibujó. */
+function previewOf(w: WorkshopDef, renders: readonly { preview?: boolean }[] | undefined, run: StepRun): string | null | undefined {
+  return w.lang === 'react' ? reactPreview(run, renders ?? []) : undefined;
+}
+
 /**
- * La página del jugador, tal como la dibuja el navegador. Es la única excepción a «nunca HTML crudo» (CLAUDE.md,
- * «Seguridad»), y por eso va solo así: en un `iframe` con `sandbox` vacío (sin scripts, sin formularios que se envíen y
- * con un origen propio, sin acceso a la app), con `srcdoc` y la CSP de `previewDoc`, que no deja bajar nada. Nunca se le
- * suma un `allow-*`. Se ve con el ancho que se elija, achicada si no cabe: así un `@media` se ve como lo miran las
- * pruebas. Muestra lo último que se comprobó, no cada tecla.
+ * La página del jugador, tal como la dibuja el navegador: la que escribió en un taller de HTML, o lo que dibujó su
+ * componente en uno de React. Es la única excepción a «nunca HTML crudo» (CLAUDE.md, «Seguridad»), y por eso va solo así:
+ * en un `iframe` con `sandbox` vacío (sin scripts, sin formularios que se envíen y con un origen propio, sin acceso a la
+ * app), con `srcdoc` y la CSP de `previewDoc`, que no deja bajar nada. Nunca se le suma un `allow-*`. Se ve con el ancho
+ * que se elija, achicada si no cabe: así un `@media` se ve como lo miran las pruebas. Muestra lo último que se comprobó,
+ * no cada tecla.
  */
-function PagePreview({ code }: { code: string | null }) {
+function PagePreview({ srcDoc, what }: { srcDoc: string | null; what: 'página' | 'componente' }) {
   const titleId = useId();
   const [width, setWidth] = useState<number>(PREVIEW_WIDTHS[0].px);
   const box = useRef<HTMLDivElement>(null);
@@ -542,7 +561,6 @@ function PagePreview({ code }: { code: string | null }) {
     setRoom(el.clientWidth);
     return () => observer.disconnect();
   }, []);
-  const srcDoc = useMemo(() => (code === null ? null : previewDoc(code)), [code]);
   const scale = room > 0 ? Math.min(1, room / width) : 1;
   return (
     <section className="card ws-preview" aria-labelledby={titleId}>
@@ -560,11 +578,11 @@ function PagePreview({ code }: { code: string | null }) {
       </fieldset>
       <div ref={box} className="ws-preview-box" style={{ height: PREVIEW_HEIGHT }}>
         {srcDoc === null ? (
-          <p className="muted small">Tu página se ve aquí al comprobar.</p>
+          <p className="muted small">{what === 'página' ? 'Tu página se ve aquí al comprobar.' : 'Lo que dibuje tu componente se ve aquí al comprobar.'}</p>
         ) : (
           <iframe
             className="ws-preview-frame"
-            title="Vista previa de tu página"
+            title={what === 'página' ? 'Vista previa de tu página' : 'Vista previa de lo que dibuja tu componente'}
             sandbox=""
             srcDoc={srcDoc}
             style={{ width, height: PREVIEW_HEIGHT / scale, transform: scale < 1 ? `scale(${scale})` : undefined }}

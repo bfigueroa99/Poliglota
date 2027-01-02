@@ -106,3 +106,17 @@ export function checkTypes(code: string, snippets: readonly string[] = []): Type
 export function warmUp(): void {
   checkTypes('');
 }
+
+/**
+ * Lee un programa de JavaScript con JSX, sin revisar tipos ni correr nada: lo usa el lector de los talleres de React
+ * (jsx-reader.ts). Va aquí para que los dos usen el mismo compilador, en el mismo archivo del build, y no se baje dos
+ * veces. Devuelve el árbol o el primer error de sintaxis, con su línea y en español.
+ */
+export function parseJsx(code: string): { file: ts.SourceFile; error: string | null } {
+  const file = ts.createSourceFile('/componente.jsx', code, ts.ScriptTarget.ES2022, true, ts.ScriptKind.JSX) as ts.SourceFile & { parseDiagnostics: readonly ts.Diagnostic[] };
+  const first = file.parseDiagnostics[0];
+  if (!first) return { file, error: null };
+  return { file, error: explain('error de sintaxis', code.slice(0, first.start ?? 0).split('\n').length, first) };
+}
+
+export { ts };
